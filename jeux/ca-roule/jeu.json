@@ -10,10 +10,10 @@
   "admob": {
     "test": true,
     "android": {
-      "appli": "ca-app-pub-3940256099942544~3347511713",
-      "banniere": "ca-app-pub-3940256099942544/9214589741",
-      "interstitielle": "ca-app-pub-3940256099942544/1033173712",
-      "recompensee": "ca-app-pub-3940256099942544/5224354917"
+      "appli": "ca-app-pub-3211511860416654~2592649839",
+      "banniere": "ca-app-pub-3211511860416654/6751386699",
+      "interstitielle": "ca-app-pub-3211511860416654/5438305028",
+      "recompensee": "ca-app-pub-3211511860416654/1016056312"
     },
     "ios": {
       "appli": "ca-app-pub-3940256099942544~1458002511",

@@ -41,6 +41,8 @@ modification à la main.
 2. **AdMob** (admob.google.com) : créer 2 applis (Android et iOS) et, pour chacune, 3 blocs
    d'annonces (bannière adaptative, interstitielle, récompensée). Coller les identifiants dans
    `jeu.json` › `admob`, puis passer `admob.test` à `false`.
+   Fait pour Android le 2 décembre 2026 (compte AdMob `pub-3211511860416654`, Mélo Pop, Ça Roule, Max) ;
+   `admob.test` reste à `true` jusqu'à la publication. Message RGPD publié pour les 3 applis.
 3. **Identifiants d'application AdMob** dans les projets natifs : `npm run admob:config` (relit
    `jeu.json`).
 4. AdMob › Confidentialité et messages : activer le **message RGPD** et le **message ATT** (iOS).
