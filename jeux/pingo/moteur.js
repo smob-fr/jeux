@@ -6,7 +6,7 @@
 
 const PX_PER_M = 20;
 const G = 1150;          // gravité
-const DIVE = 2600;       // poussée supplémentaire quand on appuie, au sol
+const DIVE = 3400;       // poussée supplémentaire quand on appuie, au sol
 const PIQUE = 4200;      // en l'air, appuyer fait piquer : le pingouin redescend nettement plus vite
 const MIN_SPEED = 230, MAX_SPEED = 2300;
 const FISH_FOR_TURBO = 8;
@@ -202,7 +202,8 @@ function creerPartie(opts = {}) {
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
   // Terrain d'essai (opts.essai : relief et vmax choisis à la main, sans fin, sans banquise).
   const essai = opts.essai || null;
-  const vmaxAt = essai ? () => essai.vmax : niveau ? () => niveau.vmax || MAX_SPEED : (m) => (m < 300 ? 1100 : Math.min(MAX_SPEED, 1100 + (m - 300)));
+  // (niveau.vmax peut être [début, fin] : la vitesse maximale monte au fil du niveau, les sauts vont plus loin)
+  const vmaxAt = essai ? () => essai.vmax : niveau && Array.isArray(niveau.vmax) ? (m) => niveau.vmax[0] + (niveau.vmax[1] - niveau.vmax[0]) * Math.min(1, Math.max(0, m / niveau.long)) : niveau ? () => niveau.vmax || MAX_SPEED : (m) => (m < 300 ? 1100 : Math.min(MAX_SPEED, 1100 + (m - 300)));
   let VMAX = vmaxAt(0);
   const terrain = creerTerrain({
     relief: essai ? reliefNiveau(essai) : niveau ? reliefNiveau(niveau) : reliefSansFin, rand, finX, fishes, vmax: niveau || essai ? VMAX : 1300,
@@ -285,12 +286,13 @@ function creerPartie(opts = {}) {
       s = Math.max(MIN_SPEED, s * 0.35);
       p.flipping = false; p.flip = 0;
       type = "tete"; g.boums++;
-    } else if (align > 0.94 && ty < -0.05) {             // pile dans le sens de la descente
+    } else if (align > 0.88 && ty < -0.05) {             // dans le sens de la descente (à 28° près)
       s = s * (1.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100;   // +12 %, jusqu'à +20 % après un long vol
       type = "parfait"; g.parfaits++;
     } else {
-      s *= 0.55 + 0.45 * Math.max(0, align);            // atterrissage brutal : on perd de la vitesse
-      type = align < 0.75 ? "boum" : "dur";
+      // atterrissage ordinaire : on garde la vitesse le long de la pente (on perd seulement ce qui « tape »
+      // dans la neige) ; « Boum » seulement pour un vrai choc (plus de 60° d'écart)
+      type = align < 0.5 ? "boum" : "dur";
       if (type === "boum") g.boums++;
     }
     const saltos = p.flipsAir;

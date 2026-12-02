@@ -201,12 +201,45 @@ function construire(id, plan) {
     return true;
   }
 
+  let n = 0, glissesDeSuite = 0;
+  if (plan.regulier) {
+    // Bosses régulières : sinusoïde ronde (sans plateau), montée = descente = demi, chaque sommet « pente »
+    // plus bas que le précédent ; on vole d'une bosse à l'autre (décoller dans la montée, piquer par-dessus
+    // le sommet suivant, retomber dans sa descente). Départ en haut de la première bosse.
+    const { haut, demi, pente } = plan.regulier;
+    pts.length = 0;
+    pousser({ x: -1800, y: haut - 150 }, { x: -900, y: haut - 60 }, { x: 0, y: haut });
+    let x = 0, base = 0;
+    while (x < finX - 2500) { x += varie(demi); pousser({ x, y: base }); x += varie(demi); base -= pente; pousser({ x, y: base + varie(haut) }); }
+  }
+  const progressif = !!plan.progressif;
+  if (progressif) {
+    // Bosses progressives : départ en haut d'une petite bosse, quelques petites bosses rondes au même écart
+    // (on glisse, on prend de la vitesse), puis des bosses régulières asymétriques : montée courte, longue
+    // descente (on décolle au sommet et on retombe dans la descente, en glisse parfaite). Hauteur, montée et
+    // descente [début, fin] grandissent un peu au fil du niveau, et la vitesse maximale monte (vmax [début,
+    // fin]) : les sauts vont de plus en plus loin. Réglage mesuré avec le geste enseigné : ~1 vol par bosse,
+    // ~90 % de glisses parfaites, aucun « Boum ». Courbes d'un seul tenant.
+    const Pg = plan.progressif;
+    const hs = Pg.petites.haut, ws = Pg.petites.demi;
+    const lerpP = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
+    pts.length = 0;
+    pousser({ x: -1800, y: hs - 60 }, { x: -900, y: hs - 20 }, { x: 0, y: hs });
+    let x = 0;
+    for (let i = 0; i < Pg.petites.nombre; i++) { x += ws; pousser({ x, y: 0 }); x += ws; pousser({ x, y: hs }); }
+    // bosses asymétriques : montée courte, longue descente (le vol qui part du sommet retombe dans la descente)
+    while (x < finX - 2500) {
+      const k = x / finX, H = varie(lerpP(Pg.haut[0], Pg.haut[1], k));
+      const d = varie(lerpP(Pg.descente[0], Pg.descente[1], k)), m = varie(lerpP(Pg.montee[0], Pg.montee[1], k));
+      x += d; pousser({ x, y: 0 }); x += m; pousser({ x, y: H });
+    }
+    x += lerpP(Pg.descente[0], Pg.descente[1], 1); pousser({ x, y: 0 });
+  }
   // Construction : élan, puis selon la vitesse du pingouin parfait au dernier creux :
   // lent → une bosse de glisse pour prendre de la vitesse ; rapide → un saut calculé.
-  for (const b of plan.fixes || []) bosse([b.haut, b.montee, b.descente, b.plateau, b.creux], { fixe: true });   // bosses choisies à la main
-  for (let i = 0; i < plan.elan.bosses; i++) bosse(plan.elan.relief);
-  let n = 0, glissesDeSuite = 0;
-  while (pts[pts.length - 1].x < finX - 4500) {
+  if (progressif) { /* déjà construit */ } else if (!plan.regulier) for (const b of plan.fixes || []) bosse([b.haut, b.montee, b.descente, b.plateau, b.creux], { fixe: true });   // bosses choisies à la main
+  if (!plan.regulier && !plan.progressif) for (let i = 0; i < plan.elan.bosses; i++) bosse(plan.elan.relief);
+  while (!plan.regulier && !plan.progressif && pts[pts.length - 1].x < finX - 4500) {
     const T = pts[pts.length - 1];
     avancer((q) => q.p.x > T.x - 500);
     const q = meilleur(), v = Math.hypot(q.p.vx, q.p.vy);
@@ -220,9 +253,10 @@ function construire(id, plan) {
       for (let i = 0; i < plan.saut.recup; i++) bosse(plan.elan.relief);   // de quoi reprendre de l'élan après un raté
     } else { bosse(plan.glisse.relief); glissesDeSuite++; }
   }
-  // arrivée : glissade presque plate jusqu'à l'igloo
+  // arrivée : glissade presque plate jusqu'à l'igloo (à partir du niveau du dernier point)
   const last = pts[pts.length - 1];
-  pousser({ x: Math.max(last.x + 600, finX - 300), y: -40 }, { x: finX + 8000, y: -110 });
+  const yFin = plan.regulier ? last.y - plan.regulier.haut - 60 : -40;
+  pousser({ x: Math.max(last.x + 900, finX - 300), y: yFin }, { x: finX + 8000, y: yFin - 70 });
 
   const niveau = {
     id, nom: plan.nom, long: plan.long, vmax: plan.vmax, ciel: plan.ciel, graine: plan.graine, sig: signature(plan), sauts: n,
@@ -237,7 +271,38 @@ function construire(id, plan) {
     console.log("  faisceau continu (pendant la construction) :", meilleur().time.toFixed(2), "s");
   }
   // parcours parfait sur le niveau fini (poissons compris), puis marge pour le joueur « moyen »
-  const pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} });
+  // (bosses régulières : le pingouin parfait pique en l'air, c'est tout le geste ; sinon il reste au sol)
+  let pf;
+  if (progressif) {
+    // parcours de référence : le joueur qui fait le geste enseigné (appuie dans les descentes, lâche dans les
+    // montées, pique en l'air s'il va retomber à plat ou dans une montée, lâche juste avant de toucher)
+    const gr = Pingo.creerPartie({ niveau, rejeu: true }), bitsR = [];
+    const geste = (q) => (q.p.ground ? q.terrain.pente(q.p.x) < -0.02
+      : q.p.y - q.terrain.h(q.p.x) > 70 && (q.atterrissagePrevu() || { pente: -1 }).pente > -0.15) ? 1 : 0;
+    while (gr.etat === "jeu" && gr.time < 200) { const a = geste(gr); bitsR.push(a); gr.hold = !!a; for (let k = 0; k < PAR_TRANCHE && gr.etat === "jeu"; k++) gr.step(SOUS_PAS); }
+    pf = { bits: bitsR, entrees: Pingo.encoder(bitsR), etat: gr.etat, temps: gr.time };
+  } else pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { auSol: !plan.regulier });
+  if (plan.regulier || progressif) {
+    // poissons le long des vols du pingouin parfait (ou du joueur de référence) (ils montrent la trajectoire), gros poissons au sommet
+    niveau.poissonsFixes = [];
+    const bits = Pingo.decoder(pf.entrees), rr = Pingo.aleatoire(plan.graine + 1);
+    const gg = Pingo.creerPartie({ niveau, rejeu: true });
+    let dernier = -1e9, vol = [];
+    const fin = () => {
+      if (vol.length > 6) {
+        const top = vol.reduce((a, b) => (b.y > a.y ? b : a));
+        for (const q of vol) if (q.x - dernier > 130 && q.x < finX - 250) { niveau.poissonsFixes.push([Math.round(q.x), Math.round(q.y + 18), "normal"]); dernier = q.x; }
+        if (rr() < plan.poissons.bleu) niveau.poissonsFixes.push([Math.round(top.x), Math.round(top.y + 150), "bleu"]);
+        if (rr() < plan.poissons.or) niveau.poissonsFixes.push([Math.round(top.x + 80), Math.round(top.y + 330), "or"]);
+      }
+      vol = [];
+    };
+    for (let i = 0; gg.etat === "jeu" && i < bits.length; i++) {
+      gg.hold = !!bits[i];
+      for (let k = 0; k < PAR_TRANCHE; k++) { gg.step(SOUS_PAS); if (!gg.p.ground) { if (k % 6 === 0) vol.push({ x: gg.p.x, y: gg.p.y }); } else if (vol.length) fin(); }
+    }
+    niveau.poissonsFixes.sort((a, b) => a[0] - b[0]);
+  }
   const j = Pingo.rejouer({ ...niveau }, pf.entrees);
   const tr = j.trace;
   const tAt = (x) => { for (let k = 1; k < tr.length; k++) if (tr[k] >= x) return (k - 1 + (x - tr[k - 1]) / Math.max(1, tr[k] - tr[k - 1])) * Pingo.PAS_TRACE; return tr.length * Pingo.PAS_TRACE; };
