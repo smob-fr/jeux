@@ -114,7 +114,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   statistiques locales par niveau). Bouton « Statistiques anonymes » dans les options. Liste : `docs/statistiques.md`.
 - Les fenêtres du kit ne sont pas utilisées : elles ne pivoteraient pas avec le jeu quand le téléphone est tenu droit (`body.rot`).
 - Sauvegarde `temple-progres` : `progress` reçoit aussi `noAds` et `bought` (kit). La clé ne suit pas la convention `<id>.v1` : ne pas la renommer, les joueurs perdraient leur progression.
-- Appli : le jeu se joue en paysage ; dans les projets natifs, verrouiller l'orientation (`android:screenOrientation="sensorLandscape"` dans `AndroidManifest.xml`, orientations paysage seulement dans Xcode) ou utiliser `@capacitor/screen-orientation`.
+- Appli : le jeu se joue en paysage. Android : `jeu.json › orientation = "paysage"`, que `kit/outils/preparer-android.mjs` traduit en `android:screenOrientation="sensorLandscape"`. iOS : orientations paysage seulement dans Xcode (à faire).
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

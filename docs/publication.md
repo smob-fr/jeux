@@ -17,6 +17,29 @@ liens pendant la transition.
 
 ## Construire les applis
 
+### Par GitHub, sans rien installer (Android)
+
+Le processus **« Appli Android »** (`.github/workflows/android.yml`) fabrique le fichier `.aab` d'un jeu :
+onglet *Actions* › « Appli Android » › *Run workflow* › choisir le jeu. Au bout de quelques minutes, le
+fichier est à télécharger en bas de la page de la fabrication (*Artifacts*), puis à envoyer dans la Play
+Console. Il construit le jeu, crée le projet Android, y met l'identifiant AdMob, l'icône et l'écran de
+démarrage (`assets/`), le numéro de version (`jeu.json › version`, code = numéro de la fabrication),
+l'orientation (`jeu.json › orientation`, « paysage » pour Max) et la signature
+(`kit/outils/preparer-android.mjs`).
+
+**La clé d'envoi** (une seule fois, commune aux trois jeux) :
+1. *Settings* › *Secrets and variables* › *Actions* › *New repository secret* : `ANDROID_KEYSTORE_PASSWORD`,
+   un mot de passe d'au moins 16 caractères, à garder aussi dans un gestionnaire de mots de passe.
+2. *Actions* › « Clé d'envoi Android » › *Run workflow*.
+3. Télécharger l'artifact `cle-envoi-android` : en garder une copie de sauvegarde, copier le contenu de
+   `cle-envoi.base64.txt` dans un nouveau secret `ANDROID_KEYSTORE_BASE64`, puis **supprimer l'artifact**
+   de la page (le dépôt est public).
+4. Dans la Play Console, à la première version de chaque appli, accepter la **signature des applis par
+   Google Play** : Google garde la vraie clé de l'appli, la nôtre ne sert qu'à envoyer les versions (si elle
+   est perdue, on peut la remplacer : « Réinitialiser la clé d'importation »).
+
+### Sur son ordinateur
+
 Il faut Node 20 ou plus, **Android Studio** pour Android, et un **Mac avec Xcode** pour iOS. Depuis
 le dossier du jeu :
 

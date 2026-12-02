@@ -25,7 +25,8 @@ const root = path.resolve(__dirname, '..');
     .cone svg{width:100%;height:100%;overflow:visible}
     .cone .mascot{animation:none!important}
   </style></head><body>${defs}<div class="bg"><div class="road"></div><div class="cone">${cone}</div><div class="car">${car}</div></div></body></html>`;
-  const shots = [['icon-512.png', 512, 0], ['icon-192.png', 192, 0], ['maskable-512.png', 512, 46], ['apple-touch-icon.png', 180, 0]];
+  // la dernière (1024 px, sans coins arrondis) sert à l'appli : npm run assets en tire icônes et écrans de démarrage
+  const shots = [['icon-512.png', 512, 0], ['icon-192.png', 192, 0], ['maskable-512.png', 512, 46], ['apple-touch-icon.png', 180, 0], ['../icon-only.png', 1024, 0]];
   for (const [name, size, pad] of shots) {
     const q = await b.newPage({ viewport: { width: size, height: size } });
     await q.setContent(page(size, pad));
