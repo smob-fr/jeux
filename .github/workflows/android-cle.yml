@@ -1,0 +1,38 @@
+# Crée la clé d'envoi Google Play (une seule fois, commune aux trois jeux).
+#
+# 1. Créer le secret ANDROID_KEYSTORE_PASSWORD (Settings › Secrets and variables › Actions) : un mot de passe
+#    long (16 caractères ou plus), à garder aussi dans un gestionnaire de mots de passe.
+# 2. Lancer ce processus (Actions › « Clé d'envoi Android » › Run workflow).
+# 3. Télécharger le fichier « cle-envoi-android » (Artifacts), le garder précieusement (copie de sauvegarde),
+#    copier le contenu de cle-envoi.base64.txt dans un nouveau secret ANDROID_KEYSTORE_BASE64,
+#    puis SUPPRIMER l'artifact de la page (icône corbeille). Il est protégé par le mot de passe, mais
+#    le dépôt est public : il ne doit pas rester en ligne.
+# Si la clé est perdue ou volée, Google Play permet d'en déclarer une nouvelle (« Réinitialiser la clé d'importation »).
+name: Clé d'envoi Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Créer la clé
+        env:
+          MDP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ ${#MDP} -lt 16 ]; then echo "::error::Le secret ANDROID_KEYSTORE_PASSWORD manque ou fait moins de 16 caractères."; exit 1; fi
+          mkdir cle
+          keytool -genkeypair -storetype PKCS12 -keystore cle/cle-envoi.jks -alias envoi -keyalg RSA -keysize 4096 \
+            -validity 10000 -storepass "$MDP" -keypass "$MDP" -dname "CN=Smob Gaming, O=Smob Gaming, C=FR"
+          base64 -w0 cle/cle-envoi.jks > cle/cle-envoi.base64.txt
+          keytool -list -keystore cle/cle-envoi.jks -storepass "$MDP" | grep -i "empreinte\|fingerprint" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cle-envoi-android
+          path: cle/
+          retention-days: 1

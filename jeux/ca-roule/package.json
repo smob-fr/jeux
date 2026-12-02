@@ -22,7 +22,8 @@
     "sync": "npm run build && npx cap sync",
     "android": "npm run build && npx cap sync android && npx cap open android",
     "ios": "npm run build && npx cap sync ios && npx cap open ios",
-    "assets": "npx capacitor-assets generate --iconBackgroundColor '#1f2259' --splashBackgroundColor '#15173d'"
+    "assets": "npx capacitor-assets generate --iconBackgroundColor '#1f2259' --splashBackgroundColor '#15173d'",
+    "android:preparer": "node ../../kit/outils/preparer-android.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
