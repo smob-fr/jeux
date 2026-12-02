@@ -79,5 +79,11 @@
         "boost": 100
       }
     }
-  ]
+  ],
+  "autopromo": {
+    "accroche": "Le casse-tête du parking : libère ta voiture en 75 niveaux, 50 énigmes et un défi chaque jour.",
+    "icone": "assets/icons/icon-192.png",
+    "android": false,
+    "ios": ""
+  }
 }

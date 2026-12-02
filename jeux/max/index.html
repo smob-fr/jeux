@@ -206,6 +206,10 @@
   .fin-trio { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin: 6px 0 10px; }
   .fin-trio img { image-rendering: pixelated; }
   .fin-oeil { filter: drop-shadow(0 0 12px rgba(120,255,190,.6)); }
+  .promo-carte { width: min(100%, 560px); }
+  .promo-ligne { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; margin: 8px 0 12px; }
+  .promo-icone { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  .promo-ligne h2 { margin: 0 0 6px; }
   .recit-morts { font-family: var(--f-pix); font-size: 12px; color: var(--terne); }
 
   /* ---------- Carte des mondes ---------- */
@@ -432,6 +436,23 @@
     <dl class="stats" id="stats-totaux"></dl>
     <h3 class="sous-titre">Les niveaux où tu tombes le plus</h3>
     <ol class="classement" id="stats-pires"></ol>
+  </div>
+</section>
+
+<section id="ecran-promo" class="panneau" hidden>
+  <div class="carte promo-carte">
+    <p class="surtitre">UN AUTRE JEU DE L'ÉQUIPE</p>
+    <div class="promo-ligne">
+      <img id="promo-icone" class="promo-icone" alt="" width="96" height="96">
+      <div>
+        <h2 id="promo-nom">Jeu</h2>
+        <p class="recit" id="promo-texte"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-promo-oui" class="bouton" type="button">Découvrir ▶</button>
+      <button id="btn-promo-non" class="bouton discret" type="button">Plus tard</button>
+    </div>
   </div>
 </section>
 

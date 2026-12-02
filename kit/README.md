@@ -61,7 +61,7 @@ Boutique.configurer({ data: save, enregistrer: persist, accorder: (p) => { /* p.
 Ads.init();
 Store.init(Boutique.surSansPub);
 // fin de partie, quand le joueur quitte l'écran de fin :
-await Ads.maybeInterstitial(numeroDuNiveau);
+await Ads.maybeInterstitial(numeroDuNiveau);   // une fois sur 3 : un autre de nos jeux (autopromo, voir docs/monetisation.md)
 ```
 
 ### Thème

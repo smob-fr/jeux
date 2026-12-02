@@ -24,6 +24,28 @@ exclusif (style de voiture, amulette).
 « Sans pub » coupe bannières et interstitielles. Les vidéos récompensées restent proposées, car le
 joueur les choisit.
 
+### Autopromotion : nos jeux se font de la pub entre eux
+
+Une interstitielle sur 3 (`autopromo.toutesLes` dans `jeu.json`, 3 par défaut) n'est pas une pub de la
+régie : c'est une fiche pour un autre de nos jeux (icône, nom, accroche, boutons « Découvrir ▶ » et
+« Plus tard »). Elle compte comme une interstitielle : les règles de fréquence ne changent pas, et elle
+disparaît avec « Sans pub ». Quand la régie n'a pas de pub prête (hors ligne, pas de remplissage), le kit
+montre aussi une de nos fiches.
+
+- Chaque jeu à promouvoir a une section `autopromo` dans son `jeu.json` :
+  `{ "accroche": "…", "icone": "chemin/vers/icone-192.png", "android": false, "ios": "" }`.
+- `kit/outils/installer.mjs` rassemble les autres jeux du dépôt (nom, accroche, icône intégrée, liens) dans
+  la configuration de chaque jeu (`autopromo.jeux`).
+- Liens : dans le navigateur, la version web (`https://smob-fr.github.io/jeux/<dossier>/`) ; dans l'appli,
+  la fiche du store, **seulement une fois le jeu publié** : passer `autopromo.android` à `true` (Google
+  Play, d'après l'`appId`) ou mettre l'identifiant numérique App Store dans `autopromo.ios`, puis reconstruire
+  les autres jeux.
+- Les jeux sont proposés à tour de rôle ; un jeu sur lequel le joueur a touché « Découvrir » n'est plus
+  proposé sur cet appareil (`localStorage` › `kit.autopromo`).
+- Écran : fenêtre du kit par défaut ; un jeu peut le remplacer par `Ads.ecranPromo = (jeu) => Promise<bool>`
+  (Max le fait, pour que l'écran pivote avec le jeu).
+- Statistiques : `promo_vue` et `promo_clic` (propriété `cible`).
+
 ### Consentement et vie privée
 
 - Au lancement de l'appli : formulaire de consentement Google UMP (RGPD), puis demande ATT sur iOS.

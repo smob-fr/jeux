@@ -71,5 +71,11 @@
         "amulettes": 60
       }
     }
-  ]
+  ],
+  "autopromo": {
+    "accroche": "Saute, frappe et déjoue les pièges du professeur Archibald : 100 niveaux d'aventure !",
+    "icone": "icons/icon-192.png",
+    "android": false,
+    "ios": ""
+  }
 }

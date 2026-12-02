@@ -157,3 +157,53 @@ test("notifications (navigateur) : non disponibles, sans erreur", async () => {
   assert.equal(await Notify.permission(), "unsupported");
   assert.deepEqual(await Notify.schedule([{ id: 1, quand: Date.now() + 864e5 }]), []);
 });
+
+/* ---------- Autopromotion ---------- */
+const AUTRES = [
+  { id: "a", nom: "Jeu A", accroche: "…", icone: "", web: "https://exemple/a/", android: "", ios: "" },
+  { id: "b", nom: "Jeu B", accroche: "…", icone: "", web: "https://exemple/b/", android: "https://play/b", ios: "" },
+];
+function avecStockage() {
+  const m = new Map();
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+test("autopromo : une interstitielle sur 3 montre un autre jeu de l'équipe, à tour de rôle", async () => {
+  avecStockage();
+  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { jeux: AUTRES } });
+  const vus = [];
+  Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
+  try {
+    await Ads.init();
+    for (let i = 0; i < 18; i++) await Ads.maybeInterstitial(10);   // 6 interstitielles
+    assert.deepEqual(vus, ["a", "b"], "la 3e et la 6e sont des fiches de nos jeux, à tour de rôle");
+    assert.equal(pubs.length, 4, "les autres sont des pubs de la régie");
+  } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
+});
+
+test("autopromo : un jeu déjà découvert n'est plus proposé ; plus rien à proposer = pub normale", async () => {
+  avecStockage();
+  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  const vus = [];
+  Ads.ecranPromo = async (j) => { vus.push(j.id); return true; };   // le joueur clique « Découvrir »
+  globalThis.open = () => {};
+  try {
+    await Ads.init();
+    for (let i = 0; i < 9; i++) await Ads.maybeInterstitial(10);
+    assert.deepEqual(vus, ["a", "b"]);
+    assert.equal(pubs.length, 1, "après les deux clics, retour aux pubs de la régie");
+  } finally { Ads.ecranPromo = null; delete globalThis.localStorage; delete globalThis.open; }
+});
+
+test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux publiés sur ce store", async () => {
+  avecStockage();
+  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  const vus = [];
+  Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
+  try {
+    await Ads.init();
+    Ads.setRemoveAds(true);
+    for (let i = 0; i < 6; i++) await Ads.maybeInterstitial(10);
+    assert.deepEqual(vus, [], "Sans pub : ni régie ni autopromo");
+  } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
+});

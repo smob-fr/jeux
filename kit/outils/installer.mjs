@@ -16,9 +16,37 @@ import { fileURLToPath } from "node:url";
 export const KIT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTETE = "// Copie générée par kit/outils/installer.mjs : ne pas modifier (modifier kit/ puis reconstruire).\n";
 
-/** Lit jeux/<nom>/jeu.json. */
+/** Adresse du site web commun (GitHub Pages) : un jeu y est publié sous /jeux/<dossier>/. */
+export const SITE = "https://smob-fr.github.io/jeux/";
+
+/**
+ * Lit jeux/<nom>/jeu.json et y ajoute `autopromo.jeux` : les autres jeux du dépôt qui ont une section
+ * `autopromo` (nom, accroche, icône intégrée, liens web et stores). Le kit les montre de temps en temps
+ * à la place d'une interstitielle (Ads.maybeInterstitial).
+ */
 export function lireJeu(dossierJeu) {
-  return JSON.parse(readFileSync(join(dossierJeu, "jeu.json"), "utf8"));
+  const jeu = JSON.parse(readFileSync(join(dossierJeu, "jeu.json"), "utf8"));
+  const racine = dirname(resolve(dossierJeu));
+  const autres = [];
+  for (const dossier of readdirSync(racine).sort()) {
+    const dj = join(racine, dossier);
+    let cfg;
+    try { cfg = JSON.parse(readFileSync(join(dj, "jeu.json"), "utf8")); } catch (e) { continue; }
+    if (!cfg.autopromo || cfg.id === jeu.id) continue;
+    let appId = "";
+    try { appId = JSON.parse(readFileSync(join(dj, "capacitor.config.json"), "utf8")).appId || ""; } catch (e) { /* pas d'appli */ }
+    let icone = "";
+    try { icone = "data:image/png;base64," + readFileSync(join(dj, cfg.autopromo.icone)).toString("base64"); } catch (e) { /* sans icône */ }
+    autres.push({
+      id: cfg.id, nom: cfg.nom, accroche: cfg.autopromo.accroche || cfg.description || "", icone,
+      web: `${SITE}${dossier}/`,
+      // liens des stores : seulement quand le jeu y est publié (autopromo.android : true, autopromo.ios : identifiant App Store)
+      android: cfg.autopromo.android && appId ? `https://play.google.com/store/apps/details?id=${appId}` : "",
+      ios: cfg.autopromo.ios ? `https://apps.apple.com/app/id${cfg.autopromo.ios}` : "",
+    });
+  }
+  jeu.autopromo = { ...(jeu.autopromo || {}), jeux: autres };
+  return jeu;
 }
 
 /** Modules du kit (sans index.js), dans l'ordre de leurs dépendances. */

@@ -12,6 +12,9 @@ import { Stats } from "./stats.js";
 
 /** Règles de fréquence par défaut des interstitielles. Un jeu peut seulement les rendre plus douces. */
 export const REGLES_INTERSTITIELLE = { toutesLes: 3, delaiMin: 120, aPartirDuNiveau: 4 };
+/** Autopromotion : une interstitielle sur `toutesLes` montre un autre jeu de l'équipe au lieu d'une pub de la régie. */
+export const REGLES_AUTOPROMO = { toutesLes: 3 };
+const CLE_AUTOPROMO = "kit.autopromo";
 
 let ready = false;
 let canRequestAds = false;
@@ -20,6 +23,7 @@ let gamesSinceAd = 0;
 let lastAdAt = 0;
 let removeAds = false;
 let bannerWanted = false;
+let interstitiellesMontrees = 0;
 
 const regles = () => ({ ...REGLES_INTERSTITIELLE, ...(config().interstitielle || {}) });
 const testing = () => config().admob?.test !== false;
@@ -33,6 +37,62 @@ async function preload() {
   if (!estNatif() || !canRequestAds) return;
   try { await AdMob().prepareInterstitial({ adId: ids().interstitielle, isTesting: testing() }); } catch (e) { /* réessayé plus tard */ }
   try { await AdMob().prepareRewardVideoAd({ adId: ids().recompensee, isTesting: testing() }); } catch (e) { /* idem */ }
+}
+
+/* ---------- Autopromotion : les jeux se font de la pub les uns pour les autres ---------- */
+function lireAutopromo() {
+  try { return JSON.parse(globalThis.localStorage?.getItem(CLE_AUTOPROMO) || "{}") || {}; } catch (e) { return {}; }
+}
+function ecrireAutopromo(v) {
+  try { globalThis.localStorage?.setItem(CLE_AUTOPROMO, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ }
+}
+/** Lien du jeu pour cette plateforme : store dans l'appli (s'il y est publié), site web dans le navigateur. */
+function lienJeu(j) {
+  if (!estNatif()) return j.web || "";
+  return plateforme() === "ios" ? j.ios : j.android;
+}
+/** Le prochain jeu à montrer (à tour de rôle), sans ceux sur lesquels le joueur a déjà cliqué. */
+function prochainJeu() {
+  const jeux = (config().autopromo?.jeux || []).filter((j) => lienJeu(j));
+  const etat = lireAutopromo(), clics = etat.clics || {};
+  const dispo = jeux.filter((j) => !clics[j.id]);
+  if (!dispo.length) return null;
+  const j = dispo[(etat.tour || 0) % dispo.length];
+  ecrireAutopromo({ ...etat, tour: (etat.tour || 0) + 1 });
+  return j;
+}
+/** Écran par défaut (le jeu peut le remplacer par Ads.ecranPromo) : résout true si le joueur veut découvrir le jeu. */
+function ecranPromoKit(j) {
+  return new Promise((resolve) => {
+    const el = document.createElement("div");
+    el.className = "kit-pub kit-promo";
+    el.innerHTML = `<div class="kit-pub-boite"><small>Un autre jeu de l'équipe</small>
+      ${j.icone ? `<img class="kit-promo-icone" alt="" width="96" height="96">` : ""}
+      <h3></h3><p class="kit-promo-texte"></p>
+      <button class="kit-btn" data-oui>Découvrir ▶</button> <button class="kit-btn kit-promo-non" data-non>Plus tard</button></div>`;
+    if (j.icone) el.querySelector("img").src = j.icone;
+    el.querySelector("h3").textContent = j.nom;
+    el.querySelector(".kit-promo-texte").textContent = j.accroche;
+    document.body.appendChild(el);
+    const fin = (oui) => { el.remove(); resolve(oui); };
+    el.querySelector("[data-oui]").onclick = () => fin(true);
+    el.querySelector("[data-non]").onclick = () => fin(false);
+  });
+}
+/** Montre la fiche d'un autre jeu. Résout true si une fiche a été montrée. */
+async function montrerAutopromo(Ads, levelNumber) {
+  const ecran = Ads.ecranPromo || (globalThis.document ? ecranPromoKit : null);
+  const j = ecran && prochainJeu();
+  if (!j) return false;
+  Stats.track("promo_vue", { cible: j.id, level: levelNumber });
+  const oui = await ecran(j);
+  if (oui) {
+    Stats.track("promo_clic", { cible: j.id });
+    const etat = lireAutopromo();
+    ecrireAutopromo({ ...etat, clics: { ...(etat.clics || {}), [j.id]: Date.now() } });
+    try { globalThis.open?.(lienJeu(j), "_blank"); } catch (e) { /* pas de navigateur */ }
+  }
+  return true;
 }
 
 /* ---------- Simulation navigateur ---------- */
@@ -78,6 +138,12 @@ export const Ads = {
    * pub({ title, seconds, closable }) → Promise<boolean vue jusqu'au bout>, banniere(visible).
    */
   simulateur: { pub: fakeAd, banniere: fakeBanner },
+
+  /**
+   * Écran de l'autopromotion, remplaçable par le jeu : (jeu) → Promise<true si le joueur veut le découvrir>.
+   * jeu = { id, nom, accroche, icone (image data:), web, android, ios }. Par défaut : une fenêtre du kit.
+   */
+  ecranPromo: null,
 
   /** Vrai entre showBanner() et hideBanner() (utile aux tests et au débogage). */
   get bannerShown() { return bannerWanted; },
@@ -161,10 +227,15 @@ export const Ads = {
     if (gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) return false;
     gamesSinceAd = 0;
     lastAdAt = Date.now();
+    // une fois sur `autopromo.toutesLes` : un autre jeu de l'équipe à la place de la pub de la régie
+    const promo = { ...REGLES_AUTOPROMO, ...(config().autopromo || {}) };
+    interstitiellesMontrees++;
+    if (promo.toutesLes > 0 && interstitiellesMontrees % promo.toutesLes === 0 && await montrerAutopromo(this, levelNumber)) return true;
     Stats.track("ad_interstitial", { level: levelNumber });
     if (!estNatif()) { await this.simulateur.pub({ title: "Pub interstitielle", seconds: 3, closable: false }); return true; }
-    if (!canRequestAds) return false;
-    try { await AdMob().showInterstitial(); } catch (e) { /* pas encore chargée */ }
+    if (!canRequestAds) return montrerAutopromo(this, levelNumber);
+    // pas de pub prête chez la régie (hors ligne…) : on montre plutôt un de nos jeux
+    try { await AdMob().showInterstitial(); } catch (e) { preload(); return montrerAutopromo(this, levelNumber); }
     preload();
     return true;
   },
@@ -184,5 +255,5 @@ export const Ads = {
   },
 
   /** Remet les compteurs à zéro (tests). */
-  _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; },
+  _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; },
 };

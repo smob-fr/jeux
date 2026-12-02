@@ -145,6 +145,10 @@ body.kit-banniere-simulee #kit-banniere-simulee { display: flex; }
 .kit-pub-compte { font-size: 48px; font-weight: 700; margin: 12px 0; }
 .kit-pub .kit-btn { background: #222; color: #fff; }
 .kit-pub .kit-btn.ghost { background: transparent; color: #555; }
+.kit-promo .kit-pub-boite small { display: block; text-transform: uppercase; letter-spacing: .08em; color: #777; }
+.kit-promo-icone { display: block; width: 96px; height: 96px; margin: 12px auto 4px; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.kit-promo-texte { margin: 6px 0 16px; line-height: 1.4; }
+.kit-promo .kit-btn.kit-promo-non { background: transparent; color: #555; box-shadow: none; }
 .kit-paiement p { color: #555; }
 
 /* ---------- Animations ---------- */
