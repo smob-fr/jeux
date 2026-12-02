@@ -53,7 +53,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   - *tremplin* : grand sommet (×1,5), puis 1 ou 2 petites bosses plus bas, puis une longue descente.
     Bien lancé, on survole les petites bosses ; un arc de poissons suit le vol idéal.
 - **Physique** (`step`, sous-pas de 1/240 s) : au sol, la pente accélère ou freine (`G = 1150`,
-  `DIVE = 2600` en plus quand on appuie au sol). **En l'air, appuyer fait piquer** (`PIQUE = 4200` : le
+  `DIVE = 3400` en plus quand on appuie au sol). **En l'air, appuyer fait piquer** (`PIQUE = 4200` : le
   pingouin redescend nettement plus vite, bascule le bec vers le bas, petit son et traînée) pour attraper
   une pente plus tôt quand on va trop loin ; une touche brève reste un salto. `g.atterrissagePrevu()`
   donne où il retomberait sans appuyer (bulle « Appuie : pique ! » et robot `bon`). Frottement 0,06/s à plat ventre (on
@@ -62,8 +62,10 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - **Vitesse maximale souple** (`vmax` du niveau, 1 400 au 1-1 jusqu'à 2 300 ; sans fin : 1 100 puis +1
   par mètre) : les pentes n'accélèrent pas au-delà, mais les bonus la dépassent (jusqu'à +700,
   `SURVITESSE`) et l'excès s'estompe (60 %/s au sol, `ESTOMPE`). Bien enchaîner fait aller plus vite.
-- **Atterrissage** : dans le sens de la descente → « Glisse parfaite » (+12 % +100, jusqu'à +20 % après
-  un vol de 1,5 s ou plus) ; brutal → perte
+- **Atterrissage** : dans le sens de la descente, **à 28° près** → « Glisse parfaite » (+12 % +100,
+  jusqu'à +20 % après un vol de 1,5 s ou plus) ; sinon on garde la vitesse le long de la pente (physique
+  naturelle, sans pénalité en plus : avant, un atterrissage mal aligné coûtait jusqu'à 45 % de vitesse en
+  plus, ce qui rendait la glisse désagréable) et « Boum » seulement au-delà de 60° d'écart ; brutal → perte
   de vitesse (« Boum ! » si très mal aligné) ; au milieu d'un salto → « Aïe, sur la tête ! » (×0,35) ;
   chaque salto réussi → +200. Grand saut (plus de 420 au-dessus du sol) → « Haut vol ! » : +2 au turbo.
 - **Poissons** : jaunes ×1 (rangées au sol, arcs), **bleus ×3** et **dorés ×5** (haut au-dessus des
@@ -98,6 +100,21 @@ en faisceau, `robots.cjs › etape`, sans plongée en l'air) au fur et à mesure
 - Dans ces niveaux, le turbo ne donne pas de vitesse (les cibles sont calculées pour la vitesse du
   parcours parfait) ; il repousse la banquise.
 - **Banquise** : elle suit le parcours parfait avec `marge` secondes de retard.
+
+### Bosses progressives (`plan.progressif`) : le modèle du début du jeu (02/12)
+
+Départ en haut d'une petite bosse, `petites.nombre` petites bosses rondes (on glisse par-dessus, on prend de
+la vitesse), puis des bosses **régulières asymétriques** : montée courte (`montee`), **longue descente**
+(`descente`). On décolle au sommet, on vole, on retombe dans la longue descente en glisse parfaite, on
+reprend de la vitesse. Hauteur, montée, descente [début, fin] grandissent un peu au fil du niveau, et
+`vmax` est [début, fin] : la vitesse maximale monte, **les sauts vont de plus en plus loin** (pas de plus
+en plus haut). Mesuré avec le geste enseigné (robot `bon`) : ~1 vol par bosse, ~90 % de glisses
+parfaites, aucun « Boum ». Plus la vitesse est grande, plus la descente doit être longue (1 100 → d 1 200 ;
+2 000 → d 1 500). **La banquise suit le joueur qui fait le geste enseigné** (pas le pingouin parfait) :
+si tu fais le geste, tu finis. 1-1 à 1-3 et le niveau test sont construits ainsi.
+
+Pourquoi pas des bosses symétriques : un vol qui part d'un sommet retombe alors dans la **montée** de la
+bosse suivante (« Boum » une bosse sur deux), quelle que soit la hauteur.
 
 ### Bosses régulières (`plan.regulier` : { haut, demi, pente })
 

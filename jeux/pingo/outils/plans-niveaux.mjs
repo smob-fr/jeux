@@ -18,17 +18,22 @@ function melanger(A, B, t) {
 }
 
 const PREMIERS = {
-  // Début du jeu : bosses régulières et rondes (sinusoïde, montée = descente), chaque sommet un peu plus bas
-  // que le précédent : on apprend le rythme (décoller dans la montée, piquer par-dessus le sommet suivant,
-  // retomber dans sa descente). Réglage trouvé en faisant jouer le pingouin parfait (voir le plan « test »).
-  "1-1": { long: 1500, vmax: 1600, marge: 10, variation: 0.03, regulier: { haut: 260, demi: 850, pente: 50 },
-    elan: { bosses: 0, relief: [260, 850, 850] }, glisse: { relief: [260, 850, 850] },
+  // Début du jeu (02/12) : départ en haut d'une petite bosse, 2 petites bosses rondes pour glisser et prendre
+  // de la vitesse, puis des bosses régulières asymétriques (montée courte, longue descente) : on décolle au
+  // sommet, on retombe dans la descente en glisse parfaite. La vitesse maximale monte au fil du niveau : les
+  // sauts vont de plus en plus loin (pas de plus en plus haut). Mesuré avec le geste enseigné : un vol par
+  // bosse, aucun « Boum ». La banquise suit un joueur qui fait ce geste.
+  "1-1": { long: 1200, vmax: [1050, 1700], marge: 10, variation: 0.02,
+    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [130, 160], montee: [320, 350], descente: [1150, 1350] },
+    elan: { bosses: 0, relief: [130, 320, 1150] }, glisse: { relief: [130, 320, 1150] },
     saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0, or: 0 } },
-  "1-2": { long: 1800, vmax: 1650, marge: 9.5, variation: 0.03, regulier: { haut: 270, demi: 850, pente: 55 },
-    elan: { bosses: 0, relief: [270, 850, 850] }, glisse: { relief: [270, 850, 850] },
+  "1-2": { long: 1500, vmax: [1100, 1900], marge: 9.5, variation: 0.02,
+    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [140, 175], montee: [320, 370], descente: [1150, 1450] },
+    elan: { bosses: 0, relief: [140, 320, 1150] }, glisse: { relief: [140, 320, 1150] },
     saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0, or: 0 } },
-  "1-3": { long: 2000, vmax: 1700, marge: 9, variation: 0.03, regulier: { haut: 280, demi: 850, pente: 60 },
-    elan: { bosses: 0, relief: [280, 850, 850] }, glisse: { relief: [280, 850, 850] },
+  "1-3": { long: 1800, vmax: [1150, 2000], marge: 9, variation: 0.02,
+    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [150, 185], montee: [330, 380], descente: [1200, 1500] },
+    elan: { bosses: 0, relief: [150, 330, 1200] }, glisse: { relief: [150, 330, 1200] },
     saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0.4, or: 0 } },
 };
 const MONDES = {
@@ -68,13 +73,13 @@ export function plans() {
       L[id] = { ...p, ciel: CIEL[m], graine: m * 1000 + i * 37 + 11 };
     }
   }
-  // niveau test du terrain d'essai : bosses régulières et rondes (28/11). Réglage trouvé en faisant jouer
-  // le pingouin parfait sur des collines identiques : hauteur 280, demi-longueur 850 (une bosse tous les
-  // 1 700), vitesse 1 700, chaque sommet 60 plus bas que le précédent : il vole d'une bosse à l'autre et
-  // retombe en glisse parfaite à presque chaque bosse. ± 3 % de variation.
-  L.test = { nom: "Niveau test : bosses régulières", long: 1600, vmax: 1700, marge: 8, graine: 7, ciel: 0, variation: 0.03,
-    regulier: { haut: 280, demi: 850, pente: 60 },
-    elan: { bosses: 0, relief: [280, 850, 850] }, glisse: { relief: [280, 850, 850] },
+  // niveau test du terrain d'essai (02/12) : bosses progressives. Départ en haut d'une petite bosse, 2 petites
+  // bosses rondes (on glisse, on prend de la vitesse), puis des bosses régulières asymétriques (montée courte,
+  // longue descente) qui grandissent un peu ; la vitesse maximale monte (1 100 → 2 000) : les sauts vont de
+  // plus en plus loin. La banquise suit un joueur qui fait le geste enseigné.
+  L.test = { nom: "Niveau test : bosses progressives", long: 1500, vmax: [1100, 2000], marge: 8, graine: 7, ciel: 0, variation: 0.02,
+    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [140, 180], montee: [320, 380], descente: [1150, 1500] },
+    elan: { bosses: 0, relief: [140, 320, 1150] }, glisse: { relief: [140, 320, 1150] },
     saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0.25, or: 0.1 } };
   return L;
 }
