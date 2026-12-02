@@ -56,9 +56,12 @@ modification à la main.
    `package.json` et `jeu.json`.
 9. **Icône et écran de démarrage** : `assets/icon-only.png` 1024×1024, `assets/splash.png`
    2732×2732, puis `npm run assets`.
-10. **Politique de confidentialité** : partir de celle de Mélo Pop (`jeux/melopop/www/privacy.html`),
-   compléter les zones surlignées (nom, e-mail, date), la publier (GitHub Pages) et indiquer son
-   adresse dans les deux stores.
+10. **Politique de confidentialité** : une page par jeu, publiée avec le site, à indiquer dans les deux
+   stores (éditeur : Smob Gaming, Sébastien Baury ; contact seb.baury@gmail.com) :
+   - Mélo Pop : https://smob-fr.github.io/jeux/melopop/privacy.html (`jeux/melopop/www/privacy.html`) ;
+   - Ça Roule : https://smob-fr.github.io/jeux/ca-roule/privacy.html (`jeux/ca-roule/src/privacy.html`) ;
+   - Max : https://smob-fr.github.io/jeux/max/privacy.html (`jeux/max/privacy.html`).
+   Un nouveau jeu part de l'une d'elles (données, statistiques, publicité, achats, rappels).
 11. **Google Play Console** (25 $ une fois) : formulaire « Sécurité des données » (identifiant
     publicitaire collecté), case « Contient des annonces », classification du contenu, et test fermé
     avec 12 testeurs pendant 14 jours pour un nouveau compte personnel.
