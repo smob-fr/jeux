@@ -32,6 +32,8 @@ console.log('dist/index.html', t.length, 'octets,', scripts.length, 'scripts OK'
 const site = path.join(root, 'site');
 fs.rmSync(site, { recursive: true, force: true });
 fs.mkdirSync(path.join(site, 'icons'), { recursive: true });
+/* politique de confidentialité (adresse indiquée dans les stores) */
+fs.copyFileSync(path.join(root, 'src', 'privacy.html'), path.join(site, 'privacy.html'));
 const version = require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 10);
 const head = `<!doctype html>
 <html lang="fr">

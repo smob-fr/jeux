@@ -90,8 +90,8 @@ Attention, régénérer des niveaux change la progression des joueurs et le déf
 - **Pas de vies, pas de cadeau du jour** : remplacés par les 👍, les coffres à étoiles et les missions.
   C'est permis (un jeu n'utilise que les mécaniques qui lui vont).
 - **Réglages** : pas de fenêtre de réglages complète ; son, musique, rappels et statistiques sont dans la
-  pause et sur l'accueil, « Restaurer mes achats » dans la boutique. Pas encore de « Confidentialité et
-  publicité » (`Kit.Ads.privacyOptionsRequired`) ni d'« Effacer ma progression ».
+  pause et sur l'accueil, « Restaurer mes achats » dans la boutique. « Confidentialité et publicité » est dans la
+  pause (`#pause-privacy`, visible seulement quand `Kit.Ads.privacyOptionsRequired`). Pas encore d'« Effacer ma progression ».
 
 ## Fonctionnalités
 

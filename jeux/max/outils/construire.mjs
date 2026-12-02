@@ -13,7 +13,7 @@ execFileSync(process.execPath, [join(RACINE, "../../kit/outils/installer.mjs"), 
 const WWW = join(RACINE, "www");
 rmSync(WWW, { recursive: true, force: true });
 mkdirSync(WWW);
-for (const f of ["index.html", "game.js", "levels.js", "mondes.js", "sw.js", "manifest.webmanifest", ".nojekyll", "icons", "images", "kit"]) {
+for (const f of ["index.html", "privacy.html", "game.js", "levels.js", "mondes.js", "sw.js", "manifest.webmanifest", ".nojekyll", "icons", "images", "kit"]) {
   cpSync(join(RACINE, f), join(WWW, f), { recursive: true });
 }
 console.log("www/ prêt");
