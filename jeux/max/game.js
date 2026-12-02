@@ -3302,6 +3302,19 @@
     });
   }
   if (window.Kit) Kit.Ads.simulateur.pub = ({ seconds, closable }) => (closable ? demoPub() : demoInterstitielle(seconds));
+  // Autopromotion (kit) : de temps en temps, à la place d'une interstitielle, un autre jeu de l'équipe.
+  // Écran de Max plutôt que la fenêtre du kit (qui ne pivoterait pas avec le jeu, voir body.rot).
+  if (window.Kit) Kit.Ads.ecranPromo = (j) => new Promise((res) => {
+    const img = document.getElementById("promo-icone");
+    img.hidden = !j.icone; if (j.icone) img.src = j.icone;
+    document.getElementById("promo-nom").textContent = j.nom;
+    document.getElementById("promo-texte").textContent = j.accroche;
+    const oui = document.getElementById("btn-promo-oui"), non = document.getElementById("btn-promo-non");
+    const fin = (v) => { oui.onclick = non.onclick = null; res(v); };
+    oui.onclick = () => fin(true); non.onclick = () => fin(false);
+    showOverlay("promo");
+    setTimeout(() => oui.focus(), 50);
+  });
   let pubRetour = null;
   function ouvrirPubAmulette(retour) {
     pubBut = "amulette"; pubRetour = retour;
@@ -5803,6 +5816,7 @@
     fin: document.getElementById("ecran-fin"),
     recit: document.getElementById("ecran-recit"),
     intro: document.getElementById("ecran-intro"),
+    promo: document.getElementById("ecran-promo"),
   };
   // Bannière publicitaire (kit) : seulement sur les menus, hors partie (jamais en jeu ni en pause).
   // Pas sur l'accueil : en paysage, elle cacherait les boutons dessinés sur l'illustration.

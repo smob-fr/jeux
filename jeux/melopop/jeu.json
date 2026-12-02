@@ -101,5 +101,11 @@
         "lives": "full"
       }
     }
-  ]
+  ],
+  "autopromo": {
+    "accroche": "Aligne les notes de couleur et compose ta mélodie : 60 niveaux de match-3 musical.",
+    "icone": "www/icons/icon-192.png",
+    "android": false,
+    "ios": ""
+  }
 }

@@ -33,6 +33,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `level_quit` | abandon | `reason` : `restart`, `switch` (autre niveau), `home`, `menu`, `pause`, `giveup`, `skip`, **`closed`** (jeu fermé en pleine partie, compté au lancement suivant) |
 | `ad_reward` | vidéo récompensée | `place`, `completed` |
 | `ad_interstitial` | interstitielle montrée | `level` |
+| `promo_vue` | autopromotion : fiche d'un autre de nos jeux montrée à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
+| `promo_clic` | le joueur a touché « Découvrir » sur cette fiche | `cible` |
 | `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` |
 | `restore` | « Restaurer mes achats » | `ok`, `noAds` |
 | `setting_change` | statistiques coupées ou rallumées | `stats` |

@@ -91,6 +91,9 @@ Détails, mise en place des comptes et catalogue de chaque jeu : `docs/monetisat
 - Consentement RGPD par le formulaire Google UMP au lancement, ATT sur iOS, bouton
   « Confidentialité et publicité » dans les réglages quand la loi l'exige.
 - Pas d'interstitielle juste après une vidéo récompensée, ni pendant le tutoriel.
+- **Autopromotion** : une interstitielle sur 3 montre un autre de nos jeux (fiche avec icône, accroche,
+  « Découvrir ») au lieu d'une pub de la régie, et aussi quand la régie n'a pas de pub prête. Section
+  `autopromo` de `jeu.json` (accroche, icône, `android`/`ios` une fois le jeu publié). Détail : `docs/monetisation.md`.
 - Identifiants de test Google tant que `admob.test` vaut `true` dans `jeu.json`.
 
 **RevenueCat**
