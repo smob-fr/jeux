@@ -3277,7 +3277,7 @@
     admob() { return window.Kit && Kit.Ads.native; },
     regarder(place) { return Kit.Ads.rewarded(place); },
   };
-  const PASSER_APRES = 10;    // « passer le niveau » : dernier recours, après 10 chutes
+  const PASSER_APRES = 5;     // « passer le niveau » (vidéo récompensée), proposé dès 5 chutes
   const AMULETTE_APRES = 3;   // proposer l'amulette après 3 chutes
   const PIECES_PAR_AMULETTE = 30;
   let pubEnCours = false;
