@@ -128,24 +128,9 @@ b { font-weight: 700; }
   box-shadow: inset 0 0 22px rgba(0, 0, 0, .9);
 }
 #board.aim { cursor: crosshair; box-shadow: inset 0 0 0 3px var(--pink), inset 0 0 22px rgba(0, 0, 0, .9); }
-.cellbg, .ice { position: absolute; width: 12.5%; height: 12.5%; }
-.ice { z-index: 3; pointer-events: none; transition: opacity .3s; }
+.cellbg { position: absolute; width: 12.5%; height: 12.5%; }
 .cellbg { background: rgba(255, 255, 255, .025); }
 .cellbg.alt { background: rgba(255, 255, 255, .065); }
-.ice.l1, .ice.l2 {
-  border-radius: 10px; margin: 1px; width: calc(12.5% - 2px); height: calc(12.5% - 2px);
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, .5) 0 12%, transparent 12% 48%, rgba(255, 255, 255, .25) 48% 54%, transparent 54%),
-    linear-gradient(160deg, rgba(210, 245, 255, .42), rgba(120, 200, 255, .22));
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .75), inset 0 0 12px rgba(255, 255, 255, .5), 0 0 8px rgba(150, 220, 255, .5);
-}
-.ice.l2 {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, .7) 0 14%, transparent 14% 44%, rgba(255, 255, 255, .4) 44% 52%, transparent 52%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, .18) 0 3px, transparent 3px 8px),
-    linear-gradient(160deg, rgba(235, 250, 255, .62), rgba(150, 215, 255, .45));
-  box-shadow: inset 0 0 0 3px #fff, inset 0 0 16px rgba(255, 255, 255, .7), 0 0 14px rgba(180, 230, 255, .8);
-}
 .tile {
   position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); padding: calc(var(--cell) * .07);
   transition-property: transform; transition-timing-function: cubic-bezier(.45, .05, .4, 1.15);
@@ -162,6 +147,25 @@ b { font-weight: 700; }
 .tile.land .wrap { animation: land .32s ease-out; }
 .tile.nope .wrap { animation: nope .4s; }
 .tile.smash .wrap { animation: smash .3s; }
+/* Notes gelées : un bloc de glace par-dessus la note (2 couches pour la glace épaisse). */
+.tile.gel::after, .ice-demo::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 22%; pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .5) 0 12%, transparent 12% 47%, rgba(255, 255, 255, .25) 47% 52%, transparent 52%),
+    linear-gradient(160deg, rgba(215, 246, 255, .28), rgba(120, 200, 255, .12));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .8), inset 0 0 12px rgba(255, 255, 255, .55), 0 0 8px rgba(150, 220, 255, .55);
+}
+.tile.gel2::after, .ice-demo.thick::after {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .6) 0 15%, transparent 15% 44%, rgba(255, 255, 255, .35) 44% 51%, transparent 51%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .16) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, rgba(238, 251, 255, .4), rgba(150, 215, 255, .22));
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 16px rgba(255, 255, 255, .75), 0 0 14px rgba(180, 230, 255, .85);
+}
+/* Fissures quand la glace épaisse perd sa première couche */
+.tile.gel.crack::after { animation: crack .5s ease-out; }
+.tile.thaw .wrap { animation: born .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes crack { 0% { transform: scale(1.12); filter: brightness(1.8); } 40% { transform: rotate(-4deg); } 100% { transform: none; } }
 
 .beam { position: absolute; z-index: 4; pointer-events: none; animation: beam .7s ease-out forwards; }
 .beam-h { left: 0; right: 0; height: var(--cell); background: linear-gradient(180deg, transparent, var(--beam) 35%, #fff 50%, var(--beam) 65%, transparent); }
@@ -343,8 +347,7 @@ b { font-weight: 700; }
 .demo.l-shape span:nth-child(4) { grid-column: 1; } .demo.l-shape span:nth-child(5) { grid-column: 1; }
 .icon-demo { font-size: 30px; color: var(--gold); gap: 2px; }
 .icon-demo.heart { color: var(--pink); font-size: 40px; }
-.ice-demo { position: relative; padding: 2px; border-radius: 9px; background: linear-gradient(160deg, rgba(210, 245, 255, .75), rgba(120, 200, 255, .45)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
-.ice-demo.thick { box-shadow: inset 0 0 0 3px #fff, 0 0 10px rgba(180, 230, 255, .8); background: linear-gradient(160deg, #eefaff, #9ad6ff); }
+.ice-demo { position: relative; display: inline-block; padding: 3px; }
 .swap-demo { animation: swapDemo 2s ease-in-out infinite; }
 
 /* ---------- Boutique ---------- */

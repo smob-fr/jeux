@@ -18,7 +18,8 @@ const RAINBOW = -1;
 const T_SWAP = 270, T_POP = 380, T_FALL_BASE = 200, T_FALL_ROW = 60, T_PAUSE = 110;
 
 const $ = (s, root = document) => root.querySelector(s);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let vitesse = 1; // < 1 : parties accélérées (tests automatiques)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms * vitesse));
 const key = (r, c) => r * N + c;
 const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
 const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
@@ -58,7 +59,6 @@ const modal = fenetre;
 /* ====================================================================== */
 let level = null;
 let grid = [];  // grid[r][c] = tuile | null
-let ice = [];   // couches de givre restantes par case
 let score = 0, shownScore = 0, moves = 0, combo = 0;
 let collected = {};
 let busy = false, ended = true, extraMovesUsed = false;
@@ -82,6 +82,13 @@ function makeTile(color, special = null) {
 }
 function renderTile(t) {
   t.el.firstChild.innerHTML = gemHtml(t.color, t.special);
+  renderGel(t);
+}
+/** Note gelée : t.gel = couches de glace restantes (2 = glace épaisse). Elle ne s'échange pas. */
+const gelee = (t) => !!(t && t.gel > 0);
+function renderGel(t) {
+  t.el.classList.toggle("gel", gelee(t));
+  t.el.classList.toggle("gel2", t.gel >= 2);
 }
 function place(t, r, c, dur = T_SWAP) {
   t.el.style.transitionDuration = dur + "ms";
@@ -183,9 +190,13 @@ function analyseMatches(swapCells) {
       const k = Object.keys(counts).find((k) => counts[k] > 1);
       if (k !== undefined) pos = [Math.floor(k / N), k % N];
     }
+    if (pos && gelee(grid[pos[0]][pos[1]])) pos = null;
     if (!pos) {
+      const libres = [...g.keys].filter((k) => !gelee(grid[Math.floor(k / N)][k % N]));
+      if (!libres.length) continue;
       const longest = g.runs.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
       pos = longest.cells[Math.floor(longest.cells.length / 2)];
+      if (gelee(grid[pos[0]][pos[1]])) { const k = libres[0]; pos = [Math.floor(k / N), k % N]; }
     }
     creations.push({ r: pos[0], c: pos[1], special, color: special === "rainbow" ? RAINBOW : g.runs[0].color, from: [...g.keys] });
   }
@@ -297,8 +308,8 @@ async function clearCells(set, creations = []) {
   for (const k of set) {
     const r = Math.floor(k / N), c = k % N;
     const t = grid[r][c];
-    if (ice[r][c] > 0) { ice[r][c]--; renderIce(r, c, true); }
     if (!t) continue;
+    if (gelee(t)) { degeler(t, r, c); gained += 40; continue; }
     if (t.color !== RAINBOW && level.collect[t.color] !== undefined) {
       collected[t.color] = (collected[t.color] || 0) + 1;
       flyToGoal(t.color, r, c);
@@ -414,7 +425,7 @@ function findMove() {
         const a = [r, c], b = [r + dr, c + dc];
         if (!inside(b[0], b[1])) continue;
         const ta = grid[r][c], tb = grid[b[0]][b[1]];
-        if (!ta || !tb) continue;
+        if (!ta || !tb || gelee(ta) || gelee(tb)) continue;
         if (ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special)) return [a, b];
         swapInGrid(a, b);
         const ok = findRuns().length > 0;
@@ -428,7 +439,7 @@ async function shuffle(manual) {
   banner(manual ? "Mélange !" : "Plus de coup possible : mélange !", manual ? "" : "small");
   for (let tries = 0; tries < 60; tries++) {
     const normals = [];
-    forEachTile((t) => { if (!t.special) normals.push(t); });
+    forEachTile((t) => { if (!t.special && !gelee(t)) normals.push(t); });
     const colors = normals.map((t) => t.color);
     for (let i = colors.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -467,6 +478,11 @@ async function trySwap(a, b) {
   if (busy || ended || !inside(b[0], b[1])) return;
   const ta = grid[a[0]][a[1]], tb = grid[b[0]][b[1]];
   if (!ta || !tb) return;
+  if (gelee(ta) || gelee(tb)) {
+    for (const t of [ta, tb]) if (gelee(t)) flash(t, "nope", 400);
+    Sound.bad();
+    return;
+  }
   if (tut && !tut.accepts(a, b)) { flash(ta, "nope", 400); Sound.bad(); return; }
   if (btut) { flash(ta, "nope", 400); return; }
   busy = true;
@@ -520,7 +536,7 @@ async function specialCombo(ta, tb, at) {
     const col = other.color;
     forEachTile((t, rr, cc) => {
       if (t.color !== col || t === other) return;
-      if (other.special) { t.special = other.special === "bomb" ? "bomb" : Math.random() < 0.5 ? "h" : "v"; renderTile(t); }
+      if (other.special && !gelee(t)) { t.special = other.special === "bomb" ? "bomb" : Math.random() < 0.5 ? "h" : "v"; renderTile(t); }
       t.el.classList.add("glow");
       zap(r, c, rr, cc, col);
       set.add(key(rr, cc));
@@ -582,12 +598,12 @@ async function useTargeted(kind, r, c) {
     Sound.boom(); shake();
     set.add(key(r, c));
   } else if (kind === "bomb") {
-    if (t) { t.special = "bomb"; renderTile(t); flash(t, "born", 500); }
+    if (t && !gelee(t)) { t.special = "bomb"; renderTile(t); flash(t, "born", 500); }
     Sound.star();
     await sleep(550);
     const out = []; area(r, c, 1, out);
     out.forEach(([rr, cc]) => set.add(key(rr, cc)));
-    if (t) t.triggered = true;
+    if (t && t.special) t.triggered = true;
     blast(r, c, 1); Sound.boom(); shake();
   } else if (kind === "star") {
     const col = t && t.color !== RAINBOW ? t.color : mostCommonColor();
@@ -948,7 +964,7 @@ async function runTutorial() {
       await bubble(`<b>Selon les niveaux, l'objectif change :</b><ul class="tut-list">
         <li><span class="tut-ico star-mini">${ICONS.star}</span><span>marquer un nombre de <b>points</b> ;</span></li>
         <li>${g(1)}<span><b>récolter</b> des notes d'une couleur ;</span></li>
-        <li><span class="tut-ico ice-mini">❄&#xFE0E;</span><span><b>dégeler</b> les cases givrées.</span></li></ul>
+        <li><span class="tut-ico ice-mini">❄&#xFE0E;</span><span><b>dégeler</b> les notes gelées.</span></li></ul>
         Il faut toujours réussir <b>avant la fin des coups</b>. Les coups restants deviennent des points bonus !`, { button: "Suite" });
       await bubble(`Dernières astuces :<ul class="tut-list">
         <li>${g(4, "bomb")}<span>5 notes en <b>L ou en T</b> → une bombe ;</span></li>
@@ -973,9 +989,10 @@ function starsFor(s) { return STAR_STEPS.filter((m) => s >= level.target * m).le
 
 function goalsDone() {
   const collectOk = Object.entries(level.collect).every(([col, n]) => (collected[col] || 0) >= n);
-  const iceOk = ice.every((row) => row.every((v) => v === 0));
+  const iceOk = notesGelees() === 0;
   return collectOk && iceOk;
 }
+function notesGelees() { let n = 0; if (grid.length) forEachTile((t) => { if (gelee(t)) n++; }); return n; }
 const hasSideGoals = () => Object.keys(level.collect).length > 0 || level.ice.length > 0;
 
 /** Liste des objectifs d'un niveau : { id, icon, total, left, label } */
@@ -987,7 +1004,7 @@ function goalList(lv, withProgress) {
   }
   if (lv.ice.length) {
     out.push({ id: "ice", icon: `<span class="mini ice-mini">❄&#xFE0E;</span>`, total: lv.ice.length,
-      left: withProgress ? ice.flat().filter((v) => v > 0).length : lv.ice.length, verb: "Dégèle", what: "cases" });
+      left: withProgress ? notesGelees() : lv.ice.length, verb: "Dégèle", what: "notes" });
   }
   if (!out.length) {
     out.push({ id: "score", score: true, icon: `<span class="mini star-mini">${ICONS.star}</span>`, total: lv.target,
@@ -1074,14 +1091,14 @@ function flyToGoal(color, r, c) {
   setTimeout(() => f.remove(), 700);
 }
 
-function renderIce(r, c, cracked = false) {
-  const el = document.getElementById(`ice-${r}-${c}`);
-  if (!el) return;
-  el.className = "ice" + (ice[r][c] ? " l" + ice[r][c] : "");
-  if (cracked) {
-    const [x, y] = cellCenter(r, c);
-    FX.burst(x, y, "#d8f3ff", { count: 6, power: 0.7 });
-  }
+/** Une note gelée touchée par un alignement ou une tuile spéciale perd une couche de glace. */
+function degeler(t, r, c) {
+  t.gel--;
+  t.triggered = false;
+  renderGel(t);
+  flash(t, t.gel ? "crack" : "thaw", 500);
+  const [x, y] = cellCenter(r, c);
+  FX.burst(x, y, "#d8f3ff", { count: t.gel ? 8 : 14, power: t.gel ? 0.7 : 1.1 });
 }
 
 function layout() {
@@ -1128,19 +1145,12 @@ async function startLevel(index, { replayTutorial = false } = {}) {
   $("#level-title").textContent = "Niveau " + level.number;
   prevGoals = {};
   layout();
-  ice = Array.from({ length: N }, () => Array(N).fill(0));
-  for (const [r, c, l] of level.ice) ice[r][c] = l;
   for (let r = 0; r < N; r++)
     for (let c = 0; c < N; c++) {
       const bg = document.createElement("div");
       bg.className = "cellbg" + ((r + c) % 2 ? " alt" : "");
       bg.style.left = pct(c); bg.style.top = pct(r);
       b.appendChild(bg);
-      const ie = document.createElement("div");
-      ie.id = `ice-${r}-${c}`;
-      ie.style.left = pct(c); ie.style.top = pct(r);
-      b.appendChild(ie);
-      renderIce(r, c);
     }
   const withTutorial = level.tutorial && (!save.tutorialDone || replayTutorial);
   const preset = withTutorial ? tutorialColors() : null;
@@ -1157,6 +1167,7 @@ async function startLevel(index, { replayTutorial = false } = {}) {
         place(t, r - N - 1, c, 0);
         grid[r][c] = t;
       }
+    for (const [r, c, l] of level.ice) { grid[r][c].gel = l; renderGel(grid[r][c]); }
   } while (!findMove());
   updateBoosters();
   updateHud();
@@ -1195,9 +1206,9 @@ const INTROS = {
     text: "Aligne 5 notes en forme de <b>L</b> ou de <b>T</b> : tu obtiens une bombe qui efface toutes les notes autour d'elle.",
   },
   ice: {
-    title: "Le givre",
+    title: "Les notes gelées",
     art: () => `<div class="demo"><span class="ice-demo">${gemHtml(3)}</span><span class="ice-demo">${gemHtml(4)}</span></div>`,
-    text: "Certaines cases sont givrées. Fais un alignement <b>sur</b> ces cases pour les dégeler. Il faut toutes les libérer pour gagner.",
+    text: "Une note gelée est <b>bloquée</b> : on ne peut pas la déplacer. Aligne-la avec deux notes de sa couleur, ou fais-la toucher par une tuile spéciale, pour la libérer. Libère-les toutes pour gagner !",
   },
   star: {
     title: "L'étoile",
@@ -1210,9 +1221,9 @@ const INTROS = {
     text: "Échange <b>deux notes spéciales</b> entre elles pour un effet géant. Essaie étoile + étoile pour vider tout le plateau !",
   },
   ice2: {
-    title: "Givre épais",
-    art: () => `<div class="demo"><span class="ice-demo thick">${gemHtml(4)}</span></div>`,
-    text: "Le givre épais demande <b>deux</b> alignements sur la même case pour fondre complètement.",
+    title: "Glace épaisse",
+    art: () => `<div class="demo"><span class="ice-demo thick">${gemHtml(4)}</span><b>→</b><span class="ice-demo">${gemHtml(4)}</span><b>→</b><span class="mini">${gemHtml(4)}</span></div>`,
+    text: "La glace épaisse résiste : le premier alignement la <b>fissure</b>, le deuxième libère la note.",
   },
 };
 function introCard(id) {
@@ -1247,7 +1258,7 @@ async function finale() {
   score += Math.max(0, moves - bonusRounds) * 300;
   while (bonusRounds-- > 0) {
     const cand = [];
-    forEachTile((t, r, c) => { if (!t.special && t.color !== RAINBOW) cand.push([t, r, c]); });
+    forEachTile((t, r, c) => { if (!t.special && !gelee(t) && t.color !== RAINBOW) cand.push([t, r, c]); });
     if (!cand.length) break;
     const [t, r, c] = cand[Math.floor(Math.random() * cand.length)];
     t.special = Math.random() < 0.5 ? "h" : "v";
@@ -1592,8 +1603,8 @@ function renderHelp() {
     [`<div class="demo">${gemHtml(RAINBOW)}</div>`, "Étoile", "Aligne 5 notes en ligne. Échange-la avec une note pour effacer toutes celles de la même couleur."],
     [`<div class="demo">${gemHtml(0, "h")}<b>+</b>${gemHtml(RAINBOW)}</div>`, "Combinaisons", "Échange deux notes spéciales entre elles pour un effet encore plus puissant."],
     [`<div class="demo"><span class="ice-demo">${gemHtml(4)}</span><span class="ice-demo thick">${gemHtml(2)}</span></div>`,
-      "Givre", "Fais un alignement sur une case givrée pour la dégeler. Le givre épais demande deux passages."],
-    [`<div class="demo"><span class="mini">${gemHtml(2)}</span><b>12</b></div>`, "Objectifs", "Chaque niveau a un objectif : un score, des notes à récolter ou du givre à faire fondre, avec un nombre de coups limité."],
+      "Notes gelées", "Une note gelée ne se déplace pas. Aligne-la avec deux notes de sa couleur, ou touche-la avec une tuile spéciale, pour la libérer. La glace épaisse demande deux fois."],
+    [`<div class="demo"><span class="mini">${gemHtml(2)}</span><b>12</b></div>`, "Objectifs", "Chaque niveau a un objectif : un score, des notes à récolter ou des notes gelées à libérer, avec un nombre de coups limité."],
     [`<div class="demo icon-demo">${ICONS.star}${ICONS.star}${ICONS.star}</div>`, "Étoiles", "Plus ton score est élevé, plus tu gagnes d'étoiles (jusqu'à 3). Les coups restants rapportent des points bonus."],
     [`<div class="demo icon-demo heart">${ICONS.heart}</div>`, "Vies", "Un niveau perdu coûte une vie. Elles se rechargent toutes seules : une vie toutes les 20 minutes, jusqu'à 5."],
     [`<div class="demo icon-demo small-icons">${ICONS.hammer}${ICONS.bomb}${ICONS.wand}</div>`, "Bonus", "Marteau : casse une note. Bombe : pose une bombe où tu veux. Étoile : efface toute une couleur. Mélange : redistribue le plateau. +3 coups : prolonge le niveau. Aucun bonus ne coûte de coup."],
@@ -1655,4 +1666,35 @@ async function boot() {
 boot();
 
 // Accès de débogage depuis la console.
-window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended }; }, startLevel, save, levelCard, Stats };
+/** Robot de test : joue le coup qui touche le plus de notes gelées (puis le plus long alignement). */
+async function coupRobot() {
+  let best = null, bestScore = -1;
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const a = [r, c], b = [r + dr, c + dc];
+        if (!inside(b[0], b[1])) continue;
+        const ta = grid[r][c], tb = grid[b[0]][b[1]];
+        if (!ta || !tb || gelee(ta) || gelee(tb)) continue;
+        let v;
+        if (ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special)) v = 30;
+        else {
+          swapInGrid(a, b);
+          const runs = findRuns();
+          swapInGrid(a, b);
+          if (!runs.length) continue;
+          v = 0;
+          for (const run of runs) {
+            v += run.cells.length;
+            for (const [rr, cc] of run.cells) if (gelee(grid[rr][cc])) v += 10;
+          }
+        }
+        v += Math.random();
+        if (v > bestScore) { bestScore = v; best = [a, b]; }
+      }
+  if (best) await trySwap(best[0], best[1]);
+  return !!best;
+}
+
+window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended, gelees: notesGelees() }; },
+  startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v) };

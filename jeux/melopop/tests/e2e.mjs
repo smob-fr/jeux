@@ -176,6 +176,39 @@ const TESTS = [
     },
   },
   {
+    nom: "Notes gelées : immobiles, libérées par un alignement",
+    save: DEJA_JOUE,
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => window.__melopop.startLevel(3)); // niveau 4 : 6 notes gelées
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      const depart = await page.evaluate(() => {
+        const { grid, moves, gelees } = window.__melopop.state;
+        for (let r = 0; r < 8; r++)
+          for (let c = 0; c < 8; c++)
+            if (grid[r][c].gel) return { r, c, id: grid[r][c].id, moves, gelees, voisin: [r, c > 0 ? c - 1 : c + 1] };
+      });
+      verifier(depart && depart.gelees === 6, `6 notes gelées attendues, pas ${depart && depart.gelees}`);
+      verifier(await page.evaluate(() => document.querySelectorAll(".tile.gel").length) === 6, "6 notes doivent avoir l'air gelées");
+      await glisser(page, [depart.r, depart.c], depart.voisin);
+      await page.waitForTimeout(700);
+      const apres = await page.evaluate(([r, c]) => ({ id: window.__melopop.state.grid[r][c].id, moves: window.__melopop.state.moves }), [depart.r, depart.c]);
+      verifier(apres.id === depart.id && apres.moves === depart.moves, "une note gelée ne doit pas bouger ni coûter de coup");
+      // Le robot vise les notes gelées : au moins une doit être libérée en quelques coups.
+      const reste = await page.evaluate(async () => {
+        const m = window.__melopop;
+        m.rapide(0.05);
+        for (let i = 0; i < 14 && m.state.gelees === 6 && !m.state.ended; i++) {
+          await m.coupRobot();
+          while (m.state.busy) await new Promise((r) => setTimeout(r, 20));
+        }
+        return m.state.gelees;
+      });
+      verifier(reste < 6, "aucune note libérée après 14 coups du robot");
+      return `note gelée en ${depart.r},${depart.c} restée en place ; ${6 - reste} libérée(s) par le robot`;
+    },
+  },
+  {
     nom: "Vies : 1 vie revient toutes les 20 minutes",
     save: { ...DEJA_JOUE, lives: 2, livesTs: Date.now() - 41 * 60e3 },
     async run(page) {
