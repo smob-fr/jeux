@@ -111,7 +111,7 @@ const HAND = [
   { moves: 26, colors: 5, target: 4500, ice: ice("center", 1, "heart"), intro: "ice2" },
   { moves: 20, colors: 6, target: 8000 },
   { moves: 25, colors: 6, target: 5000, ice: ice("checker") },
-  { moves: 27, colors: 6, target: 5000, collect: { 3: 30, 4: 30 }, ice: ice("bottom") },
+  { moves: 30, colors: 6, target: 5000, collect: { 3: 30, 4: 30 }, ice: ice("bottom") },
   { moves: 30, colors: 6, target: 5500, ice: ice("corners") },
   { moves: 24, colors: 6, target: 6000, collect: { 0: 25, 2: 25, 5: 25 } },
   { moves: 35, colors: 6, target: 6000, ice: ice("ring") },
