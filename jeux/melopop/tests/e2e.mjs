@@ -205,6 +205,22 @@ const TESTS = [
     },
   },
   {
+    nom: "Finale : les coups restants sautent en une seule vague, sans perdre de points",
+    save: DEJA_JOUE,
+    async run(page) {
+      await page.evaluate(() => window.__melopop.startLevel(4));
+      await page.waitForFunction(() => !window.__melopop.state.busy, null, { timeout: 15000 });
+      await page.waitForTimeout(2500);
+      const avant = await page.evaluate(() => window.__melopop.state.score);
+      const duree = await page.evaluate(async () => { const t0 = performance.now(); await window.__melopop.finaleAvec(15); return performance.now() - t0; });
+      const apres = await page.evaluate(() => window.__melopop.state.score);
+      const mini = 8 * 570 + 7 * 300;
+      verifier(apres - avant >= mini, `bonus ${apres - avant}, au moins ${mini} attendu`);
+      verifier(duree < 6000, `finale trop longue : ${Math.round(duree)} ms`);
+      return `15 coups restants : ${Math.round(duree / 100) / 10} s, +${apres - avant} points`;
+    },
+  },
+  {
     nom: "Cadeau du jour : une fois par jour",
     save: DEJA_JOUE,
     async run(page) {
