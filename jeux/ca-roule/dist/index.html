@@ -4303,7 +4303,7 @@ window.Kit = Object.freeze({ configurer, config, estNatif, plateforme, plugin, S
      setting_change, home_choice, boost_earned, boost_spent, purchase, shop_open ; le kit ajoute ad_reward,
      ad_interstitial, purchase et restore, et les propriétés jeu et version. Tentative en cours gardée
      dans caroule.att (abandons par fermeture de l'appli comptés au lancement suivant). */
-  const BUILD = "2026-12-02-a82b626";
+  const BUILD = "2026-12-05-e3135b0";
   Kit.Stats.init({ data: S, enregistrer: save, build: BUILD });
   const Stats = {
     track: (event, props) => Kit.Stats.track(event, props),
@@ -6840,7 +6840,7 @@ window.Kit = Object.freeze({ configurer, config, estNatif, plateforme, plugin, S
     pzStart(+b.dataset.n);
   });
   $('btn-undo').addEventListener('click', () => (S.mode === 'puzzle' ? pzUndo() : crUndo()));
-  $('win-retry').addEventListener('click', () => { hide($('win')); if (S.mode === 'puzzle') pzStart(P.n, P.daily); else start(S.level); });
+  $('win-retry').addEventListener('click', () => { hide($('win')); const pz = S.mode === 'puzzle'; interstitial(pz ? P.n : S.level, () => (pz ? pzStart(P.n, P.daily) : start(S.level))); });
   $('level-grid').addEventListener('click', e => {
     const b = e.target.closest('.lv');
     if (!b || b.disabled) return;
@@ -6849,7 +6849,7 @@ window.Kit = Object.freeze({ configurer, config, estNatif, plateforme, plugin, S
   });
   $('btn-restart').addEventListener('click', () => (S.mode === 'puzzle' ? pzStart(P.n, P.daily) : start(S.level)));
   $('btn-hint').addEventListener('click', () => { if (S.mode === 'puzzle') pzHint(); else if (!S.over) openAid(); });
-  $('lose-retry').addEventListener('click', () => start(S.level));
+  $('lose-retry').addEventListener('click', () => interstitial(S.level, () => start(S.level)));
   $('lose-revive').addEventListener('click', () => {
     if (S.loseReason === 'dead') { crUndo(); return; }
     adNext = 'revive_fuel';
@@ -6866,11 +6866,12 @@ window.Kit = Object.freeze({ configurer, config, estNatif, plateforme, plugin, S
   $('win-next').addEventListener('click', () => {
     hide($('win'));
     const pz = S.mode === 'puzzle';
-    if (pz && P.daily) { openHome(); return; }
-    if (pz ? P.n >= PUZZLES.length : S.level >= MAX) { if (pz) openLevels(); else openMap(); return; }
-    if (!pz && S.level % PER_CITY === 0) { openMap(cityOf(S.level + 1)); return; }
-    const go = () => (pz ? pzStart(P.n + 1) : start(S.level + 1));
-    interstitial(pz ? P.n : S.level, go);
+    // une interstitielle est possible après chaque partie terminée (règles du kit : niveau 4, 1 sur 3, 2 min)
+    const n = pz ? P.n : S.level;
+    if (pz && P.daily) { interstitial(n, openHome); return; }
+    if (pz ? P.n >= PUZZLES.length : S.level >= MAX) { interstitial(n, () => (pz ? openLevels() : openMap())); return; }
+    if (!pz && S.level % PER_CITY === 0) { interstitial(n, () => openMap(cityOf(S.level + 1))); return; }
+    interstitial(n, () => (pz ? pzStart(P.n + 1) : start(S.level + 1)));
   });
   $('ad-close').addEventListener('click', closeAd);
   document.addEventListener('keydown', e => {
