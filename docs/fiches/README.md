@@ -21,7 +21,7 @@ Bienvenue dans Mélo Pop, le jeu de match-3 où chaque coup fait de la musique !
 Échange deux notes voisines pour en aligner trois de la même couleur. Chaque combinaison fait sonner une mélodie, et plus tes alignements sont grands, plus la musique s'emballe.
 
 🎵 60 NIVEAUX DANS 6 MONDES MUSICAUX
-Prélude, Allegro, Andante, Scherzo, Nocturne et Grand Final : chaque monde a son ambiance et ses défis. Atteins le score, récolte les notes demandées ou libère les cases givrées.
+Prélude, Allegro, Andante, Scherzo, Nocturne et Grand Final : chaque monde a son ambiance et ses défis. Atteins le score, récolte les notes demandées ou libère les notes gelées.
 
 ✨ DES NOTES SPÉCIALES
 • 4 notes alignées : une note rayée qui efface une rangée ou une colonne

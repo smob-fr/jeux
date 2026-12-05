@@ -7,8 +7,8 @@ aligner au moins 3 notes de la même couleur.
 
 - **Écran de chargement, accueil animé, carte des niveaux** en 6 mondes (Prélude, Allegro, Andante, Scherzo, Nocturne, Grand Final), chacun avec son ambiance de couleur.
 - **Tutoriel interactif** au premier lancement : une main montre le geste, la zone à jouer est mise en lumière, et le joueur réalise 3 coups guidés (alignement de 3, création d'une note rayée, déclenchement). Le tutoriel peut être revu depuis les réglages.
-- **Fiches « Nouveau ! »** qui présentent chaque mécanique la première fois qu'elle apparaît (récolte, bombe, givre, étoile, combinaisons, givre épais), et une page **Comment jouer** illustrée.
-- **60 niveaux** avec 3 types d'objectifs : score, récolte de notes, cases givrées (1 ou 2 couches).
+- **Fiches « Nouveau ! »** qui présentent chaque mécanique la première fois qu'elle apparaît (récolte, bombe, notes gelées, étoile, combinaisons, glace épaisse), et une page **Comment jouer** illustrée.
+- **60 niveaux** avec 3 types d'objectifs : score, récolte de notes, notes gelées à libérer (1 ou 2 couches de glace).
 - **Tuiles spéciales** : 4 alignées → note rayée (efface une rangée ou une colonne) ; L ou T → bombe (carré 3×3) ; 5 alignées → étoile (efface une couleur). Combinaisons entre spéciales.
 - **5 bonus**, sans coût de coup : marteau (casse une note), bombe (à poser où l'on veut), étoile (efface toute une couleur), mélange, +3 coups. Un **tutoriel des bonus** au niveau 3 les présente un par un, avec un essai guidé.
 - **Gagner des bonus** : cadeau du jour, 3 étoiles sur un niveau (+1 bonus), coffre tous les 5 niveaux (+2 bonus), vidéo récompensée, ou lots dans la boutique.
