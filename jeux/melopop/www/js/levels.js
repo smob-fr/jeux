@@ -132,7 +132,7 @@ function generate(i) {
   };
   const pat = ICE_ORDER[tier % ICE_ORDER.length];
   if (kind === "score") return { ...base, target: 8000 + tier * 1000, moves: 22 };
-  if (kind === "ice") return { ...base, moves: 32 - Math.min(tier, 4), ice: ice(pat, 1, tier >= 3 ? "coins" : null) };
+  if (kind === "ice") return { ...base, moves: 32 - Math.min(tier, 4), ice: ice(pat, 1, tier >= 3 ? "heart" : null) };
   if (kind === "collect") return { ...base, collect: pick(2 + (tier % 2)) };
   return { ...base, moves: 32 - Math.min(tier, 4), collect: pick(2), ice: ice(pat) };
 }
