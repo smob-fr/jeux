@@ -34,7 +34,7 @@ www/js/levels.js         60 niveaux en 6 mondes
 www/js/fx.js             décor animé et particules (canvas)
 www/js/sons.js           sons propres au jeu (swap, match, special, boom), ajoutés au Sound du kit
 www/kit/                 GÉNÉRÉ par npm run build (kit/ de la racine + jeu.js) : ne jamais modifier
-tests/e2e.mjs            12 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
+tests/e2e.mjs            13 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
 assets/                  sources de l'icône et de l'écran de démarrage
 ```
 
@@ -58,7 +58,7 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
   touche, lui retire une couche (`degeler`) sans l'effacer ; à 0 elle redevient une note normale. Pas de
   tuile spéciale créée sur une note gelée. Dispositions clairsemées dans `levels.js` (`PATTERNS`, 6 à 12
   notes, `DEEP` pour la glace épaisse), vérifiées par un robot (`__melopop.coupRobot`, `rapide`).
-- Étoiles : 1 à l'objectif, 2 à ×1,5, 3 à ×2,2. Les coups restants deviennent des points (finale).
+- Étoiles : 1 à l'objectif, 2 à ×1,5, 3 à ×2,2. Les coups restants deviennent des points (finale) : jusqu'à 8 d'entre eux se changent en notes rayées qui sautent **toutes ensemble** (une seule vague, ~3,5 s ; avant, une par une : jusqu'à 11 s), et chacun rapporte au moins 570 points ; au-delà de 8, 300 points par coup.
 - Fin des coups : +3 coups (bonus), +5 coups contre une vidéo (une fois par partie), ou abandon (−1 vie).
 - **5 bonus**, sans coût de coup : marteau, bombe, étoile, mélange, +3 coups. Tutoriel des bonus au
   niveau 3, avec une bombe offerte.

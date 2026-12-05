@@ -389,9 +389,9 @@ async function gravity() {
   await sleep(longest + 60);
 }
 
-async function cascade(swapCells) {
+async function cascade(swapCells, maxVagues = Infinity) {
   combo = 0;
-  for (;;) {
+  for (let vague = 0; vague < maxVagues; vague++) {
     const res = analyseMatches(swapCells);
     if (!res) break;
     combo++;
@@ -402,7 +402,7 @@ async function cascade(swapCells) {
     await sleep(T_PAUSE);
     swapCells = null;
   }
-  if (!findMove()) await shuffle(false);
+  if (maxVagues === Infinity && !findMove()) await shuffle(false);
 }
 
 function cheer(n) {
@@ -1244,34 +1244,42 @@ async function checkEnd() {
   }
 }
 
-/** Coups restants → bonus : chaque coup transforme une note en ligne et la déclenche. */
+/** Coups restants → bonus. Retour de testeur : un par un, c'était trop long (jusqu'à 8 secondes).
+ *  Maintenant, en une seule vague : chaque coup restant (8 au plus) transforme une note en ligne, puis
+ *  toutes les lignes sautent ensemble. Les coups au-delà de 8 valent 300 points chacun, comme avant. */
+const POINTS_PAR_COUP_FINAL = 570;   // ce que rapportait une ligne déclenchée seule (7 notes × 60 + la rayée 150)
 async function finale() {
   busy = true;
   banner("Bravo !", "big");
   Sound.win();
-  await sleep(1100);
-  if (moves > 0) {
+  await sleep(900);
+  const n = Math.min(moves, 8);
+  score += Math.max(0, moves - n) * 300;
+  if (n > 0) {
     banner("Coups restants en bonus !", "small");
-    await sleep(700);
-  }
-  let bonusRounds = Math.min(moves, 8);
-  score += Math.max(0, moves - bonusRounds) * 300;
-  while (bonusRounds-- > 0) {
     const cand = [];
     forEachTile((t, r, c) => { if (!t.special && !gelee(t) && t.color !== RAINBOW) cand.push([t, r, c]); });
-    if (!cand.length) break;
-    const [t, r, c] = cand[Math.floor(Math.random() * cand.length)];
-    t.special = Math.random() < 0.5 ? "h" : "v";
-    renderTile(t);
-    flash(t, "born", 500);
-    moves--; updateHud();
-    await sleep(260);
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const choix = cand.slice(0, n), cases = new Set();
+    for (const [t, r, c] of choix) {
+      t.special = Math.random() < 0.5 ? "h" : "v";
+      renderTile(t); flash(t, "born", 500);
+      cases.add(key(r, c));
+    }
+    moves = 0; updateHud();
+    await sleep(550);
+    // toutes les lignes en même temps ; les lignes qui se croisent comptent moins de cases :
+    // on complète pour que la finale rapporte au moins autant qu'avant (les étoiles ne changent pas)
+    const avant = score;
     combo = 1;
-    await clearCells(new Set([key(r, c)]));
+    await clearCells(cases);
+    const manque = choix.length * POINTS_PAR_COUP_FINAL - (score - avant);
+    if (manque > 0) score += manque;
     await gravity();
   }
   moves = 0;
-  await cascade(null);
+  // Pas de réaction en chaîne sans fin : la partie est finie, 2 vagues suffisent.
+  await cascade(null, 2);
   updateHud();
   busy = false;
 }
@@ -1697,4 +1705,5 @@ async function coupRobot() {
 }
 
 window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended, gelees: notesGelees() }; },
-  startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v) };
+  startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v),
+  finaleAvec: (n) => { moves = n; ended = true; return finale(); } };
