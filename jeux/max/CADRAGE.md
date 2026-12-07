@@ -323,12 +323,84 @@
 
 ## Idées de mondes futurs
 
-- **Les pyramides d'Égypte** : Tempêtes de sable, scarabées, sphinx énigmatique.
-- **L'île aux pirates** : Canons, vagues, perroquets voleurs, trésor enterré.
-- **La forêt hantée** : Fantômes timides, lanternes, arbres qui bougent la nuit.
-- **Le train fou** : Sur les toits d'un train lancé à pleine vitesse.
-- **La banquise** : Icebergs qui dérivent, ours polaires, aurores boréales.
-- **Le laboratoire d'Archibald** : Gadgets, rayons, robots : le monde bonus.
+Les thèmes respectent la règle du `CLAUDE.md` de la racine (« Thèmes des jeux », décembre 2026) : pas
+de mort ni d'armes, pas de magie, pas de dieux, pas de mythologie. Les idées de départ ont été
+ajustées en conséquence (plus de sphinx, de fantômes ni de canons).
+
+- **Les pyramides d'Égypte** : tempêtes de sable, scarabées, dalles qui pivotent, couloirs à
+  contrepoids. Pas de momies, de pharaons divinisés ni de sphinx.
+- **L'île aux pirates** : vagues, perroquets voleurs, crabes, trésor enterré, bateaux qui tanguent.
+  Pas de canons ni de sabres : les pirates d'Archibald lancent des noix de coco et des seaux d'eau.
+- **La forêt de nuit** (au lieu de la forêt hantée) : lucioles, chouettes, lanternes, arbres qui
+  grincent et bougent au vent, champignons lumineux. Pas de fantômes.
+- **Le train fou** : sur les toits d'un train lancé à pleine vitesse.
+- **La banquise** : icebergs qui dérivent, ours polaires, phoques, aurores boréales.
+- **Le laboratoire d'Archibald** : gadgets, rayons, robots : le monde bonus.
+
+## Suite : le Parchemin du grand-père (mondes 6 à 10)
+
+> Statut : **idée demandée par le propriétaire le 7 décembre 2026**, à détailler en cadrage complet
+> (comme les mondes 1 à 5) avant tout développement.
+
+**L'histoire.** Une fois l'Œil de Jade reconstitué, Max et Archibald découvrent, glissé dans son socle,
+un vieux parchemin déchiré : la carte du grand-père d'Archibald (« ensemble, ou pas du tout »). Il est
+en 5 morceaux, un par nouveau monde (pyramides, île aux pirates, forêt de nuit, train fou, banquise ;
+le laboratoire d'Archibald reste un monde bonus). Comme pour les fragments de l'Œil, chaque boss
+assommé lâche un morceau du parchemin, que Max ramasse. Rien de magique : c'est une chasse au trésor,
+avec des indices écrits à la main.
+
+**Le principe : retourner dans un monde déjà fini.** Chaque morceau de parchemin porte une énigme qui
+renvoie Max dans un monde précédent (y compris les mondes 1 à 5), pour y découvrir un secret qu'on
+n'avait pas remarqué la première fois. Le secret fait apparaître un **objet à collectionner** (clé,
+boussole, médaillon, rouage…). Sans cet objet, l'étape suivante reste fermée (le monde suivant sur la
+carte, ou la porte du boss).
+
+Exemples d'énigmes (le texte est un indice, jamais une marche à suivre complète) :
+
+- « Retourne dans les neiges. Là où le lac gèle, celui qui attend sans bouger entend la glace
+  chanter. » → au niveau 2-x, rester 5 s immobile au milieu du lac gelé : la glace se fend, un coffre
+  remonte.
+- « Chez les Incas, la troisième tête de jaguar a une dent qui bouge. » → donner 3 COUPS de massue sur
+  la troisième tête qui crache du feu, entre deux jets : une dalle s'ouvre.
+- « Dans les nuages, les cloches chantent de la plus grave à la plus aiguë. » → sonner 3 cloches dans
+  l'ordre : un arc-en-ciel mène à une plateforme cachée.
+- « Sous la mer, une mine poussée contre le rocher en forme de cœur… » → le rocher éclate, un
+  médaillon flotte vers Max.
+- « Dans la cité d'or, remonte le tapis à contre-courant jusqu'au bout. » → un passage s'ouvre sous le
+  tapis.
+- Avec les animaux, toujours sans leur faire de mal : sauter 3 fois devant le perroquet (il imite et
+  s'envole vers la cachette), laisser le singe voler une pièce puis le suivre, attendre que la chèvre
+  saute sur la bonne plateforme.
+
+**Règles à respecter**
+
+- **Un retour obligatoire par nouveau monde** (le secret qui ouvre l'étape suivante), plus quelques
+  secrets facultatifs (objets de collection, chapeaux, décors pour la carte).
+- **Le secret n'existe qu'après la lecture de l'énigme** : un joueur ne le déclenche pas par hasard à
+  son premier passage. Exception possible pour des secrets facultatifs, avec un « Tu l'avais déjà
+  trouvé ! » qui récompense les curieux.
+- **On ne se perd jamais** : le carnet (écran « Parchemin ») montre chaque énigme avec un petit
+  dessin ; la carte des mondes indique le **monde** concerné (pas le niveau) par un point
+  d'interrogation. Aide progressive : après 3 retours sans succès, un deuxième indice (le niveau) ; une
+  vidéo récompensée peut donner l'indice suivant tout de suite (convention du kit : toujours
+  volontaire).
+- **Le geste demandé utilise les commandes existantes** (sauter, COUP, TNT, attendre, se placer
+  quelque part), jamais un toucher sur le décor : le jeu se joue avec les boutons.
+- **Pas de violence** : on frappe des pierres, des têtes sculptées, des cloches ; jamais un animal.
+- **Les anciens niveaux ne changent pas de forme** : le secret s'ajoute par-dessus (déclencheur et
+  cachette), sans modifier la disposition, pour garder les sauvegardes et la vérification des
+  niveaux.
+
+**Technique (à préciser au cadrage complet)**
+
+- `niveaux.py` : une liste `secrets` par niveau (déclencheur : coups sur une case, immobilité sur une
+  zone, ordre de cloches, objet poussé à un endroit… ; cachette ; objet), vérifiée par le générateur
+  (cachette accessible, déclencheur atteignable) ; les énigmes dans le niveau du boss qui les donne.
+- `game.js` : moteur de secrets (compteurs, conditions), apparition de l'objet (son, éclat, l'objet
+  vient flotter près de Max comme un fragment), écran « Parchemin », marque sur la carte.
+- Sauvegarde : `progress.parchemin` (morceaux trouvés, énigmes lues, objets) ajouté avec une valeur
+  par défaut, sans toucher au reste.
+- Tests : un robot par secret obligatoire (aller au bon endroit, faire le geste, ramasser l'objet).
 
 ## Rythme d’un monde
 
