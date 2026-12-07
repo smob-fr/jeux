@@ -72,9 +72,10 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 - Version 2.2 (décembre 2026) : les cases givrées deviennent des notes gelées (retour testeur : on
   pouvait déplacer les notes sur le givre, l'obstacle ne gênait pas).
 - Version 2.1 : jeu complet et jouable dans le navigateur (60 niveaux, tutoriels, boutique, rappels).
-- Pubs et achats branchés sur les vrais SDK (AdMob, RevenueCat) mais encore en mode test : identifiants
-  de test Google et clés RevenueCat vides dans `jeu.json`.
-- Appli native jamais publiée : suivre la checklist de `docs/publication.md`.
+- Pubs et achats branchés sur les vrais SDK (AdMob, RevenueCat). Décembre 2026 : appli Android en test
+  fermé sur Google Play, clé RevenueCat Android dans `jeu.json` (projet RevenueCat « Smob Gaming »,
+  5 produits ponctuels créés dans Play Console). Pas encore de clé iOS.
+- Avant la production : suivre la checklist de `docs/publication.md` (`admob.test`, etc.).
 - Novembre 2026 : passage au kit commun. Corrigé au passage : la bannière restait visible ~350 ms au
   début de chaque partie.
 
