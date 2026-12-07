@@ -3531,7 +3531,7 @@
     el.textContent = `${progress.pieces || 0} pièces · ${progress.amulettes || 0} émeraudes`;
     const ech = document.getElementById("btn-echange");
     ech.disabled = (progress.pieces || 0) < PIECES_PAR_AMULETTE;
-    ech.textContent = `Échanger ${PIECES_PAR_AMULETTE} pièces → 1 amulette`;
+    ech.textContent = `Échanger ${PIECES_PAR_AMULETTE} pièces → 1 émeraude`;
     document.getElementById("boutique-demo").hidden = Kit.Store.native;
     const echap = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     document.getElementById("offres-payantes").innerHTML = Kit.Boutique.produits().map((p) => {
@@ -5237,7 +5237,7 @@
     }
     if (game.deathsByRoom[R.index] === 0 && progress.best[R.index] != null) {
       ctx.fillStyle = C.dim; ctx.font = `8px ${FONT_TXT}`;
-      ctx.fillText(`Ton record : ${progress.best[R.index]} mort${progress.best[R.index] > 1 ? "s" : ""}`, VW2, VH2 + 44);
+      ctx.fillText(`Ton record : ${progress.best[R.index]} chute${progress.best[R.index] > 1 ? "s" : ""}`, VW2, VH2 + 44);
     }
     ctx.globalAlpha = 1;
   }
