@@ -67,7 +67,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   - `mesurePerf(n)` fait avancer `n` images et en donne le temps moyen.
   - `room` donne l'état du niveau en cours.
   - `apercuNiveau(i)` donne une image du niveau entier.
-- **Tests automatiques** (`outils/tests/`, 27 tests, environ 4 minutes) : les robots qui battent les 5 boss, chaque mécanique des 5 mondes, les 100 niveaux, les plateformes mobiles, le saut tactile, et le branchement sur le kit (`kit.test.js` : bannière, boutique, vidéo, interstitielle). Playwright vient de la racine du dépôt (`npm install` et `npx playwright install chromium` une seule fois, à la racine). Après `npm run build` : `node outils/tests/lancer.js` (ou `node outils/tests/lancer.js boss saut` pour n'en lancer qu'une partie ; code de sortie 1 en cas d'échec). `npm test` fait tout.
+- **Tests automatiques** (`outils/tests/`, 28 tests, environ 4 minutes) : les robots qui battent les 5 boss, chaque mécanique des 5 mondes, les 100 niveaux, les plateformes mobiles, le saut tactile, et le branchement sur le kit (`kit.test.js` : bannière, boutique, vidéo, interstitielle). Playwright vient de la racine du dépôt (`npm install` et `npx playwright install chromium` une seule fois, à la racine). Après `npm run build` : `node outils/tests/lancer.js` (ou `node outils/tests/lancer.js boss saut` pour n'en lancer qu'une partie ; code de sortie 1 en cas d'échec). `npm test` fait tout.
 
 ## Fonctionnalités
 
@@ -166,6 +166,9 @@ npm test                           # build, régénère les niveaux (levels.js d
   - 1-1 plus doux (`n.doux` : pas de passage difficile dans `allonger`, 160 cases ; `pimenter(…, maximum=3)`).
   - « Repartir d'ici » : endroit sûr mémorisé sur tous les sols stables (`SOL_SUR`) et dans les colonnes de
     bulles ; `solEncoreLa` recule si le sol a disparu ; air et chaleur remis au maximum. Test dans `kit.test.js`.
+  - Écran noir après une pub plein écran (Android) : les caches du décor vidés par le navigateur n'étaient
+    jamais redessinés. `reprendreAffichage` jette les caches et recrée le canevas au retour (visibilité,
+    focus, fin de pub ou de vidéo, `contextrestored`) ; test `simulerPerteCanevas` dans `kit.test.js`.
 - Commandes tactiles retravaillées le 10 novembre : saut fiable même sur un appui bref, grand bouton SAUT rectangulaire. À confirmer sur téléphone.
 
 ## Ce qui reste à faire

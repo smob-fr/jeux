@@ -143,4 +143,28 @@ module.exports = [
       return { ok: !res.some((r) => /ÉCHEC|pas d'endroit/.test(r)), detail: res.join(" ; ") };
     },
   },
+  {
+    nom: "Après une pub plein écran, le décor est redessiné (pas d'écran noir)",
+    async run(page) {
+      // luminosité moyenne du canevas du jeu
+      const lum = () => page.evaluate(() => {
+        const c = document.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 53) { s += d[i] + d[i + 1] + d[i + 2]; n++; } return s / n / 3;
+      });
+      await page.evaluate(() => { __temple.progress.tester = true; __temple.playFrom(6); });
+      await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 5000 });
+      await page.waitForTimeout(300);
+      const avant = await lum();
+      // pendant la pub, le navigateur vide les images en cache du décor
+      await page.evaluate(() => __temple.simulerPerteCanevas());
+      await page.waitForTimeout(200);
+      const vide = await lum();
+      // retour au jeu : la page redevient visible
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await page.waitForTimeout(300);
+      const apres = await lum();
+      const ok = vide < avant * 0.9 && apres > avant * 0.9;
+      return { ok, detail: `luminosité : ${avant.toFixed(1)} → décor perdu ${vide.toFixed(1)} → retour ${apres.toFixed(1)}` };
+    },
+  },
 ];

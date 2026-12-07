@@ -119,3 +119,19 @@ nuages, et sous l'eau dans les colonnes de bulles. Si le sol a disparu depuis (s
 nuage qui fond), Max est reposé sur le sol stable le plus proche derrière. Il repart avec l'air et la
 chaleur au maximum. Nouveau test automatique : mort au-delà du milieu du 1-1, du 2-1 et du 4-1,
 vidéo, Max repart au bon endroit.
+
+## Écran noir après la pub entre deux niveaux
+
+**Retour** : après la pub entre deux niveaux, l'écran du jeu est tout noir ; il ne reste que les
+boutons d'action.
+
+**Constat** : dans le navigateur, tout s'affiche bien après la pub simulée. Dans l'appli Android, la
+vraie pub plein écran fait passer le jeu en arrière-plan, et le navigateur peut alors vider les
+images que le jeu garde en mémoire : les morceaux du décor (dessinés une fois, puis recopiés), le
+motif de briques du fond. Leur clé n'ayant pas changé, le jeu ne les redessinait jamais : il ne
+restait que le fond sombre, et les boutons (qui ne sont pas dans le canevas).
+
+**Fait** : au retour (page de nouveau visible, fenêtre active, fin d'une pub ou d'une vidéo, contexte
+du canevas rendu par le navigateur), le jeu jette toutes ses images en cache et recrée le canevas. Un
+morceau de décor dont le contexte a été perdu est aussi redessiné. Nouveau test automatique : on
+vide les images en cache comme le fait Android, et le décor doit revenir.
