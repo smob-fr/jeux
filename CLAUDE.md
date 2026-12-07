@@ -109,6 +109,21 @@ Détails, mise en place des comptes et catalogue de chaque jeu : `docs/monetisat
 `npm run verifier` contrôle le catalogue de chaque `jeu.json` : produit « Sans pub » présent,
 identifiants préfixés par l'id du jeu, prix dans la grille.
 
+## Thèmes des jeux
+
+Règle du propriétaire pour tout **nouveau** jeu (et tout nouveau contenu d'un jeu existant) :
+
+- **Pas de violence** : personne ne meurt, ni joueur, ni personnage, ni animal. On perd une partie, on
+  rate, on tombe, on est assommé ou endormi, mais jamais tué. Pas d'armes, de sang ni de mots comme
+  « mort », « tuer », « mourir » dans les textes.
+- **Pas de magie** : pas de sorts, de sorcières, de baguettes ni de pouvoirs surnaturels. Les effets
+  spéciaux s'expliquent par la musique, la mécanique, la nature, la science ou l'humour.
+- **Pas de dieux ni de religion**.
+- **Pas de mythologie** : pas de créatures ni de héros de légende (dragons, Oiseau-tonnerre, yéti,
+  sphinx, licornes…).
+
+Un cadrage de nouveau jeu vérifie ces règles avant toute ligne de code.
+
 ## Conventions communes
 
 Un jeu n'a pas à utiliser toutes ces mécaniques, mais s'il en utilise une, il suit la convention et le
