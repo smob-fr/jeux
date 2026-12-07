@@ -86,10 +86,13 @@ export function verifierJeu(dossier) {
     if (rc.droitSansPub !== "no_ads") monet(`jeu.json › revenuecat.droitSansPub doit valoir « no_ads »`);
     if (rc.android && !/^goog_/.test(rc.android)) err("jeu.json › revenuecat.android doit commencer par goog_");
     if (rc.ios && !/^appl_/.test(rc.ios)) err("jeu.json › revenuecat.ios doit commencer par appl_");
-    if (!rc.android || !rc.ios) {
-      if (ad && ad.test === false) err("clés RevenueCat manquantes alors que les pubs sont en production");
-      else warn("clés RevenueCat pas encore renseignées (achats simulés seulement)");
+    // On publie d'abord sur Android : seule la clé Android est exigée en production, la clé iOS
+    // manquante reste un simple avertissement tant que le jeu n'est pas sur l'App Store.
+    if (!rc.android) {
+      if (ad && ad.test === false) err("clé RevenueCat Android manquante alors que les pubs sont en production");
+      else warn("clé RevenueCat Android pas encore renseignée (achats simulés seulement)");
     }
+    if (!rc.ios) warn("clé RevenueCat iOS pas encore renseignée (à faire avant l'App Store)");
   }
 
   // Catalogue
