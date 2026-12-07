@@ -73,3 +73,21 @@ répétition.
 vidéo, achats de `jeu.json`, fiche des stores, politique de confidentialité). Les noms internes
 (sauvegarde `progress.amulettes`, identifiants des produits) ne changent pas : les joueurs gardent
 leurs émeraudes et les produits n'ont pas à être recréés.
+
+## Moins de magie et de surnaturel
+
+**Retour** : l'Œil de Jade est une clé, pas un objet magique ; dire le moins possible sur le reste.
+
+**Fait** :
+- Récit d'ouverture : l'Œil de Jade est une clé qui ouvre la porte d'un fabuleux trésor ; on le
+  croyait une légende jusqu'à ce qu'on retrouve sa trace. Plus de « créature qui garde ». À la fin,
+  Max et Archibald glissent l'Œil dans la serrure et la porte du trésor s'ouvre.
+- « L'Œil de Jade réunit ceux qui le cherchent » devient la légende retrouvée par le grand-père.
+- Monde 4 : plus de palais céleste ni de gardien de marbre qui parle (niveau 5 renommé « Les
+  terrasses de marbre ») ; l'Oiseau-tonnerre devient « le grand oiseau » ; les fragments ne brillent
+  plus pour montrer le volcan (une vieille carte le montre).
+- Monde 2 : plus de moines ni de monastère, mais les habitants du village ; « Les drapeaux de
+  prière » deviennent « Les drapeaux du col » ; le mur de glace qui montrait Archibald enfant
+  devient une vieille photo.
+- Momies gardées, sans Ramsès. Rayon du dieu Soleil : on parle seulement d'éclairs. Plus de
+  « le temple se venge ». Archibald ne dit plus « L'Œil de Jade me remercie ».

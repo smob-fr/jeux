@@ -138,7 +138,7 @@ module.exports = [
         R = lance("Les moulins célestes"); const mv = R.movers.find((q) => q.circ); P = R.player; P.invuln = 9999; P.x = mv.x + 6; P.y = mv.y - P.h - 1; P.vy = 0; let porte = 0;
         pas(150, {}, () => { if (P.onMover === mv) porte++; P.alive = true; }); out.moulinPorte = porte;
         R = lance("Les oiseaux"); const o = R.enemies.find((q) => q.kind === "O"); const ox = o.x; debout(R, Math.floor(o.x / T) - 12); pas(40); out.oiseauVole = Math.round(ox - o.x);
-        R = lance("Le palais céleste"); const e = R.enemies.find((q) => q.kind === "E"); const ey = e.y; debout(R, Math.floor(e.x / T) - 5); R.player.invuln = 9999; pas(400, {}, () => { R.player.alive = true; });
+        R = lance("Les terrasses de marbre"); const e = R.enemies.find((q) => q.kind === "E"); const ey = e.y; debout(R, Math.floor(e.x / T) - 5); R.player.invuln = 9999; pas(400, {}, () => { R.player.alive = true; });
         out.etincelle = e.alive && Math.abs(e.y - ey) < 8;
         R = lance("La grêle"); const g = R.grele[0]; debout(R, Math.floor(g.x0 / T) + 4); g.t = g.per - 1; let n = 0; pas(120, {}, () => { n = Math.max(n, R.grelons.length); }); out.grelons = n;
         return out;`);

@@ -114,7 +114,7 @@ Le sol s'ouvre sous tes pieds, des pics jaillissent, un bloc tombe… et parfois
 Saute sur les ennemis ou assomme-les d'un coup de massue. La dynamite ouvre les murs fissurés. Les boss ne sont jamais tués : il faut trouver comment les assommer.
 
 👑 5 BOSS ET UN COMBAT FINAL EN 3 MANCHES
-Le Jaguar de pierre, le Yéti grognon, la pieuvre géante, l'Oiseau-tonnerre… et le duel contre Archibald. Chaque boss garde un fragment de l'Œil.
+Le Jaguar de pierre, le Yéti grognon, la pieuvre géante, le grand oiseau… et le duel contre Archibald. Chaque boss garde un fragment de l'Œil.
 
 💚 POUR TOUS LES NIVEAUX
 • « Repartir d'ici » après une chute, des émeraudes qui te protègent

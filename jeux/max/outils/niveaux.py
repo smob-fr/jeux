@@ -527,7 +527,7 @@ class Niveau:
                 for r in range(self.y - haut + 1, self.y + 1):
                     self.put(c, r, "#")
         self.beams.append([x0 + 1, 1, 0.2, 1.1, periode])
-        self.astuce("Le rayon du Soleil brûle : cache-toi derrière les piliers !", x0 - 1, max=0)
+        self.astuce("Attention aux éclairs : cache-toi derrière les piliers !", x0 - 1, max=0)
         return x0
 
     def salle_secrete(self, genre="bloc_faux", larg=6):
@@ -1836,7 +1836,7 @@ DEFIS_MONDE = {3, 6, 9, 12, 18}
 FIN_INCA = {
     1: "Archibald, essoufflé : « Pas mal, pour un débutant. Mais l'Œil de Jade m'attend au bout de ce temple ! »",
     2: "Archibald referme une porte derrière lui. « Une porte qui fuit, c'est pratique. Je l'ai dressée moi-même. »",
-    3: "Archibald compte ses momies : « Une, deux… Hé ! Qui a assommé Ramsès ? »",
+    3: "Archibald compte ses momies : « Une, deux… Hé ! Il en manque une ! »",
     4: "Archibald caresse son rocher : « Gérard, tu as été parfait. Max a juste été… plus rapide. »",
     5: "Histoire. Archibald déplie le carnet de son grand-père : « L'Œil de Jade a été brisé en cinq fragments, cachés aux quatre coins du monde. Le premier dort au fond de ce temple, sous la patte du Jaguar de pierre. » Il referme le carnet. « Évidemment, je ne t'ai rien dit. »",
     6: "Archibald, vexé : « Mes fausses dalles étaient parfaites ! Tu as dû tricher. »",
@@ -2832,7 +2832,7 @@ FIN_ABYSSES = {
     12: "Archibald a un crabe accroché au nez : « Tout va bien. On fait connaissance. »",
     13: "Archibald, qui tourne encore sur lui-même : « Où est le haut ? Pourquoi la mer est au plafond ? »",
     14: "Archibald compte ses doigts : « Huit… neuf… dix. Ouf. Ce coffre m'a seulement fait peur. »",
-    15: "Histoire. Au milieu des algues, Archibald s'assoit enfin : « Mon grand-père disait que l'Œil de Jade réunit ceux qui le cherchent. Je pensais qu'il parlait de trésor… » Il se tait, puis repart en nageant très vite.",
+    15: "Histoire. Au milieu des algues, Archibald s'assoit enfin : « Tout le monde croyait que l'Œil de Jade n'était qu'une légende. Mon grand-père, lui, a retrouvé sa trace… » Il se tait, puis repart en nageant très vite.",
     16: "Archibald, coincé dans un sas : « Elle s'ouvre toutes les quatre secondes. Je compte. Un… deux… »",
     17: "Archibald sort de son sous-marin, tout penaud : « Ce n'étaient que des torpilles d'entraînement ! Enfin, presque. »",
     18: "Archibald, tout au fond de la fosse : « Il fait noir, il fait froid, et j'ai oublié mon goûter. »",
@@ -2884,10 +2884,10 @@ INTRO_MER = {
 
 # L'histoire qui ouvre chaque monde : affichée avant son premier niveau, une seule fois (game.js, montrerIntro).
 INTROS_MONDES = [
-    ("L'Œil brisé", "Il y a cinquante ans, deux explorateurs ont trouvé l'Œil de Jade, puis l'ont brisé en cinq fragments, chacun caché dans un monde et gardé par une créature. Le professeur Archibald veut les réunir avant toi. Le premier dort au fond d'un temple inca, sous la patte du Jaguar de pierre."),
+    ("L'Œil brisé", "L'Œil de Jade est une clé : elle ouvre la porte d'un fabuleux trésor. On a longtemps cru que ce n'était qu'une légende… jusqu'à ce qu'on retrouve sa trace. La clé a été brisée en cinq fragments, cachés aux quatre coins du monde. Le professeur Archibald veut les réunir avant toi. Le premier est au fond d'un temple inca, sous la patte du Jaguar de pierre."),
     ("Le fragment de Glace", "Un fragment brille dans ton sac. Le deuxième est caché tout en haut de l'Himalaya, dans la caverne du Yéti. Archibald est déjà parti… en pantoufles. Couvre-toi bien : le froid fait baisser ta jauge, réchauffe-toi près des braseros."),
     ("Le fragment de Corail", "Deux fragments ! Le troisième repose au fond de l'océan, dans le palais englouti d'une pieuvre géante. Sous la roche, pas d'air : tu iras de bulle en bulle. Prends ton souffle, Max."),
-    ("Le fragment d'Orage", "Trois fragments. Le quatrième est au-dessus des nuages, dans le nid de l'Oiseau-tonnerre. Là-haut, il n'y a pas de sol : seulement des nuages, et certains fondent sous les pieds. Archibald a loué un ballon. Toi, tu sauteras."),
+    ("Le fragment d'Orage", "Trois fragments. Le quatrième est au-dessus des nuages, dans le nid d'un grand oiseau. Là-haut, il n'y a pas de sol : seulement des nuages, et certains fondent sous les pieds. Archibald a loué un ballon. Toi, tu sauteras."),
     ("Le fragment de Feu", "Quatre fragments ! Le dernier est au cœur du volcan, dans la cité d'or. Archibald y a construit une machine énorme pour creuser jusqu'à lui. Sans le dernier fragment, l'Œil ne sera jamais entier… et sans toi, Archibald non plus ne le trouvera pas."),
 ]
 
@@ -3192,7 +3192,7 @@ def _c_escalier(c, d, r):
 
 
 def _c_palais(c, d, r):
-    """Terrasse de marbre du palais céleste, avec ses colonnes."""
+    """Terrasse de marbre, avec ses colonnes."""
     n = 12
     x0 = c.x
     for k in range(n):
@@ -3349,7 +3349,7 @@ FIN_NUAGES = {
     2: "Archibald, les pieds mouillés : « Mon nuage a fondu. Comme une glace à la vanille. En moins bon. »",
     3: "Archibald, sur un nuage qui s'éloigne : « Je ne pars pas, Max. C'est le nuage qui part. Au revoir ! »",
     4: "Archibald, les cheveux tout droits : « La foudre ne tombe jamais deux fois au même endroit. Sauf ici. Trois fois. »",
-    5: "Histoire. Au palais céleste, un gardien de marbre parle enfin : « Le dernier fragment de l'Œil est au cœur du volcan. On les a séparés pour que personne ne les réunisse seul. » Archibald note tout dans son carnet… à l'envers.",
+    5: "Histoire. Assis sur un nuage, Archibald relit le carnet de son grand-père : « Le dernier fragment de l'Œil est au cœur du volcan. » Il recopie tout dans son propre carnet… à l'envers.",
     6: "Archibald, assis sur un arc-en-ciel qui disparaît : « Il était là il y a une seconde, je te jure ! »",
     7: "Archibald s'envole accroché à un ballon : « Max ! Comment on descend ?! MAX ! »",
     8: "Archibald, couvert de plumes : « Les oiseaux migrateurs ne respectent pas les priorités. »",
@@ -3363,8 +3363,8 @@ FIN_NUAGES = {
     16: "Archibald pend sous un cerf-volant : « Celui-là a essayé de voler mon chapeau. Je l'ai attrapé. Ou c'est lui qui m'a attrapé. »",
     17: "Archibald, des grêlons plein la moustache : « On dirait des glaçons. Il ne manque que la limonade. »",
     18: "Archibald, tout essoufflé en haut de l'escalier céleste : « Qui a construit un escalier SANS ascenseur ? »",
-    19: "Archibald, caché derrière le nid : « L'Oiseau-tonnerre dort là-haut. Tu sonnes les cloches, je… je surveille. »",
-    20: "L'Oiseau-tonnerre dort, la tête sous l'aile. Dans son nid, Max ramasse le fragment d'Orage. Les quatre fragments se mettent à briller dans son sac : ils montrent tous le volcan d'or. Archibald : « Le dernier est là-bas. Et cette fois, j'ai une machine ! » Rendez-vous dans la cité d'or !",
+    19: "Archibald, caché derrière le nid : « Le grand oiseau dort là-haut. Tu sonnes les cloches, je… je surveille. »",
+    20: "Le grand oiseau dort, la tête sous l'aile. Dans son nid, Max ramasse le fragment d'Orage, posé sur une vieille carte qui montre le volcan d'or. Archibald : « Le dernier est là-bas. Et cette fois, j'ai une machine ! » Rendez-vous dans la cité d'or !",
 }
 
 NIVEAUX_CIEL = [
@@ -3372,7 +3372,7 @@ NIVEAUX_CIEL = [
     ("Les nuages fondants", "action", ["fondants", "sauts", "voyageurs"], {}),
     ("Les nuages voyageurs", "action", ["voyageurs", "sauts", "fondants", "arcs"], {}),
     ("L'orage", "action", ["orage", "sauts", "voyageurs", "fondants"], {}),
-    ("Le palais céleste", "histoire", ["palais", "sauts", "arcs", "etincelles"], {}),
+    ("Les terrasses de marbre", "histoire", ["palais", "sauts", "arcs", "etincelles"], {}),
     ("Les arcs-en-ciel", "action", ["arcs", "fondants", "sauts", "orage"], {}),
     ("Les ballons", "exploration", ["ballons", "chute", "sauts", "oiseaux"], {}),
     ("Les oiseaux", "action", ["oiseaux", "sauts", "voyageurs", "etincelles"], {}),
@@ -3386,7 +3386,7 @@ NIVEAUX_CIEL = [
     ("Les cerfs-volants", "action", ["cerfs", "chute", "oiseaux", "sauts"], {}),
     ("La grêle", "action", ["grele", "sauts", "fondants", "etincelles"], {}),
     ("L'escalier céleste", "action", ["escalier", "chute", "ballons", "orage"], {"_haut": True}),
-    ("Le nid de l'Oiseau-tonnerre", "exploration", ["orage", "faux", "moulin", "grele", "souffleur", "cerfs", "trampolines", "arcs"], {}),
+    ("Le nid du grand oiseau", "exploration", ["orage", "faux", "moulin", "grele", "souffleur", "cerfs", "trampolines", "arcs"], {}),
 ]
 
 INTRO_CIEL = {
@@ -3394,7 +3394,7 @@ INTRO_CIEL = {
     2: ["Les nuages roses fondent peu après qu'on se pose dessus"],
     3: ["Les nuages voyageurs t'emmènent de l'autre côté"],
     4: ["Orage ! Une ombre sur le nuage annonce l'éclair : ne reste pas dessous"],
-    5: ["Le palais céleste… ses gardiens ont des choses à raconter"],
+    5: ["Les terrasses de marbre : saute de colonne en colonne"],
     6: ["Les arcs-en-ciel s'effacent en clignotant : traverse vite !"],
     7: ["Monte dans la nacelle du ballon : elle t'emmène là-haut"],
     8: ["Volées d'oiseaux ! Saute par-dessus, ou un COUP de massue"],
@@ -3408,7 +3408,7 @@ INTRO_CIEL = {
     16: ["Les cerfs-volants te portent… s'ils le veulent bien"],
     17: ["Grêle ! Les ombres annoncent où tombent les grêlons"],
     18: ["L'escalier céleste : on monte, on monte, sous l'orage"],
-    19: ["Le nid de l'Oiseau-tonnerre : tout le ciel réuni. Courage !"],
+    19: ["Le nid du grand oiseau : tout le ciel réuni. Courage !"],
 }
 
 
@@ -3455,7 +3455,7 @@ def boss_oiseau():
     for (x, y) in ((4, sol - 2), (13, sol - 2), (16, sol - 4), (25, sol - 4), (28, sol - 2), (38, sol - 2)):
         rows[y][x] = rows[y][x + 1] = "~"
     rows[sol - 1][3] = "P"; rows[sol - 1][W - 4] = "D"
-    return {"name": "L'Oiseau-tonnerre", "type": "histoire", "ammo": [6, 0], "map": ["".join(r) for r in rows],
+    return {"name": "Le grand oiseau", "type": "histoire", "ammo": [6, 0], "map": ["".join(r) for r in rows],
             "triggers": [], "nouveau": ["boss_oiseau"],
             "cloches": cloches, "nid": [21, sol], "boss": "oiseau", "doorHidden": True, "monde": 4,
             "palette": "nuages", "decor": "nuages", "orage": True, "_tnt": 0}
@@ -3602,7 +3602,7 @@ INTRO_OR = {
     7: ["Golem de lave : il faut deux coups pour l'assommer"],
     8: ["Pluie de magma ! Les ombres annoncent les pierres en fusion"],
     9: ["La fournaise : Archibald a allumé une mèche. Vite !"],
-    10: ["Les miroirs d'or renvoient le soleil : reste à l'ombre des piliers"],
+    10: ["Les miroirs d'or lancent des éclairs : reste à l'abri des piliers"],
     11: ["Salamandre : elle file et laisse une traînée de feu"],
     12: ["Engrenage : monte sur une dent, laisse-toi porter"],
     13: ["Pistons d'or : passe quand ils remontent"],
@@ -3628,13 +3628,13 @@ FIN_OR = {
     11: "Archibald saute d'un pied sur l'autre : « Ces salamandres laissent du feu partout ! Aucune politesse ! »",
     12: "Archibald, coincé dans un engrenage : « Je suis devenu une pièce de la machine. Une pièce très importante. »",
     13: "Archibald, aplati comme une crêpe : « Je vais bien. Je suis juste… plus large. »",
-    14: "Archibald, propulsé par la vapeur : « Je voooole ! Comme l'Oiseau-tonnerre ! En moins gracieux ! »",
+    14: "Archibald, propulsé par la vapeur : « Je voooole ! Comme le grand oiseau ! En moins gracieux ! »",
     15: "Histoire. Au marché aux trésors, Archibald tend la main : « Max, je te propose un marché. L'Œil de Jade… on le prend à deux ? » Puis il se ravise : « Non ! Il est à moi ! Rendez-vous au cœur du volcan ! »",
     16: "Archibald, sur une dalle qui fond : « Ma dalle fond. Ma dalle fond ! Pourquoi c'est toujours MA dalle ? »",
     17: "Archibald, au milieu de ses robots : « Ils sont gentils, en vrai. Ils sonnent juste un peu fort. »",
     18: "Archibald, couvert de poussière : « Tout s'est effondré. Sauf mon moral. Enfin, un peu mon moral aussi. »",
     19: "Archibald, devant une énorme machine à vapeur : « Tu aimes mon Fouisseur ? Il creuse jusqu'à l'Œil de Jade ! Recule, Max ! »",
-    20: "La cabine d'Archibald s'écrase dans un nuage de suie. Le dernier fragment roule aux pieds de Max, et les cinq morceaux s'assemblent dans ses mains : l'Œil de Jade, enfin entier ! Archibald sort de la ferraille, tout noir, et tousse : « Mon grand-père disait : ensemble, ou pas du tout… » Max lui tend la main. Ensemble, ils soulèvent l'Œil de Jade.",
+    20: "La cabine d'Archibald s'écrase dans un nuage de suie. Le dernier fragment roule aux pieds de Max, et les cinq morceaux s'assemblent dans ses mains : l'Œil de Jade, enfin entier ! Archibald sort de la ferraille, tout noir, et tousse : « Mon grand-père disait : ensemble, ou pas du tout… » Max lui tend la main. Ensemble, ils glissent l'Œil de Jade dans la serrure du trésor.",
 }
 
 
@@ -3730,7 +3730,7 @@ FIN_HIMALAYA = {
     2: "Archibald glisse sur les fesses : « Cette glace est très bien. Je l'ai cirée moi-même. »",
     3: "Archibald, de l'autre côté du gouffre : « Le pont ? Il tenait très bien. Pour une personne. »",
     4: "Archibald, tout blanc : « J'ai juste éternué. Je ne savais pas qu'une montagne était aussi susceptible. »",
-    5: "Histoire. Les moines du monastère ont vu passer Archibald : il cherche le deuxième fragment de l'Œil, caché au sommet, dans la caverne du Yéti. « Ne réveillez pas le Yéti », disent-ils. Archibald n'écoute jamais les moines.",
+    5: "Histoire. Les habitants du village ont vu passer Archibald : il cherche le deuxième fragment de l'Œil, caché au sommet, dans la caverne du Yéti. « Ne réveillez pas le Yéti », disent-ils. Archibald n'écoute jamais personne.",
     6: "Archibald se gratte la tête : « Une stalactite m'est tombée dessus. Je l'ai prise pour un compliment. »",
     7: "Archibald, coincé dans une crevasse : « Ne me regarde pas. Je cherchais… un caillou. »",
     8: "Archibald court plus vite que d'habitude : « Les loups sont de mon côté ! Enfin, je crois. »",
@@ -3740,7 +3740,7 @@ FIN_HIMALAYA = {
     12: "Archibald pêche dans un trou de la glace : « Silence, ça mord ! … Ah non, c'est un phoque. »",
     13: "Archibald se protège la tête : « Ces aigles en veulent à mon chapeau. Ils ont bon goût. »",
     14: "Archibald claque des dents : « J'ai brûlé ma carte pour me réchauffer. C'était une copie. Presque sûr. »",
-    15: "Histoire. Dans la grotte, les murs de glace reflètent Max… et derrière, Archibald enfant, avec son grand-père, devant une carte. Max comprend que l'Œil est une histoire de famille.",
+    15: "Histoire. Dans la grotte, Max trouve une vieille photo prise dans la glace : Archibald enfant, avec son grand-père, devant une carte. Max comprend que l'Œil est une histoire de famille.",
     16: "Archibald, accroché à un drapeau : « Ces drapeaux portent bonheur. Pas à moi, visiblement. »",
     17: "Archibald, sous un bloc de glace : « Je vais très bien. Je me rafraîchis. »",
     18: "Archibald, retourné comme un parapluie : « Le vent change tout le temps ! C'est de la triche ! »",
@@ -3809,8 +3809,8 @@ def monde_himalaya():
     n.descend(2); n.plat(5); n.pics(2); n.plat(5); n.descend(2); n.plat(6); n.fosse(3, "vide"); n.plat(4); n.porte(4)
     L.append(n.fini())
 
-    # 5 — Le monastère (Histoire) : moulins à prières qui servent de plateformes
-    n = H_("Le monastère", "histoire", h=20)
+    # 5 — Le village (Histoire) : moulins qui servent de plateformes
+    n = H_("Le village", "histoire", h=20)
     n.depart(4); n.plat(3, objet="f"); n.mobile(7, 0.9); n.plat(4); n.ascenseur(4); n.plat(4, objet="f")
     n.mobile(8, 1.0); n.plat(3); n.salle_secrete("bloc_fissure"); n.plat(3)
     n.ressort(4); n.plat(4); n.mobile(7, 1.2); n.plat(4); n.porte(4)
@@ -3889,8 +3889,8 @@ def monde_himalaya():
     lv["triggers"].append({"zone": [4, 1, 1, 10], "max": 0, "act": [["hint", "La glace reflète Max… et son reflet a ses propres pics !"]]})
     L.append(lv)
 
-    # 16 — Les drapeaux de prière : grimper aux cordes dans le vent
-    n = H_("Les drapeaux de prière", "exploration", h=22)
+    # 16 — Les drapeaux du col : grimper aux cordes dans le vent
+    n = H_("Les drapeaux du col", "exploration", h=22)
     n.depart(4); n.plat(3); n.corde(5); n.plat(3, ennemi="A"); n.vent(((2, 3, 0), (2, 3, 0)), 0.35)
     n.plat(3); n.corde(5); n.plat(4, ennemi="C"); n.salle_secrete("bloc_faux"); n.plat(3)
     n.descend(6); n.plat(3); n.corde(6); n.plat(3, ennemi="A"); n.vent(((2, 3, 0), (3, 3, 0)), -0.35); n.plat(3); n.porte(4)

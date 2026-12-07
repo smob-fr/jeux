@@ -74,7 +74,7 @@
     "Gérard te salue.",
     "C'était voulu ? Dis-moi que c'était voulu.",
     "Ton chapeau a mieux atterri que toi.",
-    "L'Œil de Jade me remercie.",
+    "Le trésor me remercie.",
     "Prends ton temps, surtout.",
   ];
   const RIVAL_DOOR = [
@@ -1185,7 +1185,7 @@
     return false;
   }
 
-  // ----- l'Oiseau-tonnerre : on fait sonner la cloche quand il passe à côté -----
+  // ----- le grand oiseau : on fait sonner la cloche quand il passe à côté -----
   function updateOiseauTonnerre() {
     const b = R.boss, p = R.player;
     b.t++;
@@ -1222,7 +1222,7 @@
     const d = Math.hypot(b.x + b.w / 2 - (c.x + 6), b.y + b.h / 2 - (c.y + 6));
     if (d < 64) {
       b.hits++; R.shake = 10; burst(b.x + b.w / 2, b.y + b.h / 2, "#ffe680", 24, 2.4);
-      if (b.hits >= 3) { b.etat = "dort"; b.k = 90; R.foudres = []; R.hint = { text: "BONG ! L'Oiseau-tonnerre s'endort, la tête sous l'aile.", t: 0, dur: 260 }; }
+      if (b.hits >= 3) { b.etat = "dort"; b.k = 90; R.foudres = []; R.hint = { text: "BONG ! Le grand oiseau s'endort, la tête sous l'aile.", t: 0, dur: 260 }; }
       else { b.etat = "sonne"; b.k = 130; R.hint = { text: b.hits === 1 ? "BONG ! Encore 2." : "BONG ! Plus qu'une !", t: 0, dur: 160 }; }
     } else if (!R.hint && b.hits === 0) R.hint = { text: "Trop tôt ! Attends qu'il passe au-dessus.", t: 0, dur: 170 };
   }
@@ -1323,7 +1323,7 @@
       return true;
     }
     if (c === "#") {
-      // marbre du palais céleste
+      // terrasses de marbre
       ctx.fillStyle = "#e4e2f2"; ctx.fillRect(px, py, T, T);
       ctx.fillStyle = "#fdf6ff"; ctx.fillRect(px, py, T, 2);
       ctx.fillStyle = "#c2c4e0"; ctx.fillRect(px + (y % 2 ? 0 : 8), py + 2, 1, T - 2); ctx.fillRect(px, py + T - 1, T, 1);
@@ -2387,7 +2387,7 @@
     }
     R.bossSpikes = R.bossSpikes.filter((s) => s.t > 0);
     if (!p.alive || game.mode !== "play") return;
-    for (const r of R.rocks) if (r.warn <= 0 && overlap(p, r)) return kill("Une pierre sur la tête. Le temple se venge.");
+    for (const r of R.rocks) if (r.warn <= 0 && overlap(p, r)) return kill("Une pierre sur la tête. Aïe !");
     if (vif && overlap(p, { x: b.x + 6, y: b.y + 8, w: b.w - 12, h: b.h - 8 })) return kill("Écrasé par le Jaguar de pierre !");
   }
   function bossPics() {
@@ -3117,14 +3117,14 @@
     if (R.def.monde >= 4) {
       if (dangersCiel(p)) return;
       const b = R.boss;
-      if (b && b.kind === "oiseau" && b.etat === "vole" && overlap(p, { x: b.x + 8, y: b.y + 6, w: b.w - 16, h: b.h - 10 })) return kill("Percuté par l'Oiseau-tonnerre !");
+      if (b && b.kind === "oiseau" && b.etat === "vole" && overlap(p, { x: b.x + 8, y: b.y + 6, w: b.w - 16, h: b.h - 10 })) return kill("Percuté par le grand oiseau !");
     }
     for (const f of R.flames) {
       if (!f.on) continue;
       const fr = flameRect(f);
       if (overlap(p, fr)) return kill("Grillé par la tête de jaguar !");
     }
-    for (const b of R.beams) for (const q of b.pts) if (q[0] > p.x - 2 && q[0] < p.x + p.w + 2 && q[1] > p.y && q[1] < p.y + p.h) return kill("Le rayon du dieu Soleil ! Il fallait rester à l'ombre.");
+    for (const b of R.beams) for (const q of b.pts) if (q[0] > p.x - 2 && q[0] < p.x + p.w + 2 && q[1] > p.y && q[1] < p.y + p.h) return kill("Touché par l'éclair ! Il fallait rester à l'abri.");
     for (const a of R.arrows) {
       if (a.dead || !overlap(p, a)) continue;
       if (!a.poison && p.vy > 0.3 && p.y + p.h - a.y < 8) { breakArrow(a); p.vy = -4.6; p.spring = false; continue; }
@@ -5468,7 +5468,7 @@
       },
     },
     boss_oiseau: {
-      titre: "L'OISEAU-TONNERRE",
+      titre: "LE GRAND OISEAU",
       texte: ["Attends à côté d'une cloche. Quand l'oiseau passe juste au-dessus, sonne-la d'un COUP !", "Le BONG l'assomme. Fuis l'ombre des éclairs. 3 fois."],
       scene(t) {
         const T0 = t % 260;

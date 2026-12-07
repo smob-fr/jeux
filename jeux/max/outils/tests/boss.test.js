@@ -82,7 +82,7 @@ module.exports = [
     },
   },
   {
-    nom: "Boss 4 — l'Oiseau-tonnerre",
+    nom: "Boss 4 — le grand oiseau",
     async run(page) {
       return verdict(await combat(page, "oiseau", function (t, R, f, T, etat) {
         const P = R.player, B = R.boss;

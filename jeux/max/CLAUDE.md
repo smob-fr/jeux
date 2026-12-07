@@ -76,7 +76,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   - Il y a un Défi tous les 3 niveaux.
   - Le niveau 19 est la grande épreuve du monde.
 - **Monde 1, l'Empire inca**
-  - Mécaniques : lianes, singes voleurs, bébés jaguars, têtes de jaguar qui crachent du feu, rayon du dieu Soleil, salles secrètes, ressorts fragiles, radeaux qui coulent, sabliers, torches, rocher qui roule.
+  - Mécaniques : lianes, singes voleurs, bébés jaguars, têtes de jaguar qui crachent du feu, éclairs des miroirs, salles secrètes, ressorts fragiles, radeaux qui coulent, sabliers, torches, rocher qui roule.
   - Boss : le Jaguar de pierre.
 - **Monde 2, l'Himalaya**
   - Mécaniques : neige profonde, glace vive, ponts de corde, avalanche, crevasses cachées, lac gelé, geysers, jauge de froid et braseros, ski, blizzard ; loups, aigles, yétis, chèvres, bonshommes de neige.
@@ -86,7 +86,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   - Boss : la pieuvre géante, qu'on assomme en lui renvoyant ses mines d'un coup de massue.
 - **Monde 4, le royaume des nuages** : il n'y a pas de sol.
   - Mécaniques : nuages qui fondent, faux nuages, trampolines, nuages voyageurs, arcs-en-ciel, orage annoncé par une ombre, ballons, moulins, cerfs-volants, pluie, grêle, nuages souffleurs, oiseaux, petits éclairs vivants.
-  - Boss : l'Oiseau-tonnerre, qu'on assomme en sonnant les cloches au bon moment.
+  - Boss : le grand oiseau, qu'on assomme en sonnant les cloches au bon moment.
 - **Monde 5, la cité d'or**
   - Mécaniques : lave, tapis roulants, jets de feu, wagonnet, pluie de magma, dalles qui fondent, engrenages, pistons, vapeur, effondrement, compte à rebours ; golems (deux coups), salamandres, gardiens d'or, robots d'alarme.
   - Combat final en 3 manches : le Fouisseur d'Archibald (TNT dans les cheminées quand le couvercle s'ouvre), la poursuite dans la lave, puis le duel contre la cabine d'Archibald. À la fin, le dernier fragment roule aux pieds de Max et l'Œil de Jade se reconstitue.
@@ -169,7 +169,7 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Valider en jeu les mondes 4 et 5**, en particulier :
   - la difficulté des sauts entre nuages ;
   - les moulins, les cerfs-volants et le wagonnet ;
-  - le combat contre l'Oiseau-tonnerre ;
+  - le combat contre le grand oiseau ;
   - le Fouisseur.
 - **Confirmer sur un vrai téléphone** que le bouton SAUT ne rate plus aucun appui, et que le jeu reste fluide dans les mondes 4 et 5.
 - **Combat final** : à valider en jeu (difficulté de la poursuite et du duel).

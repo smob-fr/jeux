@@ -69,7 +69,7 @@
 - Écraseurs : Blocs à pointes qui tombent en rythme.
 - Sable qui monte : Fuir vers le haut avant d'être englouti.
 - Lianes et ressorts : Grimper, rebondir, sauter de liane en liane.
-- Rayons du dieu Soleil (nouveau) : Des miroirs envoient un rayon brûlant qui balaie la salle ; on se cache derrière les piliers.
+- Éclairs des miroirs (nouveau) : Des miroirs envoient un rayon brûlant qui balaie la salle ; on se cache derrière les piliers.
 - Têtes de jaguar qui crachent (nouveau) : Des statues soufflent des flammes par intermittence.
 
 **Boss (niveau 20) : Le Jaguar de pierre.** Une immense statue de jaguar se réveille et charge d'un bout à l'autre de la salle. Il faut l'esquiver pour qu'il percute le mur et reste étourdi ; Max grimpe alors à une liane et lui assène un coup de massue sur la pierre de jade de son front. Trois fois, et il se rendort pour 1000 ans.
@@ -104,7 +104,7 @@
 *Monastères, glaciers et sommets*
 
 - **Règle du monde** : Neige et glace : la neige épaisse ralentit, la glace fait glisser ; rester immobile trop longtemps sur un lac gelé le fait craquer.
-- **Ambiance** : Drapeaux de prière colorés, monastères suspendus, ponts de corde, aurores, chèvres des montagnes.
+- **Ambiance** : Drapeaux colorés, villages suspendus, ponts de corde, aurores, chèvres des montagnes.
 - **Couleurs** : #e9f1f7, #9fc4dd, #4f7ea6, #c0392b, #f2c14e
 
 **Ennemis**
@@ -139,7 +139,7 @@
 | 2 | La glace vive | Sol glissant jusqu'au bord des crevasses. |
 | 3 | Le pont de cordes | Les planches lâchent derrière Max : on ne s'arrête pas. |
 | 4 | L'avalanche | Une boule de neige qui grossit et poursuit Max. |
-| 5 | Le monastère | Histoire : les moines, et des moulins à prières qui servent de plateformes tournantes. |
+| 5 | Le village | Histoire : les habitants, et des moulins qui servent de plateformes tournantes. |
 | 6 | Les stalactites de glace | Toutes les variantes de chute, une par partie du niveau. |
 | 7 | La crevasse cachée | La neige cache le vide : suivre les traces des chèvres. |
 | 8 | La meute | Loups des neiges qui chassent à plusieurs. |
@@ -150,7 +150,7 @@
 | 13 | Les aigles | Attaques en piqué pendant les sauts. |
 | 14 | Le froid mordant | Jauge de froid : de brasero en brasero. |
 | 15 | La grotte de glace | Histoire : le reflet de Max dans les murs gelés. |
-| 16 | Les drapeaux de prière | Grimper aux cordes dans le vent. |
+| 16 | Les drapeaux du col | Grimper aux cordes dans le vent. |
 | 17 | La chute de séracs | Blocs de glace qui tombent en cascade. |
 | 18 | Le col du vent | Vent qui change de sens. |
 | 19 | La caverne du yéti | La grande épreuve : tout le monde de la neige réuni. |
@@ -217,7 +217,7 @@
 *Les îles flottantes au-dessus du monde*
 
 - **Règle du monde** : Pas de sol : on va toujours de nuage en nuage. Tomber, c'est retomber… au point de départ de la partie.
-- **Ambiance** : Ciel pastel, arcs-en-ciel, palais célestes, montgolfières, moulins à vent flottants.
+- **Ambiance** : Ciel pastel, arcs-en-ciel, terrasses de marbre, montgolfières, moulins à vent flottants.
 - **Couleurs** : #fdf6ff, #bfd7ff, #8fa8e8, #ffd36b, #f28fb8
 
 **Ennemis**
@@ -240,7 +240,7 @@
 - Grêle : Des grêlons tombent par vagues.
 - Moulins célestes : Pales rotatives sur lesquelles il faut sauter.
 
-**Boss (niveau 20) : L'Oiseau-tonnerre.** Un oiseau géant fait de nuages et d'éclairs tourne autour de son nid. Max doit faire sonner les trois cloches du nid au moment où l'oiseau passe à côté : le bruit l'étourdit. Au troisième coup de cloche, il se pose et s'endort, la tête sous l'aile.
+**Boss (niveau 20) : Le grand oiseau.** Un oiseau géant fait de nuages et d'éclairs tourne autour de son nid. Max doit faire sonner les trois cloches du nid au moment où l'oiseau passe à côté : le bruit l'étourdit. Au troisième coup de cloche, il se pose et s'endort, la tête sous l'aile.
 
 **Les 20 niveaux**
 
@@ -250,7 +250,7 @@
 | 2 | Les nuages fondants | Ne jamais rester sur place. |
 | 3 | Les nuages voyageurs | Plateformes qui se déplacent. |
 | 4 | L'orage | Éclairs annoncés par une ombre. |
-| 5 | Le palais céleste | Histoire : les gardiens du ciel. |
+| 5 | Les terrasses de marbre | Histoire : Archibald relit le carnet de son grand-père. |
 | 6 | Les arcs-en-ciel | Ponts qui apparaissent et disparaissent. |
 | 7 | Les ballons | S'accrocher aux ballons pour monter. |
 | 8 | Les oiseaux | Volées d'oiseaux à traverser. |
@@ -264,8 +264,8 @@
 | 16 | Les cerfs-volants | S'accrocher aux cerfs-volants qui bougent. |
 | 17 | La grêle | Grêlons par vagues. |
 | 18 | L'escalier céleste | Montée rapide sous l'orage. |
-| 19 | Le nid de l'Oiseau-tonnerre | La grande épreuve : tout le ciel réuni. |
-| 20 | L'Oiseau-tonnerre | Boss : on l’assomme, on ne le tue pas. |
+| 19 | Le nid de le grand oiseau | La grande épreuve : tout le ciel réuni. |
+| 20 | Le grand oiseau | Boss : on l’assomme, on ne le tue pas. |
 
 ## Monde 5 : La cité d'or
 
