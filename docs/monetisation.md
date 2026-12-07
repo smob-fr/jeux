@@ -99,6 +99,7 @@ l'interprète, le kit ne fait que le lui transmettre.
 3. Dans RevenueCat : importer les produits, créer le droit (*entitlement*) `no_ads` et lui rattacher
    `<id>_noads`.
 4. Coller les clés publiques RevenueCat (`goog_…` et `appl_…`) dans `jeu.json` › `revenuecat`.
+   Fait pour Android (décembre 2026) : Mélo Pop, Ça Roule et Max, projet RevenueCat « Smob Gaming ».
 5. iOS : dans Xcode, onglet *Signing & Capabilities*, ajouter **In-App Purchase**.
 6. Tester avec un compte testeur (Play Console › Tests de licence, Sandbox sur App Store Connect) :
    aucun débit réel.
