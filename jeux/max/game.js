@@ -3282,7 +3282,7 @@
     // Kit commun (window.Kit) : AdMob dans l'appli, écran de démonstration ci-dessous dans le navigateur.
     // Identifiants AdMob : jeu.json.
     admob() { return window.Kit && Kit.Ads.native; },
-    regarder(place) { return Kit.Ads.rewarded(place); },
+    regarder(place) { return Kit.Ads.rewarded(place).then((ok) => { reprendreAffichage(); return ok; }); },
   };
   const PASSER_APRES = 5;     // « passer le niveau » (vidéo récompensée), proposé dès 5 chutes
   const AMULETTE_APRES = 3;   // proposer l'émeraude après 3 chutes
@@ -3591,8 +3591,9 @@
     if (game.mode !== "recit" || suiteEnCours) return;
     suiteEnCours = true;
     // interstitielle seulement si les règles du kit le permettent (à partir du niveau 4, une partie sur 3, 2 min)
-    await Kit.Ads.maybeInterstitial(R.index + 1);
+    const pub = await Kit.Ads.maybeInterstitial(R.index + 1);
     suiteEnCours = false;
+    if (pub) reprendreAffichage();
     showOverlay(null); nextRoom();
   });
 
@@ -4130,10 +4131,15 @@
         for (let x = a1; x < b1; x++) { const c = row[x], kk = x + "," + y; cle += FIXES.includes(c) && (R.shakeTiles.has(kk) || R.wobble.has(kk) || R.fonte.has(kk)) ? "?" : c; }
       }
       let m = morceaux.get(cx);
-      if (!m || m.cle !== cle) {
-        if (!m) { m = { c: document.createElement("canvas") }; morceaux.set(cx, m); }
+      if (!m || m.cle !== cle || (m.g && m.g.isContextLost && m.g.isContextLost())) {
+        if (!m) {
+          m = { c: document.createElement("canvas") }; morceaux.set(cx, m);
+          // contexte perdu puis rendu par le navigateur (appli en arrière-plan, pub plein écran) : morceau vide, à redessiner
+          const perdu = () => { m.cle = null; };
+          m.c.addEventListener("contextlost", perdu); m.c.addEventListener("contextrestored", perdu);
+        }
         m.c.width = Math.ceil((b - a) * T * k); m.c.height = Math.ceil(ROWS * T * k);
-        const g = m.c.getContext("2d"), vrai = ctx;
+        const g = m.g = m.c.getContext("2d"), vrai = ctx;
         g.imageSmoothingEnabled = false; g.setTransform(k, 0, 0, k, -a * T * k, 0);
         ctx = g;
         try {
@@ -4150,8 +4156,21 @@
     for (const cx of [...morceaux.keys()]) if (!vus.has(cx) && !vus.has(cx - 1) && !vus.has(cx + 1)) morceaux.delete(cx);
     return true;
   }
-  // le fond (lointain, flou) est dessiné en basse définition puis agrandi : 4 à 9 fois moins de pixels sur téléphone
+  /* Retours de décembre : après une pub plein écran entre deux niveaux (appli Android), l'écran restait
+     noir avec seulement les boutons. Pendant la pub, l'appli passe en arrière-plan et le navigateur peut
+     vider les images mises en cache (morceaux du décor, motif de briques, fond) ; leur clé n'ayant pas
+     changé, elles n'étaient jamais redessinées. Au retour, on jette tous les caches et on recrée le canevas. */
   let fondC = null, motifBriques = null;
+  function reprendreAffichage() {
+    morceaux = new Map(); cacheR = null; fondC = null; motifBriques = null;
+    darkCanvas.width = darkCanvas.height = 0;
+    lastSize = ""; resize();
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) reprendreAffichage(); });
+  window.addEventListener("pageshow", reprendreAffichage);
+  window.addEventListener("focus", reprendreAffichage);
+  canvas.addEventListener("contextrestored", reprendreAffichage);
+  // le fond (lointain, flou) est dessiné en basse définition puis agrandi : 4 à 9 fois moins de pixels sur téléphone
   function dessinerFond(k, sx, sy) {
     const kb = Math.min(k, scale * 1.25);
     if (kb >= k - 0.01) { ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); drawBackground(); return; }
@@ -6191,5 +6210,7 @@
   };
   document.getElementById("btn-statistiques").addEventListener("click", () => { Kit.Stats.activer(statsSauvegarde.data.stats === false); majStatsBouton(); });
   majStatsBouton();
-  window.__temple = { Kit, mesurePerf, game, get room() { return R; }, LEVELS, input, pressed, startLevel, playFrom, goHome, showEnd, mancheSuivante, progress, apercuNiveau, camera: () => updateCamera(true) };
+  // tests : imite ce que fait Android pendant une pub plein écran (images en cache vidées, clés inchangées)
+  const simulerPerteCanevas = () => { for (const m of morceaux.values()) m.c.width = m.c.width; };
+  window.__temple = { Kit, mesurePerf, game, simulerPerteCanevas, get room() { return R; }, LEVELS, input, pressed, startLevel, playFrom, goHome, showEnd, mancheSuivante, progress, apercuNiveau, camera: () => updateCamera(true) };
 })();
