@@ -40,6 +40,9 @@ interstitielles entre les niveaux, « Sans pub »). Avant de lancer l'une d'elle
 Play Store qu'aucun jeu proche n'occupe déjà la place, puis écrire un cadrage (règles, progression,
 monétisation) avant de coder, comme pour Max.
 
+Thèmes : respecter la règle du `CLAUDE.md` de la racine (« Thèmes des jeux ») : pas de violence ni de
+mort, pas de magie, pas de dieux, pas de mythologie. Les cinq pistes ci-dessous la respectent.
+
 ### Le Perchoir (le plus rapide à faire)
 
 Énigme de logique : placer des oiseaux sur une branche en respectant leurs envies (« le merle ne veut
