@@ -79,6 +79,12 @@ Attention, régénérer des niveaux change la progression des joueurs et le déf
 - Effets : `puff` (poussière à la sortie), `spark` (choc), `celebrate` (confettis à la victoire) ; tous coupés si `prefers-reduced-motion`.
 - Le fichier de vérification n'a jamais détecté de niveau insoluble : tout changement du générateur change les niveaux existants (déterministe par numéro) — le signaler avant de modifier `params`/`build`.
 - Bug déjà rencontré : la fenêtre « Niveaux » (`.sheet-card`) sortait de l'écran à cause de la grille de 1000 boutons ; corrigé avec `max-height: min(82vh, 680px)` et `min-height: 0` sur `.level-grid`. Garder ça en tête en touchant au CSS.
+- **Barres du téléphone** (retour de décembre 2026) : dans l'appli Android, le bouton « Recommencer » tombait sous
+  les boutons du téléphone (on quittait le jeu en voulant rejouer) et le bouton pause sous l'heure. Le `body`
+  n'avait qu'une marge fixe de 10 px en haut et en bas. Il utilise maintenant `--kit-safe-t` / `--kit-safe-b`, et
+  tout le template utilise les variables `--kit-safe-*` du kit, jamais `env(safe-area-inset-*)` directement : le
+  kit prend la plus grande valeur entre `env()` et les `--safe-area-inset-*` injectées par Capacitor 8 (certains
+  WebView Android laissent `env()` à 0).
 - Mascotte (cône de chantier) : états idle/cheer/ouch/sad, pupilles qui suivent le doigt.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
