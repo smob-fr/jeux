@@ -40,7 +40,7 @@
 - **Des niveaux plus longs** : Environ deux fois plus longs qu'aujourd'hui (80 à 160 cases), découpés en 2 ou 3 parties séparées par des drapeaux. Chaque partie a son ambiance et son pic de difficulté.
 - **Une vraie variété** : Chaque niveau a une mécanique vedette (jamais deux fois la même dans un monde), deux mécaniques d'appui et une surprise. Un même piège revient sous des formes différentes (variantes), jamais deux fois de suite à l'identique.
 - **Le rythme d'un monde** : Niveaux 1 à 4 : on découvre les mécaniques du monde. 5, 10 et 15 : niveaux d'histoire, plus calmes. Un niveau Défi tous les 3 niveaux. 19 : la grande épreuve qui mélange tout. 20 : le boss.
-- **La difficulté visée** : 3 à 4 essais en moyenne par niveau, 6 à 7 pour les Défis et les boss. L'aide automatique (pièges qui ralentissent après plusieurs chutes), les drapeaux et les amulettes restent.
+- **La difficulté visée** : 3 à 4 essais en moyenne par niveau, 6 à 7 pour les Défis et les boss. L'aide automatique (pièges qui ralentissent après plusieurs chutes), les drapeaux et les émeraudes restent.
 
 ## Monde 1 : L'Empire inca
 

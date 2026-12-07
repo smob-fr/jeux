@@ -39,14 +39,14 @@
       "type": "noads",
       "titre": "Sans pub",
       "prix": "3,99 €",
-      "description": "Plus de bannière ni de pub entre les niveaux. Les vidéos pour gagner des amulettes restent disponibles."
+      "description": "Plus de bannière ni de pub entre les niveaux. Les vidéos pour gagner des émeraudes restent disponibles."
     },
     {
       "id": "maxjade_amulettes_10",
       "type": "consumable",
-      "titre": "10 amulettes de jade",
+      "titre": "10 émeraudes",
       "prix": "0,99 €",
-      "description": "Chaque amulette absorbe 2 coups.",
+      "description": "Chaque émeraude absorbe 2 coups.",
       "contenu": {
         "amulettes": 10
       }
@@ -56,7 +56,7 @@
       "type": "once",
       "titre": "Pack aventurier",
       "prix": "1,99 €",
-      "description": "25 amulettes et le chapeau doré pour Max. Offre unique.",
+      "description": "25 émeraudes et le chapeau doré pour Max. Offre unique.",
       "contenu": {
         "amulettes": 25,
         "chapeau": true
@@ -65,7 +65,7 @@
     {
       "id": "maxjade_amulettes_60",
       "type": "consumable",
-      "titre": "Coffre de 60 amulettes",
+      "titre": "Coffre de 60 émeraudes",
       "prix": "4,99 €",
       "description": "De quoi traverser les 5 mondes sereinement.",
       "contenu": {

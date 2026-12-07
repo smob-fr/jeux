@@ -4253,7 +4253,7 @@ def fleches_poison(lv, deja):
 
 
 def pieces(lv):
-    """Sème des pièces d'or sur des cases sûres et accessibles (elles servent à gagner des amulettes)."""
+    """Sème des pièces d'or sur des cases sûres et accessibles (elles servent à gagner des émeraudes)."""
     W = len(lv["map"][0])
     g, porte, liens = appliquer(lv, 0)
     ok, _, vus = acces(lv, g, porte, liens)

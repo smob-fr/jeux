@@ -95,7 +95,7 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Histoire racontée en fin de niveau** par Archibald, avec de l'humour.
 - **Aide automatique** : tous les 3 échecs dans un niveau, les pièges ralentissent.
 - **Économie**
-  - Des pièces d'or permettent d'obtenir des amulettes de jade (protection contre 2 coups).
+  - Des pièces d'or permettent d'obtenir des émeraudes (protection contre 2 coups ; anciennement « amulettes de jade », voir décembre).
   - Après une mort, le jeu propose « Repartir d'ici ? ».
   - Après beaucoup d'échecs, on peut passer le niveau.
   - Pubs et achats passent par le **kit commun** : AdMob et RevenueCat dans l'appli, écrans de démonstration de Max sur le web (voir « Monétisation » plus bas).
@@ -103,10 +103,10 @@ npm test                           # build, régénère les niveaux (levels.js d
 
 ## Monétisation (kit commun)
 
-- **Vidéo récompensée** : `PUB.regarder()` = `Kit.Ads.rewarded()`. Sur le web, `Kit.Ads.simulateur.pub` affiche l'écran `#ecran-pub` de Max (`demoPub`). Récompenses : passer le niveau (proposé dès 5 chutes dans le même niveau, `PASSER_APRES`, pour inciter à regarder la vidéo ; de 3 à 4 chutes, c'est le bouton amulette qui est proposé), +1 amulette.
+- **Vidéo récompensée** : `PUB.regarder()` = `Kit.Ads.rewarded()`. Sur le web, `Kit.Ads.simulateur.pub` affiche l'écran `#ecran-pub` de Max (`demoPub`). Récompenses : passer le niveau (proposé dès 5 chutes dans le même niveau, `PASSER_APRES`, pour inciter à regarder la vidéo ; de 3 à 4 chutes, c'est le bouton émeraude qui est proposé), +1 émeraude.
 - **Interstitielle** : au bouton « Suite » du récit de fin de niveau, `Kit.Ads.maybeInterstitial(numéro)` (règles du kit : à partir du niveau 4, une partie sur 3, 2 minutes). Simulée sur le web par `demoInterstitielle` (même écran, compte à rebours).
 - **Bannière** : seulement sur les menus hors partie (`MENUS_AVEC_BANNIERE` dans `showOverlay` : carte des mondes, options, boutique, statistiques, avis, quitter), jamais en jeu ni en pause. **Pas sur l'accueil** : en paysage, elle cacherait les boutons dessinés sur l'illustration. Les panneaux lui laissent la place (`bottom: var(--kit-banniere-h)`).
-- **Boutique** : échange de pièces et vidéo (gratuits), puis les offres payantes de `jeu.json` (`#offres-payantes`, construit par `majBoutique` avec les prix du store) : « Sans pub » 3,99 €, 10 amulettes 0,99 €, pack aventurier (25 amulettes + chapeau doré, une fois) 1,99 €, 60 amulettes 4,99 €. Achat : `Kit.Store.buy`, puis `Kit.Boutique.accorder` ; sur le web, l'écran `#ecran-achat` sert de paiement simulé. « Restaurer mes achats » dans la boutique et les options, « Confidentialité et publicité » dans les options si la loi l'exige.
+- **Boutique** : échange de pièces et vidéo (gratuits), puis les offres payantes de `jeu.json` (`#offres-payantes`, construit par `majBoutique` avec les prix du store) : « Sans pub » 3,99 €, 10 émeraudes 0,99 €, pack aventurier (25 émeraudes + chapeau doré, une fois) 1,99 €, 60 émeraudes 4,99 €. Achat : `Kit.Store.buy`, puis `Kit.Boutique.accorder` ; sur le web, l'écran `#ecran-achat` sert de paiement simulé. « Restaurer mes achats » dans la boutique et les options, « Confidentialité et publicité » dans les options si la loi l'exige.
 - **Statistiques anonymes** (`Kit.Stats`, PostHog) : `debut` dans `startLevel`, `death` (position de la chute
   en cases) et compteur `morts` à chaque chute, `gagne` dans `montrerRecit`, `quitter` dans `goHome`,
   `quitterVersMonde` et `passerNiveau` (`level_skip`), compteurs `relances`, `amulettes`, `restarts`.
@@ -118,8 +118,8 @@ npm test                           # build, régénère les niveaux (levels.js d
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 
-- **Prix** : l'ancien « Pack aventurier » coûtait 2,99 € (40 amulettes + chapeau), hors de la grille 0,99/1,99/4,99 €. Il passe à 1,99 € (25 amulettes + chapeau, une seule fois), et un coffre de 60 amulettes à 4,99 € est ajouté.
-- **Pas de vies, de bonus ni de cadeau du jour** : remplacés par les amulettes, les pièces, « Repartir d'ici ? » et l'aide automatique. C'est permis.
+- **Prix** : l'ancien « Pack aventurier » coûtait 2,99 € (40 amulettes + chapeau), hors de la grille 0,99/1,99/4,99 €. Il passe à 1,99 € (25 émeraudes + chapeau, une seule fois), et un coffre de 60 émeraudes à 4,99 € est ajouté.
+- **Pas de vies, de bonus ni de cadeau du jour** : remplacés par les émeraudes, les pièces, « Repartir d'ici ? » et l'aide automatique. C'est permis.
 - **Pas de rappels (notifications)** ni de tutoriel guidé avec main animée ; à la place, des fiches « Nouveauté » animées (monde 3 pour l'instant).
 - **Réglages** : l'écran Options n'a ni interrupteur de musique (il n'y a que des bruitages) ni « Effacer ma progression ».
 
@@ -158,6 +158,10 @@ npm test                           # build, régénère les niveaux (levels.js d
   1. **Le Fouisseur**, plus dur : chaque cheminée a un couvercle qui ne se soulève (en vert) qu'un moment, juste avant la fumée ; une TNT lâchée sur un couvercle fermé rebondit. 3 cheminées : la machine explose, la cabine d'Archibald s'enfuit.
   2. **La poursuite** : montée verticale (40 cases de haut), la lave monte avec la foreuse (crue collante, 5 cases), pierres en fusion annoncées par leur ombre (`updatePoursuite`, `drawForeuse`).
   3. **Le duel** (`updateArchibald`, `drawCabine`) : la cabine pendue à un bras attaque avec les pièges des mondes (rochers qui roulent, puis glaçons et éclairs, puis mines qu'on peut lui renvoyer). Après chaque attaque, elle surchauffe et se pose : Max saute dessus (ou un COUP). 3 coups : Archibald sort, le dernier fragment roule et l'Œil se reconstitue. Pendant le duel, la caméra garde la cabine à l'écran.
+- **Retours de décembre** : les « amulettes de jade » deviennent des **émeraudes** dans tous les textes
+  visibles (jeu, boutique, `jeu.json`, fiche des stores, confidentialité). Les noms internes ne changent
+  pas : champ de sauvegarde `progress.amulettes`, identifiants produits `maxjade_amulettes_10` / `_60`,
+  clé `gains.amulettes`, compteur de statistiques `amulettes`, identifiants HTML `btn-…-amulette`.
 - Commandes tactiles retravaillées le 10 novembre : saut fiable même sur un appui bref, grand bouton SAUT rectangulaire. À confirmer sur téléphone.
 
 ## Ce qui reste à faire

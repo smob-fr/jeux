@@ -60,3 +60,16 @@ répétition.
 - Plus largement : faire la même revue pour les autres pièges répétés (pics qui sortent du sol,
   sol qui s'effondre) et donner à chaque piège plusieurs variantes, jamais deux fois la même
   d'affilée.
+
+---
+
+# Retours de décembre 2026
+
+## Les « amulettes » deviennent des « émeraudes »
+
+**Retour** : retirer le terme « Amulettes » du jeu, le remplacer par « Émeraudes ».
+
+**Fait** : tous les textes visibles disent « émeraude » (bouton en jeu, « Repartir d'ici ? », boutique,
+vidéo, achats de `jeu.json`, fiche des stores, politique de confidentialité). Les noms internes
+(sauvegarde `progress.amulettes`, identifiants des produits) ne changent pas : les joueurs gardent
+leurs émeraudes et les produits n'ont pas à être recréés.

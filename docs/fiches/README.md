@@ -117,14 +117,14 @@ Saute sur les ennemis ou assomme-les d'un coup de massue. La dynamite ouvre les 
 Le Jaguar de pierre, le Yéti grognon, la pieuvre géante, l'Oiseau-tonnerre… et le duel contre Archibald. Chaque boss garde un fragment de l'Œil.
 
 💚 POUR TOUS LES NIVEAUX
-• « Repartir d'ici » après une chute, des amulettes de jade qui te protègent
+• « Repartir d'ici » après une chute, des émeraudes qui te protègent
 • Une aide qui ralentit les pièges quand tu bloques
 • Une histoire racontée avec humour par Archibald
 
 💡 À SAVOIR
 • Se joue téléphone à l'horizontale.
 • Jeu gratuit, avec des publicités (jamais pendant une partie). Tu peux les retirer avec l'achat « Sans pub ».
-• Des achats intégrés facultatifs proposent des amulettes.
+• Des achats intégrés facultatifs proposent des émeraudes.
 • Sans compte, sans inscription. Ta progression reste sur ton téléphone.
 
 Un jeu de Smob Gaming, fait avec soin en France.

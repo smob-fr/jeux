@@ -27,7 +27,7 @@ module.exports = [
     },
   },
   {
-    nom: "Kit : boutique (achat simulé d'amulettes, pack unique, « Sans pub »)",
+    nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];
       await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]");
@@ -37,7 +37,7 @@ module.exports = [
       await page.click('[data-produit="maxjade_amulettes_10"]');
       v.push(["écran d'achat simulé", await visible(page, "ecran-achat")]);
       await page.click("#btn-achat-ok"); await page.waitForTimeout(100);
-      v.push(["+10 amulettes", (await progres(page)).amulettes === avant + 10]);
+      v.push(["+10 émeraudes", (await progres(page)).amulettes === avant + 10]);
       await page.click('[data-produit="maxjade_aventurier"]'); await page.click("#btn-achat-ok"); await page.waitForTimeout(100);
       const p = await progres(page);
       v.push(["pack aventurier : +25 et chapeau", p.amulettes === avant + 35 && p.chapeauOr === true && p.bought.maxjade_aventurier === true]);
@@ -53,7 +53,7 @@ module.exports = [
     },
   },
   {
-    nom: "Kit : vidéo récompensée (+1 amulette) par l'écran de démonstration",
+    nom: "Kit : vidéo récompensée (+1 émeraude) par l'écran de démonstration",
     async run(page) {
       await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]");
       const avant = (await progres(page)).amulettes || 0;

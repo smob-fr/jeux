@@ -3166,7 +3166,7 @@
       p.shield--; p.invuln = 75; p.vy = -3.5; p.vx = -p.face * 2;
       sfx.bonk(); R.shake = 5;
       burst(p.x + 5, p.y + 7, C.jade, 16, 2);
-      R.hint = { text: p.shield ? "L'amulette t'a protégé ! Encore 1 coup." : "L'amulette s'est brisée !", t: 0, dur: 120 };
+      R.hint = { text: p.shield ? "L'émeraude t'a protégé ! Encore 1 coup." : "L'émeraude s'est brisée !", t: 0, dur: 120 };
       return;
     }
     p.alive = false;
@@ -3278,7 +3278,7 @@
     regarder(place) { return Kit.Ads.rewarded(place); },
   };
   const PASSER_APRES = 5;     // « passer le niveau » (vidéo récompensée), proposé dès 5 chutes
-  const AMULETTE_APRES = 3;   // proposer l'amulette après 3 chutes
+  const AMULETTE_APRES = 3;   // proposer l'émeraude après 3 chutes
   const PIECES_PAR_AMULETTE = 30;
   let pubEnCours = false;
   function demoPub() {
@@ -3318,13 +3318,13 @@
   let pubRetour = null;
   function ouvrirPubAmulette(retour) {
     pubBut = "amulette"; pubRetour = retour;
-    document.getElementById("pub-titre").textContent = "Gagner une amulette de jade";
+    document.getElementById("pub-titre").textContent = "Gagner une émeraude";
     document.getElementById("pub-etiquette").textContent = PUB.admob() ? "VIDÉO SPONSORISÉE" : "VIDÉO SPONSORISÉE · DÉMO";
     document.getElementById("pub-video").hidden = !!PUB.admob();
     document.getElementById("pub-compte").textContent = "5";
     const lancer = document.getElementById("btn-pub-lancer");
     lancer.disabled = false; lancer.textContent = "▶ Regarder la vidéo";
-    document.getElementById("pub-texte").textContent = "Regarde la vidéo jusqu'au bout : tu gagnes une amulette, qui absorbe 2 coups.";
+    document.getElementById("pub-texte").textContent = "Regarde la vidéo jusqu'au bout : tu gagnes une émeraude, qui absorbe 2 coups.";
     showOverlay("pub");
   }
   function ouvrirPub() {
@@ -3340,13 +3340,13 @@
     document.getElementById("pub-texte").textContent = "Regarde la vidéo jusqu'au bout pour passer ce niveau. Archibald, lui, n'a pas besoin de publicité pour tricher.";
     showOverlay("pub");
   }
-  let pubBut = "passer";   // « passer » le niveau ou gagner une « amulette »
+  let pubBut = "passer";   // « passer » le niveau ou gagner une « émeraude »
   async function lancerPub() {
     if (pubEnCours) return;
     pubEnCours = true;
     const ok = await PUB.regarder(pubBut);
     pubEnCours = false;
-    if (ok && pubBut === "amulette") { gagnerAmulettes(1, "Merci ! +1 amulette de jade."); showOverlay(pubRetour); return; }
+    if (ok && pubBut === "amulette") { gagnerAmulettes(1, "Merci ! +1 émeraude."); showOverlay(pubRetour); return; }
     if (!ok) {
       document.getElementById("pub-texte").textContent = "Pas de vidéo disponible pour le moment. Réessaie un peu plus tard, ou retente le niveau !";
       const lancer = document.getElementById("btn-pub-lancer"); lancer.disabled = false; lancer.textContent = "▶ Réessayer";
@@ -3376,12 +3376,12 @@
     const voirAmu = enJeu && !voirPasser && game.deathsByRoom[R.index] >= AMULETTE_APRES && !(R.player && R.player.shield > 0);
     if (btnAmulette.hidden === voirAmu) btnAmulette.hidden = !voirAmu;
     if (voirAmu) {
-      const t = (progress.amulettes || 0) > 0 ? `✦ Activer une amulette (${progress.amulettes})` : "✦ Une amulette ? ▶ vidéo";
+      const t = (progress.amulettes || 0) > 0 ? `✦ Activer une émeraude (${progress.amulettes})` : "✦ Une émeraude ? ▶ vidéo";
       if (btnAmulette.textContent !== t) btnAmulette.textContent = t;
     }
   }
 
-  /* ---------- Amulettes de jade ---------- */
+  /* ---------- Émeraudes ---------- */
   function gagnerAmulettes(n, msg) {
     progress.amulettes = (progress.amulettes || 0) + n; saveProgress();
     sfx.pick(); majBoutique();
@@ -3394,7 +3394,7 @@
     Kit.Stats.compter("amulettes");
     R.player.shield = 2;
     burst(R.player.x + 5, R.player.y + 7, C.jade, 18, 1.8); sfx.spring();
-    R.hint = { text: "Amulette de jade : elle absorbe 2 coups (pas les chutes dans le vide).", t: 0, dur: 180 };
+    R.hint = { text: "Émeraude : elle absorbe 2 coups (pas les chutes dans le vide).", t: 0, dur: 180 };
     return true;
   }
   btnAmulette.addEventListener("click", (e) => {
@@ -3413,7 +3413,7 @@
     game.mode = "relance";
     const n = progress.amulettes || 0;
     document.getElementById("btn-relance-amulette").hidden = n <= 0;
-    document.getElementById("btn-relance-amulette").textContent = `✦ Oui, avec une amulette (il t'en reste ${n})`;
+    document.getElementById("btn-relance-amulette").textContent = `✦ Oui, avec une émeraude (il t'en reste ${n})`;
     let reste = 4;
     const cpt = document.getElementById("relance-compte"); cpt.textContent = reste;
     clearInterval(relanceT);
@@ -3440,7 +3440,7 @@
     if (R.timer !== undefined && R.timer < 15 * 60 && R.def.triggers.some((t) => t.act.some((a) => a[0] === "timer"))) R.timer += 15 * 60;
     game.deathsByRoom[R.index] = Math.max(0, game.deathsByRoom[R.index]);
     game.mode = "play";
-    R.say = { text: "Quoi ?! Tu reviens ? Avec une amulette ? C'est de la triche ! … J'adore.", t: 0, dur: 150 };
+    R.say = { text: "Quoi ?! Tu reviens ? Avec une émeraude ? C'est de la triche ! … J'adore.", t: 0, dur: 150 };
     showOverlay(null);
   }
   document.getElementById("btn-relance-amulette").addEventListener("click", () => {
@@ -3456,7 +3456,7 @@
   });
   document.getElementById("btn-relance-non").addEventListener("click", refuserRelance);
 
-  /* Boutique : pièces → amulettes, vidéo, et offres payantes du kit commun (catalogue dans jeu.json).
+  /* Boutique : pièces → émeraudes, vidéo, et offres payantes du kit commun (catalogue dans jeu.json).
      Dans l'appli : RevenueCat. Dans le navigateur : l'écran « achat simulé » ci-dessous. */
   let achatRes = null;
   function demoAchat(p) {
@@ -3506,7 +3506,7 @@
   function majBoutique() {
     const el = document.getElementById("boutique-solde");
     if (!el) return;
-    el.textContent = `${progress.pieces || 0} pièces · ${progress.amulettes || 0} amulettes`;
+    el.textContent = `${progress.pieces || 0} pièces · ${progress.amulettes || 0} émeraudes`;
     const ech = document.getElementById("btn-echange");
     ech.disabled = (progress.pieces || 0) < PIECES_PAR_AMULETTE;
     ech.textContent = `Échanger ${PIECES_PAR_AMULETTE} pièces → 1 amulette`;
@@ -3526,7 +3526,7 @@
   document.getElementById("btn-retour-boutique").addEventListener("click", () => showOverlay(boutiqueRetour));
   document.getElementById("btn-echange").addEventListener("click", () => {
     if ((progress.pieces || 0) < PIECES_PAR_AMULETTE) return;
-    progress.pieces -= PIECES_PAR_AMULETTE; gagnerAmulettes(1, "Échange fait : +1 amulette.");
+    progress.pieces -= PIECES_PAR_AMULETTE; gagnerAmulettes(1, "Échange fait : +1 émeraude.");
   });
   document.getElementById("btn-video-amulette").addEventListener("click", () => ouvrirPubAmulette("boutique"));
   document.getElementById("btn-utiliser-amulette").addEventListener("click", () => {
@@ -5836,7 +5836,7 @@
     if (game.mode === "title" || game.mode === "end" || game.mode === "relance" || game.mode === "recit" || game.mode === "intro") return;
     const ua = document.getElementById("btn-utiliser-amulette");
     ua.hidden = !R || !R.player || R.player.shield > 0 || (progress.amulettes || 0) <= 0;
-    ua.textContent = `✦ Activer une amulette (${progress.amulettes || 0})`;
+    ua.textContent = `✦ Activer une émeraude (${progress.amulettes || 0})`;
     document.getElementById("btn-passer-pause").hidden = !R || R.index >= LEVELS.length - 1;
     game.paused = !game.paused;
     releaseAll();

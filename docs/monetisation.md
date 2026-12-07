@@ -19,7 +19,7 @@ Les valeurs par défaut sont dans `kit/ads.js`. Un jeu peut les ajuster dans `je
 sans jamais les rendre plus agressives sans en parler au propriétaire.
 
 Récompenses habituelles : +1 vie, +1 bonus, +5 coups une fois par partie, une aide, un objet
-exclusif (style de voiture, amulette).
+exclusif (style de voiture, émeraude).
 
 « Sans pub » coupe bannières et interstitielles. Les vidéos récompensées restent proposées, car le
 joueur les choisit.
@@ -109,6 +109,6 @@ l'interprète, le kit ne fait que le lui transmettre.
 |---|---|---|---|---|
 | Mélo Pop | `melopop_noads` | `melopop_pack_s` (6 bonus), `melopop_lives` (vies pleines) | `melopop_starter` (15 bonus + vies, une fois) | `melopop_pack_l` (50 bonus + vies) |
 | Ça Roule | `caroule_noads` | `caroule_pouces_s` (10 👍) | `caroule_decouverte` (30 👍 + 4 aides, une fois) | `caroule_pouces_l` (100 👍) |
-| Max et l'Œil de Jade | `maxjade_noads` | `maxjade_amulettes_10` | `maxjade_aventurier` (25 amulettes + chapeau, une fois) | `maxjade_amulettes_60` |
+| Max et l'Œil de Jade | `maxjade_noads` | `maxjade_amulettes_10` | `maxjade_aventurier` (25 émeraudes + chapeau, une fois) | `maxjade_amulettes_60` |
 
 Le tableau est complété à l'import de chaque jeu ; `npm run verifier` affiche le catalogue réel.
