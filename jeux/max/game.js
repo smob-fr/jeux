@@ -602,6 +602,8 @@
   const BLINK = 160, BLINK_ON = 96;
   const blinkPhase = (x) => ((R ? R.t : 0) + (Math.floor(x / 2) % 2) * (BLINK / 2)) % BLINK;
   const blinkOn = (x) => blinkPhase(x) < BLINK_ON;
+  // sols stables où « Repartir d'ici » peut reposer Max (pas les dalles qui tombent, fondent, coulent ou rebondissent)
+  const SOL_SUR = "#B~zgG";
   const looksStone = (c) => c === "#" || c === "x" || c === "F" || c === "z" || c === "<" || c === ">" || c === "(" || c === ")" || c === "g";
   function solidAt(px, py) { const tx = Math.floor(px / T), c = tileAt(tx, Math.floor(py / T)); return isSolid(c) || (c === "c" && blinkOn(tx)); }
   function rectHitsSolid(x, y, w, h) {
@@ -1066,7 +1068,11 @@
   function respirer(p) {
     if (R.eau == null || game.mode !== "play") return;
     const sousLeau = p.y + 3 > R.eau;
-    if (p.dansBulles) { R.o2 = Math.min(1, R.o2 + 0.012); p.dansBulles = false; }
+    if (p.dansBulles) {
+      R.o2 = Math.min(1, R.o2 + 0.012); p.dansBulles = false;
+      // colonne de bulles : bon endroit pour « Repartir d'ici » sous l'eau (on y respire)
+      if (!R.enemies.some((e) => e.alive && Math.abs(e.x - p.x) < 48 && Math.abs(e.y - p.y) < 48)) p.safe = { x: p.x, y: p.y };
+    }
     else if (sousLeau) R.o2 -= 1 / (10 * 60) / (1 + 0.25 * R.assist);   // 10 s d'air (avant : 13 s) : il faut aller de bulle en bulle
     else R.o2 = Math.min(1, R.o2 + 0.04);
     if (sousLeau && R.t % 50 === 0) R.particles.push({ x: p.x + (p.face > 0 ? 8 : 2), y: p.y + 3, vx: 0, vy: -0.6, s: 2, life: 50, color: "rgba(200,240,255,0.7)", g: -0.005 });
@@ -1086,10 +1092,11 @@
     }
     if (p.y > H + 20) kill(null, "fall");
     if (p.invuln > 0) p.invuln--;
-    // dernier endroit sûr (pour « Repartir d'ici ») : sur de la vraie pierre, loin des pics
+    // dernier endroit sûr (pour « Repartir d'ici ») : sur un sol stable (pierre, mais aussi neige, glace,
+    // grille, vrai nuage : sinon, dans les mondes 2 et 4, Max repartait au départ ou au drapeau), loin des pics
     if (p.grounded && !p.onMover) {
       const fx = Math.floor((p.x + p.w / 2) / T), fy = Math.floor((p.y + p.h + 1) / T), my = Math.floor((p.y + 8) / T);
-      const ok = tileAt(fx, fy) === "#" && tileAt(fx - 1, fy) === "#" && tileAt(fx + 1, fy) === "#" &&
+      const ok = [-1, 0, 1].every((d) => SOL_SUR.includes(tileAt(fx + d, fy))) &&
         ![-1, 0, 1].some((d) => "^v".includes(tileAt(fx + d, my))) && !R.crushers.some((c) => Math.abs(c.x - fx * T) < 32);
       if (ok) p.safe = { x: fx * T + 3, y: p.y };
     }
@@ -3427,12 +3434,27 @@
     game.mode = "dead"; game.deadT = 51;
     showOverlay(null);
   }
+  // Le sol de l'endroit sûr a pu disparaître depuis (sol qui s'ouvre, nuage qui fond) : on recule
+  // jusqu'au premier sol stable, pour ne pas reposer Max au-dessus du vide.
+  function solEncoreLa(p) {
+    const fx0 = Math.floor((p.x + p.w / 2) / T), fy0 = Math.floor((p.y + p.h + 1) / T);
+    const libre = (x, y) => !isSolid(tileAt(x, y)) && !"^v".includes(tileAt(x, y));
+    const debout = (x, y) => [-1, 0, 1].every((d) => SOL_SUR.includes(tileAt(x + d, y))) && libre(x, y - 1) && libre(x, y - 2);
+    if (debout(fx0, fy0)) return;
+    for (let dx = 1; dx < 40; dx++) for (const dy of [0, -1, 1, -2, 2, -3, 3]) {
+      const x = fx0 - dx, y = fy0 + dy;
+      if (x > 1 && debout(x, y)) { p.x = x * T + 3; p.y = y * T - p.h; return; }
+    }
+  }
   function relancer() {
     clearInterval(relanceT);
     Kit.Stats.compter("relances");
     const p = R.player;
     p.alive = true; p.x = p.safe.x; p.y = p.safe.y; p.vx = 0; p.vy = 0;
+    if (!p.swim) solEncoreLa(p);
     p.shield = 2; p.invuln = 90; R.hat = null;
+    if (R.o2 != null) R.o2 = 1;            // abysses : on repart avec une réserve d'air pleine
+    if (R.froid != null) R.froid = 1;      // Himalaya : et bien réchauffé
     R.boulders = R.boulders.filter((b) => Math.abs(b.x - p.x) > 140);
     R.arrows = [];
     if (R.flood && !R.flood.top) R.flood.level = Math.max(R.flood.level, p.y + p.h + 56);

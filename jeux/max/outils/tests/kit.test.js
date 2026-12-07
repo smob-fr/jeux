@@ -113,4 +113,34 @@ module.exports = [
       return { ok: !rates.length, detail: (rates.length ? "ÉCHEC : " + rates.join(", ") + " — " : "") + noms.join(", ") };
     },
   },
+  {
+    nom: "« Repartir d'ici ? » avec une vidéo : Max repart où il est tombé (pierre, neige, nuage), pas au début",
+    async run(page) {
+      const res = [];
+      for (const id of ["inca-1", "him-1", "nua-1"]) {
+        // Max est posé sur un sol stable au-delà du milieu du niveau, y reste un instant, puis tombe dans le vide
+        await page.evaluate((id) => { __temple.progress.tester = true; __temple.playFrom(__temple.LEVELS.findIndex((l) => l.id === id)); }, id);
+        await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 5000 });
+        const pose = await page.evaluate(() => {
+          const R = __temple.room, T = 16, carte = R.def.map;
+          const sur = (x, y) => [-1, 0, 1].every((d) => "#B~zgG".includes((carte[y] || "")[x + d])) && ".a".includes(carte[y - 1][x]) && ".a".includes(carte[y - 2][x]);
+          for (let x = Math.floor(carte[0].length * 0.6); x < carte[0].length - 4; x++)
+            for (let y = 3; y < carte.length - 1; y++)
+              if (sur(x, y) && !R.def.triggers.some((t) => t.zone && Math.abs(t.zone[0] - x) < 6)) {
+                const p = R.player; p.x = x * T + 3; p.y = y * T - p.h - 2; p.vx = p.vy = 0; p.invuln = 600; return { x: p.x, sol: carte[y][x] };
+              }
+          return null;
+        });
+        if (!pose) { res.push(`${id} : pas d'endroit trouvé`); continue; }
+        await page.waitForTimeout(400);
+        await page.evaluate(() => { const p = __temple.room.player; p.y = 5000; });
+        await page.waitForFunction(() => !document.getElementById("ecran-relance").hidden, null, { timeout: 3000 });
+        await page.click("#btn-relance-video");
+        await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 9000 });
+        const x = await page.evaluate(() => __temple.room.player.x);
+        res.push(`${id} (sol « ${pose.sol} ») : x ${Math.round(x)} / ${Math.round(pose.x)}` + (Math.abs(x - pose.x) < 64 ? "" : " ÉCHEC"));
+      }
+      return { ok: !res.some((r) => /ÉCHEC|pas d'endroit/.test(r)), detail: res.join(" ; ") };
+    },
+  },
 ];

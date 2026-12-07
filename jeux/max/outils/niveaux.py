@@ -1800,6 +1800,8 @@ def allonger(n):
     while n.x < cible and garde < 80:
         garde += 1
         d = min(2, int(3 * (n.x - debut) / total))
+        if getattr(n, "doux", False):
+            d = 0   # premier niveau du jeu : pas de passage difficile (fosses de 2, pics seuls)
         choix = [m for m in motifs if m != prec and compte.get(m, 0) < (4 if m == motifs[0] else 2)] or [m for m in motifs if m != prec] or motifs
         # la mécanique vedette revient plus souvent
         poids = [3 if m == motifs[0] else 1 for m in choix]
@@ -1900,6 +1902,9 @@ def monde_inca():
 
     # 1 — Le seuil : les bases, puis les lianes et une première salle secrète
     n = I("Le seuil", "exploration", ammo=(6, 0))
+    # retours de décembre : le 1-1 était plus dur que les suivants (fosse à 3 pics, sols qui s'effondrent
+    # juste après). Il reste une découverte : plus court, sans passage difficile, peu de pièges surprises.
+    n.doux = True; n.cible = 140
     n.depart(4); n.plat(4); n.astuce("Saute par-dessus les pics", n.x - 3)
     n.pics(2); n.plat(5, objet="t"); n.astuce("Ramasse la dynamite", n.x - 4)
     n.plat(7, ennemi="s"); n.astuce("Saute sur le serpent, ou assomme-le avec ta massue", n.x - 8)
@@ -4467,8 +4472,9 @@ PIEGES = {"trou": _p_trou, "sous_pieds": _p_sous_pieds, "pics": _p_pics, "mur_tr
           "fausse_alerte": _p_fausse_alerte, "coince": _p_coince, "bloc": _p_bloc, "change": _p_change, "saut": _p_saut}
 
 
-def pimenter(lv, graine):
-    """Remplit chaque ligne droite d'au moins un piège surprise, toujours différent du précédent."""
+def pimenter(lv, graine, maximum=None):
+    """Remplit chaque ligne droite d'au moins un piège surprise, toujours différent du précédent.
+    `maximum` : nombre de surprises au plus (premier niveau du jeu)."""
     import random
     r = random.Random(graine)
     g = list(lv["map"]); H = len(g)
@@ -4477,7 +4483,7 @@ def pimenter(lv, graine):
     lv["_ilots0"] = ilots_pieges(lv)   # ceux du niveau dessiné à la main, avant les surprises
     for x0, L, y in lignes_droites(lv):
         x, reste = x0, L
-        while reste >= 6:
+        while reste >= 6 and (maximum is None or poses < maximum):
             noms = [k for k in PIEGES if k != prec]
             r.shuffle(noms)
             for nom in noms:
@@ -4500,7 +4506,7 @@ def pimenter(lv, graine):
     lv["map"] = g
     # trous et piliers visibles qui trahissent : le bord d'en face recule, le pilier s'écroule sous les pieds
     W = len(g[0])
-    for x in range(3, W - 6):
+    for x in range(3, W - 6) if maximum is None else ():
         if r.random() > 0.45:
             continue
         col = [g[yy][x] for yy in range(H)]
@@ -4594,7 +4600,7 @@ def main():
         lv["triggers"] = [tr for tr in lv["triggers"] if tr["act"]]
         adoucir(lv)
         if not lv.get("boss") and not lv.get("mirror"):
-            lv["_pieges"] = pimenter(lv, 1000 + i)
+            lv["_pieges"] = pimenter(lv, 1000 + i, maximum=3 if i == 0 else None)
         drapeaux(lv)
         pieces(lv)
     # Monde 3 : les 3 premiers niveaux sont les essais des abysses (ils remplacent 3 anciens niveaux)

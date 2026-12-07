@@ -91,3 +91,31 @@ leurs émeraudes et les produits n'ont pas à être recréés.
   devient une vieille photo.
 - Momies gardées, sans Ramsès. Rayon du dieu Soleil : on parle seulement d'éclairs. Plus de
   « le temple se venge ». Archibald ne dit plus « L'Œil de Jade me remercie ».
+
+## Le premier niveau est plus dur que les suivants
+
+**Retour** : beaucoup trouvent le 1-1 plus compliqué que les niveaux d'après, en particulier « le saut
+au-dessus des 6 pics d'affilée ».
+
+**Constat** : les « 6 pics » sont une fosse de 3 cases garnie de pics (2 pointes par case), posée par
+le générateur dans le dernier tiers du niveau, où la difficulté monte. Juste derrière, deux sols
+s'effondraient. Le 1-1 faisait 204 cases, autant que les autres.
+
+**Fait** : le 1-1 garde le même ordre (il enseigne les bases : pics, dynamite, serpent, liane, salle
+secrète) mais devient une vraie découverte : 160 cases, pas de passage difficile (fosses de 2 cases,
+pics seuls), 2 pièges surprises seulement, plus de sols qui s'effondrent. Les autres niveaux ne
+changent pas.
+
+## « Repartir d'ici » avec une vidéo renvoyait au début
+
+**Retour** : « après la vidéo, je revenais toujours au début, pas à l'endroit où je suis morte ».
+
+**Constat** : l'endroit de reprise n'était mémorisé que quand Max se tenait sur 3 cases de pierre.
+Sur les nuages (monde 4), la neige ou la glace (monde 2), ou en nageant (monde 3), il restait au
+départ ou au drapeau : la vidéo y renvoyait.
+
+**Fait** : l'endroit de reprise est aussi mémorisé sur la neige, la glace, les grilles et les vrais
+nuages, et sous l'eau dans les colonnes de bulles. Si le sol a disparu depuis (sol qui s'ouvre,
+nuage qui fond), Max est reposé sur le sol stable le plus proche derrière. Il repart avec l'air et la
+chaleur au maximum. Nouveau test automatique : mort au-delà du milieu du 1-1, du 2-1 et du 4-1,
+vidéo, Max repart au bon endroit.
