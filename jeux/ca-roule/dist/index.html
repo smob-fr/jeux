@@ -28,8 +28,14 @@
   --kit-bulle-texte: #3b1a62;
   --kit-bulle-fort: #c2185b;
   --kit-police: inherit;
-  --kit-safe-t: env(safe-area-inset-top, 0px); --kit-safe-b: env(safe-area-inset-bottom, 0px);
-  --kit-safe-l: env(safe-area-inset-left, 0px); --kit-safe-r: env(safe-area-inset-right, 0px);
+  /* Marges des barres du téléphone (heure en haut, boutons ou barre de gestes en bas). Dans l'appli Android,
+     certains WebView (Chromium < 140, ou bord à bord) laissent env(safe-area-inset-*) à 0 : Capacitor 8
+     (SystemBars, insetsHandling « css ») injecte alors les vraies valeurs dans --safe-area-inset-*.
+     On prend la plus grande des deux. Les jeux utilisent ces variables plutôt que env() directement. */
+  --kit-safe-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --kit-safe-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --kit-safe-l: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --kit-safe-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
   --kit-banniere-h: 0px;
 }
 /* Place réservée à la bannière (réelle ou simulée) en bas de l'écran. */
@@ -229,9 +235,12 @@ body {
   color: var(--ink);
   font-family: var(--font-mono);
   font-weight: 700;
-  padding-block: 10px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  /* haut et bas : laisser la place à l'heure et aux boutons du téléphone (retour testeur de décembre :
+     le bouton « Recommencer » tombait sous les boutons Android, on quittait le jeu en voulant rejouer) */
+  padding-top: calc(10px + var(--kit-safe-t));
+  padding-bottom: calc(10px + var(--kit-safe-b));
+  padding-left: max(16px, var(--kit-safe-l));
+  padding-right: max(16px, var(--kit-safe-r));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -655,10 +664,10 @@ body .home, body .cmap { bottom: var(--kit-banniere-h, 0px); } /* plus précis q
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   padding:
-    max(16px, env(safe-area-inset-top, 0px))
-    max(16px, env(safe-area-inset-right, 0px))
-    max(16px, env(safe-area-inset-bottom, 0px))
-    max(16px, env(safe-area-inset-left, 0px));
+    max(16px, var(--kit-safe-t))
+    max(16px, var(--kit-safe-r))
+    max(16px, var(--kit-safe-b))
+    max(16px, var(--kit-safe-l));
   animation: fadein 0.2s ease-out;
 }
 @keyframes fadein { from { opacity: 0; } }
@@ -750,7 +759,7 @@ body .home, body .cmap { bottom: var(--kit-banniere-h, 0px); } /* plus précis q
   gap: 12px;
   background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
   border-radius: 30px 30px 0 0;
-  padding: 10px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px max(16px, var(--kit-safe-b));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 -20px 50px rgba(0, 0, 0, 0.45);
   animation: sheetin 0.32s cubic-bezier(.2, 1.2, .4, 1);
 }
@@ -1090,10 +1099,10 @@ body.puzzle .level-chip {
   overflow-x: hidden;
   overflow-y: auto;
   padding:
-    max(14px, env(safe-area-inset-top, 0px))
-    max(16px, env(safe-area-inset-right, 0px))
-    max(16px, env(safe-area-inset-bottom, 0px))
-    max(16px, env(safe-area-inset-left, 0px));
+    max(14px, var(--kit-safe-t))
+    max(16px, var(--kit-safe-r))
+    max(16px, var(--kit-safe-b))
+    max(16px, var(--kit-safe-l));
   background:
     radial-gradient(120% 55% at 50% 0%, #4a4fc0 0%, rgba(74, 79, 192, 0) 60%),
     radial-gradient(80% 45% at 100% 100%, rgba(255, 120, 80, 0.22) 0%, rgba(255, 120, 80, 0) 70%),
@@ -1292,7 +1301,7 @@ body.puzzle .level-chip {
 .sheet-tools { display: flex; gap: 8px; }
 .stats-row { padding: 10px 14px; font-size: 14px; }
 .stats-row small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--ink-dim); }
-.home-audio { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 5; display: flex; gap: 8px; }
+.home-audio { position: absolute; top: max(14px, var(--kit-safe-t)); right: max(16px, var(--kit-safe-r)); z-index: 5; display: flex; gap: 8px; }
 .snd-btn { position: relative; }
 .snd-btn svg { width: 20px; height: 20px; transition: opacity 0.15s; }
 .snd-btn.off svg { opacity: 0.6; }
@@ -1694,7 +1703,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
 .aid-cost.free { background: var(--ok); color: #053b22; }
 /* ---------- carte des villes ---------- */
 .cmap { position: fixed; inset: 0; z-index: 17; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
-  padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  padding: max(10px, var(--kit-safe-t)) max(12px, var(--kit-safe-r)) max(12px, var(--kit-safe-b)) max(12px, var(--kit-safe-l));
   background: linear-gradient(180deg, #23266a 0%, #0f1130 100%); background-color: #15173d; }
 .cmap-head { flex: none; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; }
 .cmap-head .icon-btn:disabled { opacity: 0.3; }
@@ -1756,7 +1765,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
 .mis.ok .rw { color: var(--ok); }
 .mis-bonus { grid-template-columns: 30px 1fr; }
 .mis-bonus.ok { box-shadow: inset 0 0 0 1.5px var(--ok); }
-.toast { position: fixed; z-index: 40; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(92vw, 360px); box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 18px; background: linear-gradient(135deg, #1fb874, #128a56); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); font-size: 13px; pointer-events: none; }
+.toast { position: fixed; z-index: 40; left: 50%; top: max(14px, var(--kit-safe-t)); transform: translateX(-50%); width: min(92vw, 360px); box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 18px; background: linear-gradient(135deg, #1fb874, #128a56); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); font-size: 13px; pointer-events: none; }
 .toast b { font-family: var(--font-display); font-size: 16px; }
 .toast.in { animation: toastin 0.4s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes toastin { from { transform: translate(-50%, -30px); opacity: 0; } }
@@ -4303,7 +4312,7 @@ window.Kit = Object.freeze({ configurer, config, estNatif, plateforme, plugin, S
      setting_change, home_choice, boost_earned, boost_spent, purchase, shop_open ; le kit ajoute ad_reward,
      ad_interstitial, purchase et restore, et les propriétés jeu et version. Tentative en cours gardée
      dans caroule.att (abandons par fermeture de l'appli comptés au lancement suivant). */
-  const BUILD = "2026-12-07-151864a";
+  const BUILD = "2026-12-07-fba1f33";
   Kit.Stats.init({ data: S, enregistrer: save, build: BUILD });
   const Stats = {
     track: (event, props) => Kit.Stats.track(event, props),

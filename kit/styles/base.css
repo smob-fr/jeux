@@ -24,8 +24,14 @@
   --kit-bulle-texte: #3b1a62;
   --kit-bulle-fort: #c2185b;
   --kit-police: inherit;
-  --kit-safe-t: env(safe-area-inset-top, 0px); --kit-safe-b: env(safe-area-inset-bottom, 0px);
-  --kit-safe-l: env(safe-area-inset-left, 0px); --kit-safe-r: env(safe-area-inset-right, 0px);
+  /* Marges des barres du téléphone (heure en haut, boutons ou barre de gestes en bas). Dans l'appli Android,
+     certains WebView (Chromium < 140, ou bord à bord) laissent env(safe-area-inset-*) à 0 : Capacitor 8
+     (SystemBars, insetsHandling « css ») injecte alors les vraies valeurs dans --safe-area-inset-*.
+     On prend la plus grande des deux. Les jeux utilisent ces variables plutôt que env() directement. */
+  --kit-safe-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --kit-safe-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --kit-safe-l: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --kit-safe-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
   --kit-banniere-h: 0px;
 }
 /* Place réservée à la bannière (réelle ou simulée) en bas de l'écran. */
