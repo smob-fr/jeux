@@ -175,9 +175,9 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
 }
 
 /* ---------------- Une partie ----------------
-   creerPartie({ niveau, graine, fonte: false (démonstration), fantome, rejeu, on(type, données) })
-   - fantome : partie de calcul (robots) : ni poissons, ni banquise, ni événements ;
-   - rejeu : partie qui rejoue un parcours enregistré (pas de banquise, pas de calcul du fantôme).
+   creerPartie({ niveau, graine, fonte: false (démonstration), calcul, rejeu, on(type, données) })
+   - calcul : partie de calcul (robots) : ni poissons, ni banquise, ni événements ;
+   - rejeu : partie qui rejoue un parcours enregistré (pas de banquise, pas de rejeu du parcours parfait).
    Événements : poisson, turbo, decollage, pique, salto, saltoReussi, atterrissage, hautVol, eau, plouf, gagne.
 
    Banquise d'un niveau : elle suit le parcours du pingouin parfait (niveau.entrees, rejoué au départ)
@@ -188,14 +188,14 @@ function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
   const graine = opts.graine != null ? opts.graine : (niveau ? niveau.graine : Math.floor(Math.random() * 1e9));
   const rand = aleatoire(graine);
-  const fantome = !!opts.fantome;
-  const on = fantome ? () => {} : (opts.on || (() => {}));
+  const calcul = !!opts.calcul;
+  const on = calcul ? () => {} : (opts.on || (() => {}));
   const fishes = [];
   const finX = niveau ? niveau.long * PX_PER_M : null;
   // Niveau construit : terrain et poissons calculés à l'avance ; le turbo n'y donne pas de vitesse
   // (les bosses cibles sont placées pour la vitesse du pingouin parfait), il repousse seulement la banquise.
   const construit = !!(niveau && niveau.points);
-  if (construit && !fantome) for (const [x, y, type] of niveau.poissonsFixes || []) fishes.push({ x, y, type, got: false, wob: (x * 7) % 6 });
+  if (construit && !calcul) for (const [x, y, type] of niveau.poissonsFixes || []) fishes.push({ x, y, type, got: false, wob: (x * 7) % 6 });
   const bonusTurbo = construit ? 0 : BONUS_TURBO;
   const eaux = (niveau && niveau.eaux) || [];   // crevasses : [x début, x fin, niveau de l'eau]
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
@@ -207,13 +207,13 @@ function creerPartie(opts = {}) {
   let VMAX = vmaxAt(0);
   const terrain = creerTerrain({
     relief: essai ? reliefNiveau(essai) : niveau ? reliefNiveau(niveau) : reliefSansFin, rand, finX, fishes, vmax: niveau || essai ? VMAX : 1300,
-    poissons: fantome || construit ? null : niveau ? niveau.poissons : { sol: 0.75, air: 0.45, bleu: 0.3, or: 0.08 },
+    poissons: calcul || construit ? null : niveau ? niveau.poissons : { sol: 0.75, air: 0.45, bleu: 0.3, or: 0.08 },
     points: construit ? niveau.points.map(([x, y]) => ({ x, y })) : null,
   });
   terrain.etendre(finX != null ? finX + 2000 : 5000);
   const total = fishes.reduce((s, f) => s + POISSONS[f.type].valeur, 0);
   // Parcours du pingouin parfait, rejoué une fois : position toutes les PAS_TRACE secondes.
-  const parfait = niveau && niveau.entrees && !fantome && !opts.rejeu && opts.fonte !== false ? rejouer(niveau) : null;
+  const parfait = niveau && niveau.entrees && !calcul && !opts.rejeu && opts.fonte !== false ? rejouer(niveau) : null;
   const trace = parfait && parfait.trace;
   const F = Object.assign({ v0: 400, acc: 10, max: 1500, ecart: 2500, debut: -1100 }, !trace && niveau ? { v0: 300, acc: 150, max: 1000, ecart: 3000, debut: -1500 } : null);
 
@@ -222,13 +222,13 @@ function creerPartie(opts = {}) {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
     tempsParfait: parfait ? parfait.temps : null, eaux,
     etat: "jeu",              // jeu → plouf (rattrapé) ou gagne (arrivé à l'igloo)
-    fonte: opts.fonte !== false && !fantome && !opts.rejeu && !essai && !(niveau && niveau.sansBanquise),
+    fonte: opts.fonte !== false && !calcul && !opts.rejeu && !essai && !(niveau && niveau.sansBanquise),
     meltX: trace ? -RETARD_FONTE : F.debut, meltV: F.v0, recul: 0, time: 0,
     hold: false,
     fishCount: 0, score: 0, flips: 0, turbo: 0, turboT: 0, turbos: 0, boums: 0, parfaits: 0, hautsVols: 0,
     get m() { return Math.floor(Math.max(0, p.x) / PX_PER_M); },
     /** Position du pingouin parfait au temps t (secondes). */
-    fantomeX(t) {
+    parfaitX(t) {
       const T = trace, k = t / PAS_TRACE;
       if (!T || k <= 0) return 0;
       const i = Math.floor(k);
@@ -239,7 +239,7 @@ function creerPartie(opts = {}) {
     get avance() {
       if (!trace) return 0;
       let a = 0, b = g.time + 30;               // temps où le parfait était à la position du joueur
-      for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (g.fantomeX(m) < p.x) a = m; else b = m; }
+      for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (g.parfaitX(m) < p.x) a = m; else b = m; }
       return a - g.time;
     },
     /** En l'air : où le pingouin retombera s'il n'appuie pas ({ x, pente } du sol à cet endroit), ou null. */
@@ -380,11 +380,11 @@ function creerPartie(opts = {}) {
       if (p.y <= terrain.h(p.x)) land();
     }
     if (!enJeu) return;
-    if (fantome) { if (finX != null && p.x >= finX) g.etat = "gagne"; return; }
+    if (calcul) { if (finX != null && p.x >= finX) g.etat = "gagne"; return; }
 
     if (trace && g.fonte) {
       // Banquise d'un niveau : le pingouin parfait, avec « marge » secondes de retard.
-      g.meltX = Math.max(g.fantomeX(g.time - niveau.marge) - RETARD_FONTE - g.recul, p.x - 3000);
+      g.meltX = Math.max(g.parfaitX(g.time - niveau.marge) - RETARD_FONTE - g.recul, p.x - 3000);
       if (g.meltX >= p.x - 12) { g.etat = "plouf"; on("plouf", {}); return; }
     } else if (g.fonte) {
       // Sans fin : elle avance de plus en plus vite, mais ne reste jamais trop loin.
@@ -455,7 +455,7 @@ const MONDES = [
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
 const EXTRAS = {
-  "1-1": { aide: "rythme" }, "1-2": { aide: "rythme" }, "1-3": { aide: "salto", nouveau: "bleu" },
+  "1-1": { tuto: true, sansBanquise: true }, "1-2": { aide: "rythme", nouveau: "banquise" }, "1-3": { aide: "salto", nouveau: "bleu" },
   "1-4": { nouveau: "or" }, "2-1": { nouveau: "eau" },
 };
 

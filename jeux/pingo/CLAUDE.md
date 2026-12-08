@@ -35,7 +35,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `plouf`, `gagne`.
 - `niveaux-construits.js` (généré) : pour chaque niveau, relief, poissons, crevasses, appuis du pingouin
   parfait, marge, plan utilisé.
-- `index.html` : écrans (accueil, comment jouer, carte, fiche « Nouveau ! », pause, « Plouf ! »,
+- `index.html` : écrans (accueil, comment jouer avec un petit dessin par geste, tutoriel guidé du 1-1, carte, fiche « Nouveau ! », pause, « Plouf ! »,
   « Bravo ! »), bandeau, dessin sur canvas, sons Web Audio, sauvegarde, statistiques. Aucune image,
   aucun son en fichier. Seule dépendance externe : la police Baloo 2 (Google Fonts), facultative.
 - `outils/robots.cjs` : pingouins robots. À règles simples : `rien`, `debutant`, `bon` (ce que disent
@@ -76,7 +76,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   reculer. Pour arriver au bout, il faut rester à moins de `marge` secondes du parcours parfait.
   `g.avance` donne l'avance (ou le retard) sur lui. Sans fin : `v0 400, acc 10, max 1 500, ecart 2 500`.
 - **Arrivée** (aventure) : drapeau à damier à la longueur du niveau, puis du plat et l'igloo.
-- `creerPartie({ fantome })` : partie de calcul sans poissons ni banquise ; `{ rejeu }` : sans banquise ;
+- `creerPartie({ calcul })` : partie de calcul (robots, Plume, concurrents) sans poissons ni banquise ; `{ rejeu }` : sans banquise ;
   `sauver()` / `restaurer()` : état complet (poissons compris) pour les robots.
 
 ### Niveaux de l'aventure : construits par le vol (`outils/construire-niveaux.mjs`)
@@ -124,22 +124,51 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
-### Pingouin fantôme (tutoriel, `plan.fantome` : 1-1 à 1-3 et niveau test)
+### Tutoriel guidé du 1-1 et Plume, le moniteur de glisse (08/12)
 
-Le constructeur enregistre le parcours du pingouin parfait dans `niveau.f`. En jeu (`ombre` dans
-`index.html`), un pingouin transparent part avec le joueur et rejoue ces appuis au pas exact du moteur
-(1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Il attend le joueur** : plus de 300 px
-devant, il ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, il accélère
-(×1,6). Un cercle blanc qui pulse autour de lui quand il appuie. Hors de l'écran : petit fantôme au bord
-droit avec son avance en mètres. Il disparaît à l'arrivée. Message « Imite le fantôme ! » au départ. Il
-n'existe plus à partir du 1-4. `__pingo.ombre` pour les tests.
+Demande du propriétaire : un tutoriel « comme Mélo Pop » (kit `Tutoriel` : main, projecteur, bulle) et un
+pingouin exemple qu'on comprend. **Jamais de mot de spiritisme** (ni dans le jeu, ni dans les `.md`) : le
+pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, sifflet jaune).
+
+- **Tutoriel** (`tuto` dans `index.html`, 1-1 seulement : `EXTRAS` › `tuto`, et le 1-1 n'a **pas de banquise**,
+  `sansBanquise`). Au premier lancement (`save.vus.tuto`), ou par « Revoir le tutoriel » (fiche « Comment
+  jouer »). Le joueur fait lui-même chaque geste. Chaque étape attend son moment, **ralentit le jeu**
+  (`tuto.vitesse`, ×0,18 en attendant un geste) et montre la bulle ; geste fait, le jeu repart ; moment
+  passé sans le geste, le jeu repart et l'étape attend le moment suivant :
+
+  | Étape | Moment | Bulle | Geste attendu |
+  |---|---|---|---|
+  | `depart` | jeu arrêté, projecteur sur Pingo | « Pingo glisse tout seul. Ton doigt sert à aller plus vite. » | bouton « C'est parti ! » |
+  | `appuie` | une descente | « Appuie et garde le doigt : Pingo se couche et accélère. » | appuyer |
+  | `lache` | le début de la montée | « Lâche ! Pingo garde son élan pour monter. » | lâcher (s'il a déjà lâché : simple info) |
+  | `sommet` | le premier envol | « Doigt levé au sommet : Pingo s'envole ! » | rien (×0,3 pendant 1,1 s) |
+  | `air` | même vol, repère d'atterrissage | « Retombe dans une descente : glisse parfaite ! » | rien (×0,5 jusqu'à la neige) |
+  | `pique` | vol qui retomberait à plat ou en montée | « Trop loin ? Appuie en l'air : Pingo pique vers la neige. » | appuyer en l'air (sinon, simple info après 3 atterrissages ou 8 s) |
+  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ton moniteur de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. » | bouton « D'accord ! » |
+
+  Pause : les bulles se cachent et reviennent à la reprise. Quitter ou perdre : tutoriel abandonné (pas
+  marqué vu). Arriver à l'igloo : tutoriel marqué vu, même s'il restait des étapes. Statistiques
+  `tutorial_start`, `tutorial_done`. Sans le kit (fichier ouvert directement), pas de tutoriel.
+- **Plume** (`plume`, niveaux avec `niveau.f` : `plan.moniteur`, 1-1 à 1-3 et niveau test). Le
+  constructeur enregistre les appuis du pingouin parfait dans `niveau.f` ; Plume les rejoue au pas exact du
+  moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Il attend le joueur** : plus de
+  300 px devant, il ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, il
+  accélère (×1,6). Prénom au-dessus de lui, cercle bleu qui pulse quand il appuie ; hors de l'écran :
+  « Plume +N m » au bord droit. Il disparaît à l'arrivée. Au 1-1, il n'arrive qu'à la fin du tutoriel
+  (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
+- **Bandes bleues sur la neige** (mêmes niveaux) : là où Plume appuie au sol, calculées au départ en
+  rejouant son parcours (`plume.bandes`). Bleu : on appuie ; blanc : on lâche.
+- **Repère d'atterrissage** (mêmes niveaux, en l'air) : ellipse et flèche là où Pingo retomberait sans
+  appuyer (`g.atterrissagePrevu()`), **verte** dans une descente (glisse parfaite), **orange** sinon (piquer).
+- **Banquise** : elle arrive au 1-2, avec sa fiche « Nouveau ! » (`NOUVEAUX.banquise`).
+- `__pingo.plume`, `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
 
 ### Course (essai, terrain d'essai › « Jouer la course »)
 
 Plan `course` (vagues comme au 1-1, ~1 080 m, sans banquise). Le constructeur enregistre 4 concurrents
 (`niveau.c`, `{ nom, e }`) : **Pipo** (robot `bon`, ~24 s), **Lulu** (`expert` profil `moyen`, ~17 s),
 **Gaston** (`joueur`, ~14 s), **Neige** (`expert`, ~15 s). En jeu (`course` dans `index.html`), ils sont
-rejoués en temps réel (pas d'attente, contrairement au fantôme) ; leur temps d'arrivée est calculé au départ
+rejoués en temps réel (pas d'attente, contrairement à Plume) ; leur temps d'arrivée est calculé au départ
 pour le classement final. Rang en direct (« 2ᵉ / 5 ») ; écran d'arrivée : place et classement.
 **Vue de côté** (choisie par le propriétaire) : chaque concurrent glisse sur une copie des collines décalée
 vers le haut (comme des pistes parallèles derrière), plus pâle, écharpe de couleur et prénom ; hors de
@@ -179,13 +208,13 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
-| 1-1 → 1-3 | **vagues** : 14 → 18 motifs, `E1` puis aussi `E2`, vitesse [1 400, 1 600] → [1 500, 1 800], 1 070 → 1 900 m | par-dessus 1 à 3 bosses après un élan | non | 9 → 4 s (après le geste enseigné) |
+| 1-1 → 1-3 | **vagues** : 14 → 18 motifs, `E1` puis aussi `E2`, vitesse [1 400, 1 600] → [1 500, 1 800], 1 070 → 1 900 m | par-dessus 1 à 3 bosses après un élan | non | aucune au 1-1 (tutoriel) ; 4,5 → 4 s (après le geste enseigné) |
 | monde 1 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
-Aides et fiches (`EXTRAS` du moteur) : rythme au 1-1 et au 1-2, salto et poisson bleu au 1-3, poisson
-d'or au 1-4, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, rythme et banquise au 1-2,
+salto et poisson bleu au 1-3, poisson d'or au 1-4, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -243,7 +272,7 @@ terrain d'essai, curseur « Retard de la banquise » ; il ne compte pas dans l'a
 
 `uid`, `stats` (statistiques), `essai` (réglages du terrain d'essai), `editeur` (bosses dessinées), `margeTest` (retard de la banquise du niveau test), `best` (record sans fin, repris de l'ancienne clé `pingo.best`, qui est
 encore écrite), `son`, `niveaux` (`{ "1-1": 3 }`, meilleures étoiles), `vus` (aides et fiches déjà
-montrées). Sans le kit (`index.html` ouvert directement), une version minimale fait la même chose.
+montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert directement), une version minimale fait la même chose.
 
 ## Règles du jeu
 
@@ -267,10 +296,10 @@ montrées). Sans le kit (`index.html` ouvert directement), une version minimale 
 ## Pour en faire un jeu (pistes)
 
 1. Faire tester l'aventure sur téléphone : marges (difficulté), seuils d'étoiles, aides du 1-1, zoom.
-   Le pingouin fantôme existe pour 1-1 à 1-3 ; peut-être le jeu en paysage (on verrait bien plus loin
+   Plume, le moniteur, et le tutoriel guidé existent pour 1-1 à 1-3 ; peut-être le jeu en paysage (on verrait bien plus loin
    devant). Idée du propriétaire : un **mode course** contre d'autres pingouins (voir `docs/idees.md`).
-2. Kit : `Sound` pour les réglages son et vibrations, `Ecrans`, réglages complets, tutoriel guidé
-   (main animée) à la place de la bulle « Appuie ! ».
+2. Kit : `Sound` pour les réglages son et vibrations, `Ecrans`, réglages complets (« Revoir le tutoriel »
+   est pour l'instant dans « Comment jouer »).
 3. Monétisation proposée, à valider : bannière sur l'accueil, la carte et les écrans de fin seulement ;
    interstitielle après une partie sur 3 (règles du kit) ; vidéo récompensée « repartir d'où je suis
    tombé » une fois par partie ; boutique : « Sans pub », écharpes et bonnets (cosmétiques), lots de

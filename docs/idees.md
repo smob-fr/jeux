@@ -24,7 +24,7 @@ Voir `jeux/ca-roule/docs/ROADMAP.md`.
 
 ## Max et l'Œil de Jade
 
-Mondes futurs envisagés dans `jeux/max/CADRAGE.md` : pyramides, île aux pirates, forêt hantée, train
+Mondes futurs envisagés dans `jeux/max/CADRAGE.md` : pyramides, île aux pirates, forêt de la nuit, train
 fou, banquise, laboratoire d'Archibald.
 
 ## Pingo Glisse (prototype)
@@ -34,7 +34,7 @@ Pistes pour en faire un jeu complet (monétisation, missions, cosmétiques, nouv
 - **Mode course** (idée du propriétaire, 08/12, à faire une fois les premiers niveaux validés) : plusieurs
   pingouins partent en même temps sur les mêmes collines, il faut arriver le premier à l'igloo. Les
   adversaires peuvent être des robots du moteur (`outils/robots.cjs` : débutant, bon, joueur, expert,
-  parfait) rejoués comme le pingouin fantôme, avec des niveaux de difficulté ; plus tard, ses propres
+  parfait) rejoués comme Plume, le moniteur de glisse, avec des niveaux de difficulté ; plus tard, ses propres
   meilleurs parcours ou ceux d'amis (enregistrés en appuis, très légers).
   Peur du propriétaire : ne plus voir son pingouin parmi 4 ou 5. Deux vues essayées (0.11.0) ; gardée :
   **vue de côté**, une ligne de collines par concurrent en arrière-plan (terrain d'essai, 0.12.0).

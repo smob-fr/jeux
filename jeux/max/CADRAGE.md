@@ -325,7 +325,7 @@
 
 - **Les pyramides d'Égypte** : Tempêtes de sable, scarabées, sphinx énigmatique.
 - **L'île aux pirates** : Canons, vagues, perroquets voleurs, trésor enterré.
-- **La forêt hantée** : Fantômes timides, lanternes, arbres qui bougent la nuit.
+- **La forêt de la nuit** : lucioles timides, lanternes, arbres qui grincent dans le vent.
 - **Le train fou** : Sur les toits d'un train lancé à pleine vitesse.
 - **La banquise** : Icebergs qui dérivent, ours polaires, aurores boréales.
 - **Le laboratoire d'Archibald** : Gadgets, rayons, robots : le monde bonus.

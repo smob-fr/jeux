@@ -55,8 +55,10 @@ for (let i = 0; i < 6; i++) { await p.mouse.move(200, 400); await p.mouse.down()
 const apres = await p.evaluate(() => __pingo.p.x);
 const m = parseInt((await p.textContent("#dist")).replace(/\D/g, ""), 10);
 ok(apres - debut > 1000 && m > 0, `la partie avance : ${Math.round((apres - debut) / 20)} m en 3 s, ${m} m affichés`);
-const poissons = await p.evaluate(() => __pingo.g.fishes.reduce((n, f) => ({ ...n, [f.type]: (n[f.type] || 0) + 1 }), {}));
-ok((poissons.normal || 0) > 10, `poissons sur la glissade : ${JSON.stringify(poissons)}`);
+// Les collines du sans fin sont tirées au hasard à chaque partie : les poissons se comptent sur une graine
+// fixe (sinon le test échouait environ une fois sur 25, quand les premières bosses en avaient peu).
+const poissons = await p.evaluate(() => { const q = Pingo.creerPartie({ graine: 2026 }); q.terrain.h(20000); return q.fishes.reduce((n, f) => ({ ...n, [f.type]: (n[f.type] || 0) + 1 }), {}); });
+ok((poissons.normal || 0) > 10, `poissons sur la glissade (sans fin, graine fixe, 1 000 m) : ${JSON.stringify(poissons)}`);
 
 // sans rien faire, la banquise qui fond finit par rattraper le pingouin
 await p.waitForFunction(() => __pingo.state === "over", null, { timeout: 90000 });
@@ -83,14 +85,18 @@ await p.click("#b-aventure");
 ok(await p.isVisible("#carte"), "« Aventure » ouvre la carte");
 const libres = await p.$$eval(".niv:not(.verrou)", (l) => l.map((b) => b.dataset.niveau));
 ok(libres.length === 1 && libres[0] === "1-1" && (await p.$$(".niv")).length === 30, `carte : 30 niveaux, seul le 1-1 est ouvert (${libres.join(", ")})`);
-await p.click('[data-niveau="1-1"]');
+await p.click('[data-niveau="1-1"]', { force: true });
 ok((await etat()) === "play" && (await p.isVisible("#goal-meter")), "niveau 1-1 lancé, jauge de l'igloo affichée");
 const niv = await p.evaluate(() => ({ fin: __pingo.g.finX, long: Pingo.niveau(1, 1).long, total: __pingo.g.total, parfait: __pingo.g.tempsParfait }));
 ok(niv.fin === niv.long * 20 && niv.total > 20 && niv.parfait > 5, `niveau 1-1 : ${niv.long} m, ${niv.total} poissons, parcours parfait en ${niv.parfait.toFixed(1)} s`);
-// pingouin fantôme (tutoriel des premiers niveaux) : il part avec le joueur et avance tout seul
-const om0 = await p.evaluate(() => __pingo.ombre && __pingo.ombre.g.p.x); await p.waitForTimeout(600);
-const om1 = await p.evaluate(() => __pingo.ombre && __pingo.ombre.g.p.x);
-ok(om0 != null && om1 > om0 + 30, `1-1 : le pingouin fantôme avance (${Math.round(om0)} → ${Math.round(om1)})`);
+// tutoriel guidé du 1-1 : le jeu attend « C'est parti ! », puis la première étape (appuyer dans une descente)
+await p.waitForSelector("#kit-tuto-ok", { timeout: 3000 });
+const tu0 = await p.evaluate(() => ({ e: __pingo.tuto, t: __pingo.g.time, plume: !!__pingo.plume && __pingo.plume.present, banquise: __pingo.g.fonte }));
+await p.waitForTimeout(400);
+ok(tu0.e === "depart" && (await p.evaluate(() => __pingo.g.time)) === 0 && !tu0.plume && !tu0.banquise, `1-1 : tutoriel au départ, jeu à l'arrêt, sans Plume ni banquise (${JSON.stringify(tu0)})`);
+await p.click("#kit-tuto-ok", { force: true });
+await p.waitForFunction(() => __pingo.tuto === "appuie" && __pingo.g.time > 0.2, null, { timeout: 5000 });
+ok(true, "« C'est parti ! » lance le jeu, étape « appuie »");
 // on amène le pingouin juste avant le drapeau : il arrive à l'igloo
 await p.evaluate(() => { const g = __pingo.g; g.meltX = g.finX - 2500; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; g.score = Math.ceil(g.total * 0.65); });
 await p.waitForFunction(() => __pingo.state === "win", null, { timeout: 10000 });
@@ -100,8 +106,16 @@ const sauve = await p.evaluate(() => __pingo.save.niveaux["1-1"]);
 ok(et === 3 && sauve === 3, `niveau gagné : écran « Bravo ! », ${et} étoiles affichées, ${sauve} enregistrées`);
 ev = await evenements();
 ok(ev.some((e) => e.event === "level_start" && e.properties.level === "1-1") && ev.some((e) => e.event === "level_win" && e.properties.level === "1-1" && e.properties.etoiles === 3), "statistiques : level_start et level_win (1-1, 3 étoiles)");
+ok(await p.evaluate(() => __pingo.save.vus.tuto === true && __pingo.tuto === null), "1-1 fini : tutoriel marqué comme vu");
 await p.click("#b-suivant");
+ok(await p.isVisible("#nouveau") && (await p.textContent("#nouveau-titre")) === "La banquise", "1-2 : fiche « Nouveau ! » de la banquise");
+await p.click("#b-nouveau-ok", { force: true });
 ok((await etat()) === "play" && (await p.evaluate(() => __pingo.g.niveau.id)) === "1-2", "« Niveau suivant » lance le 1-2");
+// Plume, le moniteur (1-1 à 1-3) : il part avec le joueur et avance tout seul ; bandes bleues là où il appuie
+const pl0 = await p.evaluate(() => __pingo.plume && __pingo.plume.present && __pingo.plume.g.p.x); await p.waitForTimeout(600);
+const pl1 = await p.evaluate(() => __pingo.plume && __pingo.plume.g.p.x);
+const bandes = await p.evaluate(() => __pingo.plume.bandes.length);
+ok(pl0 != null && pl1 > pl0 + 30 && bandes > 3, `1-2 : Plume avance (${Math.round(pl0)} → ${Math.round(pl1)}), ${bandes} bandes bleues`);
 await p.click("#b-pause"); await p.click("#b-quitter");
 ok(await p.isVisible("#carte"), "quitter un niveau ramène à la carte");
 ok(!(await p.$eval('[data-niveau="1-2"]', (b) => b.disabled)) && (await p.$eval('[data-niveau="1-3"]', (b) => b.disabled)), "le 1-2 est débloqué, pas encore le 1-3");
@@ -183,6 +197,14 @@ ok(await p.isVisible("#essai"), "après la course : retour au terrain d'essai");
 await p.click("#b-essai-accueil");
 
 /* ---------- réglages de l'accueil ---------- */
+await p.click("#b-comment");
+ok(await p.isVisible("#comment") && (await p.$$("#comment [data-schema] svg")).length === 10, "« Comment jouer » : 10 étapes avec leur dessin");
+await p.click("#b-revoir-tuto", { force: true });
+await p.waitForSelector("#kit-tuto-ok", { timeout: 3000 });
+ok((await p.evaluate(() => __pingo.tuto)) === "depart" && (await p.evaluate(() => __pingo.g.niveau.id)) === "1-1", "« Revoir le tutoriel » relance le 1-1 guidé");
+await p.click("#b-pause"); await p.click("#b-quitter");
+ok(await p.evaluate(() => __pingo.tuto === null && document.getElementById("kit-tuto").hidden), "quitter pendant le tutoriel ferme ses bulles");
+await p.click("#b-carte-retour", { force: true });
 await p.click("#b-son");
 ok((await p.textContent("#b-son")) === "Son : non" && (await p.evaluate(() => __pingo.save.son)) === false, "son coupé depuis l'accueil (enregistré)");
 await p.click("#stats-btn");
