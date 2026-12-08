@@ -1,6 +1,6 @@
 {
   "name": "caroule",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Ça Roule : jeu mobile de puzzle de parking (Course, Casse-tête, défi du jour)",
   "scripts": {
