@@ -101,7 +101,30 @@ en faisceau, `robots.cjs › etape`, sans plongée en l'air) au fur et à mesure
   parcours parfait) ; il repousse la banquise.
 - **Banquise** : elle suit le parcours parfait avec `marge` secondes de retard.
 
-### Bosses progressives (`plan.progressif`) : le modèle du début du jeu (02/12)
+### Vagues (`plan.vagues`) : le modèle du début du jeu (08/12)
+
+Validé sur dessin par le propriétaire (après des images de référence du genre « glisse sur collines ») :
+**une vague continue**, sommets et creux ronds, **aucun plat, aucun flanc droit**. Chaque montée et chaque
+descente est une demi-vague en cosinus entre un sommet et un creux (exactement l'interpolation du moteur).
+Hauteurs, creux et largeurs varient un peu (fourchettes `VAGUES` de `construire-niveaux.mjs`) :
+
+| Motif | Creux | Descente | Sommet | Montée |
+|---|---|---|---|---|
+| `N` bosse normale | 60 → 190 | 520 → 700 | 320 → 400 | 480 → 650 |
+| `E1`/`E2` : élan (longue descente) puis bosse de décollage | -40 → 20 | 850 → 1 000 | 360 → 400 | 600 → 700 |
+| … puis 1 ou 2 bosses basses à survoler | 90 → 140 | 480 → 560 | 250 → 290 | 480 → 560 |
+
+Pente jamais au-delà de ~1 (largeur au moins Δh × π/2). Un niveau = une suite de motifs
+(`vagues.motifs`, ex. `"N N E1 N E2"`) ou des points donnés à la main (`vagues.points`, [écart, hauteur]) ;
+sa longueur vient des vagues. Le pingouin parfait (faisceau, il pique en l'air) décolle après une longue
+descente et passe par-dessus 1 à 3 bosses en glisse parfaite : **les poissons suivent ses vols**. **La
+banquise suit le geste enseigné** (robot `bon`), avec `marge` secondes. Mesures (08/12) : moyen, joueur et
+expert finissent 1-1 à 1-3 avec 20 à 34 glisses parfaites ; le `bon` robot finit tout, le débutant finit
+le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent dans la montée suivante
+(« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
+passer la bosse suivante.
+
+### Bosses progressives (`plan.progressif`) : modèle du 02/12, remplacé par les vagues
 
 Départ en haut d'une petite bosse, `petites.nombre` petites bosses rondes (on glisse par-dessus, on prend de
 la vitesse), puis des bosses **régulières asymétriques** : montée courte (`montee`), **longue descente**
@@ -111,7 +134,7 @@ reprend de la vitesse. Hauteur, montée, descente [début, fin] grandissent un p
 en plus haut). Mesuré avec le geste enseigné (robot `bon`) : ~1 vol par bosse, ~90 % de glisses
 parfaites, aucun « Boum ». Plus la vitesse est grande, plus la descente doit être longue (1 100 → d 1 200 ;
 2 000 → d 1 500). **La banquise suit le joueur qui fait le geste enseigné** (pas le pingouin parfait) :
-si tu fais le geste, tu finis. 1-1 à 1-3 et le niveau test sont construits ainsi.
+si tu fais le geste, tu finis. (Plus utilisé : jugé « nul » par le propriétaire, montée courte et longue descente qui cassent le rythme.)
 
 Pourquoi pas des bosses symétriques : un vol qui part d'un sommet retombe alors dans la **montée** de la
 bosse suivante (« Boum » une bosse sur deux), quelle que soit la hauteur.
@@ -133,7 +156,7 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
-| 1-1 → 1-3 | **régulières** : sinusoïde ronde, hauteur 260 → 280, demi-longueur 850, chaque sommet 50-60 plus bas, vitesse 1 600 → 1 700, 1 500 → 2 000 m | on vole d'une bosse à l'autre | non | 10 → 9 s |
+| 1-1 → 1-3 | **vagues** : 14 → 18 motifs, `E1` puis aussi `E2`, vitesse [1 400, 1 600] → [1 500, 1 800], 1 070 → 1 900 m | par-dessus 1 à 3 bosses après un élan | non | 9 → 4 s (après le geste enseigné) |
 | monde 1 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
@@ -189,10 +212,8 @@ la pause ramène à l'éditeur avec le bilan. Tracé gardé dans `save.editeur` 
 
 ### Niveau test (terrain d'essai)
 
-Plan `test` d'`outils/plans-niveaux.mjs` : le départ et les 3 premières bosses dessinés par le propriétaire au
-constructeur (27/11 : bosses ~330-350 posées sur 0, rapprochées, plateau 20-40, vitesse 1 400 ; descente du
-départ et 1re montée un peu élargies), via `plan.depart` et `plan.fixes`, puis la suite dans le même style
-avec des sauts calculés (`penteMax` 1,3, `degagement` 50, `chuteMax` 450), sans crevasse. Jouable depuis le
+Plan `test` d'`outils/plans-niveaux.mjs` : les 10 bosses du dessin validé le 08/12 (`vagues.points`), vitesse
+[1 400, 1 700], banquise 6 s après le geste enseigné. Jouable depuis le
 terrain d'essai, curseur « Retard de la banquise » ; il ne compte pas dans l'aventure.
 
 ### Sauvegarde (`pingo.v1`, `Kit.creerSauvegarde`)
