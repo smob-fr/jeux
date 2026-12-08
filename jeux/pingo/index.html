@@ -38,7 +38,6 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .pause-btn { pointer-events: auto; width: 44px; height: 44px; margin-top: -4px; border: 0; border-radius: 50%; cursor: pointer;
   background: rgba(11, 35, 64, .45); box-shadow: inset 0 0 0 2px rgba(234, 246, 255, .5); color: #fff; font: 800 16px var(--display); display: grid; place-items: center; }
 .pause-btn:focus-visible { outline: 3px solid var(--fish); outline-offset: 2px; }
-.vue-btn { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); width: auto; height: 44px; padding: 0 18px; border-radius: 22px; z-index: 6; font-size: 17px; }
 .meters { grid-column: 1 / -1; display: flex; gap: 10px; }
 .meter { flex: 1; min-width: 0; }
 .meter label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; text-shadow: 0 1px 0 rgba(0,0,0,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -174,7 +173,6 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<button class="pause-btn vue-btn" id="b-vue" type="button" hidden>Vue</button>
 
 <!-- Accueil -->
 <div class="panel clair" id="accueil">
@@ -274,11 +272,8 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
     </div>
     <button class="btn bleu" id="b-test" type="button">Jouer le niveau test</button>
     <h2 style="margin-top:18px;font-size:24px">Course (essai)</h2>
-    <p>Une course contre 4 pingouins : Pipo, Lulu, Gaston et Neige. Pas de banquise : le premier à l'igloo gagne. Compare les deux vues (bouton « Vue » pendant la course, ou touche V).</p>
-    <div class="duo">
-      <button class="btn bleu" id="b-course-cote" type="button">Vue de côté</button>
-      <button class="btn bleu" id="b-course-dos" type="button">Vue de derrière</button>
-    </div>
+    <p>Une course contre 4 pingouins : Pipo, Lulu, Gaston et Neige. Pas de banquise : le premier à l'igloo gagne.</p>
+    <button class="btn bleu" id="b-course" type="button">Jouer la course</button>
     <div class="duo">
       <button class="btn sobre" id="b-essai-reprendre" type="button">Reprendre</button>
       <button class="btn sobre" id="b-essai-accueil" type="button">Accueil</button>
@@ -433,9 +428,9 @@ let camera = null;
 // derrière, il accélère pour repasser devant. Un cercle autour de lui : il appuie.
 let ombre = null;
 // Course (essai) : 4 concurrents robots (niveau.c, parcours enregistrés) rejoués en temps réel, sans attendre.
-// Deux vues à comparer : « cote » (chacun sur sa ligne de collines, en arrière-plan) et « derriere »
-// (caméra derrière le pingouin, collines en perspective, concurrents dans les couloirs voisins).
-let course = null, vueCourse = "cote";
+// Vue de côté (choisie par le propriétaire, 08/12) : chaque concurrent sur sa ligne de collines, en
+// arrière-plan. (Une vue de derrière en perspective a été essayée en 0.11.0 : on y lisait mal les bosses.)
+let course = null;
 const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige: "#a66bff" };
 
 function demarrerMoteur(opts) {
@@ -725,7 +720,6 @@ const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.ran
 function draw(t) {
   const T = g.terrain, p = g.p;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (course && vueCourse === "derriere" && ecran !== "accueil" && ecran !== "carte") return drawDerriere(t);
   const m = Math.max(0, p.x / PX_PER_M);
   const sky = skyAt(m);
   const gr = ctx.createLinearGradient(0, 0, 0, H);
@@ -1055,7 +1049,6 @@ const PANNEAUX = ["accueil", "comment", "carte", "nouveau", "essai", "pause", "o
 function montrer(id) {
   for (const k of PANNEAUX) $(k).hidden = k !== id;
   $("hud").hidden = !(ecran === "jeu" || ecran === "pause");
-  $("b-vue").hidden = !(course && ecran === "jeu");
 }
 function totalEtoiles() { return Object.values(save.niveaux).reduce((s, v) => s + (+v || 0), 0); }
 const fait = (id) => (save.niveaux[id] || 0) > 0;
@@ -1188,26 +1181,19 @@ function demarrerNiveau(n) {
   if (ombre) setTimeout(() => { if (ombre && g.time < 4) toast("Imite le fantôme !"); }, 1400);
 }
 /* ---------------- Course (essai) ---------------- */
-function lancerCourse(vue) {
-  vueCourse = vue || vueCourse;
+function lancerCourse() {
   const n = P.niveauConstruit("course");
   if (!n || !n.c) return;
   n.sansBanquise = true;
   demarrerNiveau(n);
-  const voies = [-1, 1, -2, 2];
-  course = { camY: null, rivaux: n.c.map((c, i) => {
+  course = { rivaux: n.c.map((c, i) => {
     const bits = P.decoder(c.e), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
     // temps d'arrivée connu d'avance (pour le classement final)
     const q = P.creerPartie({ niveau: n, fantome: true });
     for (let k = 0; q.etat === "jeu" && q.time < 200; k++) { q.hold = !!bits[Math.floor(k / parTranche)]; q.step(P.SOUS_PAS); }
     return { nom: c.nom, couleur: CONCURRENTS[c.nom] || "#888", bits, g: P.creerPartie({ niveau: n, fantome: true }), pas: 0, acc: 0,
-      fini: false, tFin: q.etat === "gagne" ? q.time : Infinity, ligne: i + 1, voie: voies[i] };
+      fini: false, tFin: q.etat === "gagne" ? q.time : Infinity, ligne: i + 1 };
   }) };
-  $("b-vue").hidden = false;
-}
-function changerVue() {
-  vueCourse = vueCourse === "cote" ? "derriere" : "cote";
-  Sound.clic(); toast(vueCourse === "cote" ? "Vue de côté" : "Vue de derrière");
 }
 function avancerCourse(dt) {
   if (!course) return;
@@ -1246,7 +1232,7 @@ function drawVoies(t, sky) {
 // Classement et concurrents hors de l'écran (les deux vues).
 function drawCourseBord(t) {
   ctx.save();
-  if (vueCourse === "cote") {
+  {
     ctx.font = "bold 14px 'Baloo 2', sans-serif";
     const pris = [];   // les étiquettes au bord ne se chevauchent pas
     for (const r of [...course.rivaux].sort((a, b) => a.ligne - b.ligne).reverse()) {
@@ -1277,96 +1263,7 @@ function finCourse() {
   $("win-text").textContent = `${sec(g.time)} · 🐟 ${g.score}`;
   $("win-goal").textContent = tous.map((q, i) => `${i + 1}. ${q.nom} ${sec(q.t)}`).join(" · ");
   $("b-suivant").hidden = true;
-  $("b-vue").hidden = true;
   setTimeout(() => { if (ecran === "fin") { montrer("win"); $("b-carte").focus(); } }, 1400);
-}
-// Vue de derrière : caméra derrière le pingouin, un peu en hauteur ; le relief est découpé en tranches
-// projetées en perspective, dessinées de la plus lointaine à la plus proche (les bosses proches cachent
-// les lointaines). Chaque pingouin glisse dans son couloir (le joueur au milieu).
-const LARGEUR_VOIE = 95;
-function drawDerriere(t) {
-  const T = g.terrain, p = g.p, sky = skyAt(Math.max(0, p.x / PX_PER_M));
-  const cible = Math.max(p.y, T.h(p.x)) + 230;
-  course.camY = course.camY == null ? cible : course.camY + (cible - course.camY) * 0.12;
-  const xc = p.x - 380, f = Math.min(W, H) * 0.95, yH = H * 0.38, camY = course.camY;
-  const proj = (x, y, u) => { const z = Math.max(1, x - xc), k = f / z; return [W / 2 + u * k, yH - (y - camY) * k, k]; };
-  // ciel
-  const gr = ctx.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, rgb(sky.top)); gr.addColorStop(0.6, rgb(sky.bot)); gr.addColorStop(1, rgb(sky.bot));
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = rgb(mix(sky.far, sky.bot, 0.3));
-  ctx.beginPath(); ctx.moveTo(0, yH + 30);
-  for (let x = 0; x <= W; x += 16) ctx.lineTo(x, yH + 30 - Math.abs(Math.sin((x + p.x * 0.02) / 70)) * 34 - Math.abs(Math.sin(x / 31)) * 10);
-  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-  // tranches
-  const N = 110, ZMIN = 70, ZMAX = 3800, zs = [];
-  for (let i = 0; i <= N; i++) zs.push(ZMIN * Math.pow(ZMAX / ZMIN, i / N));
-  const tranche = (z) => { if (z < ZMIN || z >= ZMAX) return -1; return Math.min(N, Math.max(1, Math.ceil(Math.log(z / ZMIN) / Math.log(ZMAX / ZMIN) * N))); };
-  const objets = Array.from({ length: N + 1 }, () => []);
-  for (const fi of g.fishes) if (!fi.got && fi.x - xc > 260) { const i = tranche(fi.x - xc); if (i > 0) objets[i].push({ type: "poisson", x: fi.x, y: fi.y, u: 0, f: fi }); }
-  for (const r of course.rivaux) { const i = tranche(r.g.p.x - xc); if (i > 0) objets[i].push({ type: "pingo", q: r.g.p, u: r.voie * LARGEUR_VOIE, couleur: r.couleur, nom: r.nom }); }
-  { const i = tranche(p.x - xc); if (i > 0) objets[i].push({ type: "pingo", q: p, u: 0, couleur: "#ff5a4e", moi: true }); }
-  const UW = 2600;
-  for (let i = N; i >= 1; i--) {
-    const z1 = zs[i], z0 = zs[i - 1], x1 = xc + z1, x0 = xc + z0;
-    const [, y1, k1] = proj(x1, T.h(x1), 0), [, y0, k0] = proj(x0, T.h(x0), 0);
-    const xm = (x0 + x1) / 2, pente = T.pente(xm);
-    const brouillard = Math.min(1, z1 / ZMAX) * 0.75;
-    // montées (face à la caméra) claires, descentes (qui fuient) dans l'ombre : on lit le relief
-    let c = pente > 0 ? mix(sky.hill, [255, 255, 255], Math.min(0.8, pente * 1.2)) : mix(sky.hill, mix(sky.shade, [70, 110, 160], 0.35), Math.min(1, -pente * 1.4));
-    if (Math.floor(xm / 240) % 2) c = mix(c, sky.shade, 0.18);
-    c = mix(c, sky.bot, brouillard);
-    ctx.fillStyle = rgb(c);
-    ctx.beginPath(); ctx.moveTo(W / 2 - UW * k1, y1); ctx.lineTo(W / 2 + UW * k1, y1);
-    ctx.lineTo(W / 2 + UW * k0, i === 1 ? H : y0); ctx.lineTo(W / 2 - UW * k0, i === 1 ? H : y0); ctx.closePath(); ctx.fill();
-    if (i === 1) { ctx.fillRect(0, Math.min(y0, H), W, H); }
-    // sillons entre les couloirs
-    ctx.strokeStyle = rgb(mix(sky.shade, sky.bot, brouillard), 0.35); ctx.lineWidth = Math.max(1, 2.5 * k0);
-    ctx.beginPath();
-    for (const u of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) { ctx.moveTo(W / 2 + u * LARGEUR_VOIE * k1, y1); ctx.lineTo(W / 2 + u * LARGEUR_VOIE * k0, y0); }
-    ctx.stroke();
-    // ligne d'arrivée
-    if (g.finX >= x0 && g.finX < x1) {
-      const [, ya, ka] = proj(g.finX, T.h(g.finX), 0), w = 2.6 * LARGEUR_VOIE * ka, hb = Math.max(2, 14 * ka);
-      for (let j = -8; j < 8; j++) { ctx.fillStyle = (j % 2 + 2) % 2 ? "#14243a" : "#ffffff"; ctx.fillRect(W / 2 + j * w / 8, ya - hb, w / 8, hb); }
-      ctx.fillStyle = "#ff5a4e"; ctx.fillRect(W / 2 - w - 3 * ka, ya - 160 * ka, 6 * ka, 160 * ka); ctx.fillRect(W / 2 + w - 3 * ka, ya - 160 * ka, 6 * ka, 160 * ka);
-    }
-    for (const o of objets[i]) drawObjetDerriere(o, proj, t);
-  }
-  drawCourseBord(t);
-}
-function drawObjetDerriere(o, proj, t) {
-  const T = g.terrain;
-  if (o.type === "poisson") {
-    const [x, y, k] = proj(o.x, o.y, o.u);
-    ctx.fillStyle = o.f.type === "bleu" ? "#7fd6ff" : o.f.type === "or" ? "#ffd84d" : "#ffc93c";
-    const r = Math.min(22, 12 * k);
-    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, 7); ctx.fill();
-    return;
-  }
-  const q = o.q, [xs, ys, k] = proj(q.x, q.y, o.u), [, yo] = proj(q.x, T.h(q.x), o.u);
-  // ombre sur la neige (aide à voir où on va retomber)
-  ctx.fillStyle = "rgba(11,35,64,.22)"; ctx.beginPath(); ctx.ellipse(xs, yo, 26 * k, 7 * k, 0, 0, 7); ctx.fill();
-  drawPingouinDos(xs, ys, k * 1.25, t, q, o.couleur);
-  if (!o.moi && k > 0.25) {
-    ctx.fillStyle = o.couleur; ctx.font = "bold 14px 'Baloo 2', sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(o.nom, xs, ys - 70 * k);
-  }
-}
-// Pingouin vu de dos : dos noir, écharpe de couleur qui flotte, nageoires écartées, pieds orange.
-function drawPingouinDos(x, y, s, t, q, couleur) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const vol = !q.ground, ail = vol ? -0.9 : -0.35;
-  ctx.fillStyle = "#14243a";
-  for (const c of [-1, 1]) { ctx.save(); ctx.translate(c * 15, -20); ctx.rotate(c * (Math.PI / 2 + ail)); ctx.beginPath(); ctx.ellipse(0, 10, 5, 13, 0, 0, 7); ctx.fill(); ctx.restore(); }
-  ctx.beginPath(); ctx.ellipse(0, -20, 17, 21, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#ff9b3d"; ctx.beginPath(); ctx.ellipse(-7, 0, 5, 3, 0, 0, 7); ctx.ellipse(7, 0, 5, 3, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#1d3150"; ctx.beginPath(); ctx.arc(0, -44, 12, 0, 7); ctx.fill();
-  const w = Math.sin(t / 80) * 5;
-  ctx.fillStyle = couleur;
-  ctx.fillRect(-12, -36, 24, 6);
-  ctx.beginPath(); ctx.moveTo(6, -33); ctx.quadraticCurveTo(16 + w, -26, 22 + w, -14); ctx.lineTo(16 + w, -12); ctx.quadraticCurveTo(12, -24, 2, -30); ctx.fill();
-  ctx.restore();
 }
 function avancerOmbre(dt) {
   if (!ombre) return;
@@ -1407,7 +1304,7 @@ function commencer() {
   Sound.unlock();
 }
 function recommencer() {
-  if (course || (niveauEnCours && niveauEnCours.id === "course")) lancerCourse(vueCourse);
+  if (course || (niveauEnCours && niveauEnCours.id === "course")) lancerCourse();
   else if (g && g.mode === "essai") lancerEssai();
   else if (niveauEnCours) demarrerNiveau(niveauEnCours);
   else lancerSansFin();
@@ -1645,12 +1542,7 @@ $("b-comment-ok").onclick = () => { Sound.clic(); montrer("accueil"); };
 $("b-son").onclick = () => { save.son = !save.son; persist(); $("b-son").textContent = "Son : " + (save.son ? "oui" : "non"); Sound.unlock(); Sound.clic(); };
 $("b-carte-retour").onclick = () => { Sound.clic(); allerAccueil(); };
 $("b-pause").onclick = () => { Sound.clic(); mettrePause(); };
-$("b-course-cote").onclick = () => { Sound.clic(); lancerCourse("cote"); };
-$("b-course-dos").onclick = () => { Sound.clic(); lancerCourse("derriere"); };
-$("b-vue").onclick = () => { changerVue(); $("b-vue").blur(); };
-$("b-vue").addEventListener("pointerdown", (e) => e.stopPropagation());
-$("b-vue").addEventListener("pointerup", (e) => e.stopPropagation());
-addEventListener("keydown", (e) => { if (e.code === "KeyV" && course && ecran === "jeu") changerVue(); });
+$("b-course").onclick = () => { Sound.clic(); lancerCourse(); };
 $("b-pause").addEventListener("pointerdown", (e) => e.stopPropagation());
 $("b-reprendre").onclick = () => { Sound.clic(); reprendre(); };
 $("b-recommencer").onclick = () => { Sound.clic(); quitterNiveau("restart"); recommencer(); };
@@ -1725,7 +1617,7 @@ requestAnimationFrame(frame);
 window.__pingo = {
   get p() { return g.p; }, get g() { return g; },
   get state() { return ecran === "jeu" ? "play" : ecran === "pause" ? "pause" : ecran === "fin" ? (g.etat === "gagne" ? "win" : "over") : "menu"; },
-  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get ombre() { return ombre; }, get course() { return course; }, get vue() { return vueCourse; },
+  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get ombre() { return ombre; }, get course() { return course; },
 };
 })();
 </script>
