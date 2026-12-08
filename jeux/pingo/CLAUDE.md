@@ -134,21 +134,17 @@ devant, il ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement)
 droit avec son avance en mètres. Il disparaît à l'arrivée. Message « Imite le fantôme ! » au départ. Il
 n'existe plus à partir du 1-4. `__pingo.ombre` pour les tests.
 
-### Course (essai, terrain d'essai › « Course (essai) »)
+### Course (essai, terrain d'essai › « Jouer la course »)
 
 Plan `course` (vagues comme au 1-1, ~1 080 m, sans banquise). Le constructeur enregistre 4 concurrents
 (`niveau.c`, `{ nom, e }`) : **Pipo** (robot `bon`, ~24 s), **Lulu** (`expert` profil `moyen`, ~17 s),
 **Gaston** (`joueur`, ~14 s), **Neige** (`expert`, ~15 s). En jeu (`course` dans `index.html`), ils sont
 rejoués en temps réel (pas d'attente, contrairement au fantôme) ; leur temps d'arrivée est calculé au départ
 pour le classement final. Rang en direct (« 2ᵉ / 5 ») ; écran d'arrivée : place et classement.
-Deux vues à comparer, bouton « Vue » ou touche V :
-- **De côté** (`cote`) : chaque concurrent glisse sur une copie des collines décalée vers le haut (comme des
-  pistes parallèles derrière), plus pâle, écharpe de couleur et prénom ; hors de l'écran : prénom et écart
-  en mètres au bord.
-- **De derrière** (`derriere`, `drawDerriere`) : caméra derrière le pingouin, relief découpé en tranches
-  en perspective (de la plus lointaine à la plus proche), montées claires et descentes dans l'ombre,
-  5 couloirs, pingouins vus de dos avec leur ombre, ligne d'arrivée à damier. On y lit mal la forme des
-  bosses (un creux cache la suite) : c'est le point à juger.
+**Vue de côté** (choisie par le propriétaire) : chaque concurrent glisse sur une copie des collines décalée
+vers le haut (comme des pistes parallèles derrière), plus pâle, écharpe de couleur et prénom ; hors de
+l'écran : prénom et écart en mètres au bord. Une vue de derrière en perspective a été essayée (0.11.0) puis
+retirée (0.12.0) : on y lisait mal la forme des bosses.
 Idée du propriétaire (08/12) ; voir aussi `docs/idees.md`.
 
 ### Bosses progressives (`plan.progressif`) : modèle du 02/12, remplacé par les vagues

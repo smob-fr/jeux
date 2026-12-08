@@ -36,8 +36,8 @@ Pistes pour en faire un jeu complet (monétisation, missions, cosmétiques, nouv
   adversaires peuvent être des robots du moteur (`outils/robots.cjs` : débutant, bon, joueur, expert,
   parfait) rejoués comme le pingouin fantôme, avec des niveaux de difficulté ; plus tard, ses propres
   meilleurs parcours ou ceux d'amis (enregistrés en appuis, très légers).
-  Peur du propriétaire : ne plus voir son pingouin parmi 4 ou 5. Essai (0.11.0, terrain d'essai) de deux
-  vues : de côté avec une ligne de collines par concurrent, et de derrière en perspective.
+  Peur du propriétaire : ne plus voir son pingouin parmi 4 ou 5. Deux vues essayées (0.11.0) ; gardée :
+  **vue de côté**, une ligne de collines par concurrent en arrière-plan (terrain d'essai, 0.12.0).
 
 ## Nouveaux jeux (décembre 2026)
 

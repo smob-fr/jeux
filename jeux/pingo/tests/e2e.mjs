@@ -169,13 +169,11 @@ ok(await p.isVisible("#accueil"), "retour à l'accueil");
 
 /* ---------- course (essai) ---------- */
 await p.click("#b-essai");
-await p.click("#b-course-cote");
+await p.click("#b-course");
 const c0 = await p.evaluate(() => __pingo.course && __pingo.course.rivaux.map((r) => r.g.p.x));
 await p.waitForTimeout(700);
 const c1 = await p.evaluate(() => __pingo.course.rivaux.map((r) => r.g.p.x));
-ok(c0 && c0.length === 4 && c1.every((x, i) => x > c0[i]) && (await p.isVisible("#b-vue")), "course : 4 concurrents qui avancent, bouton « Vue »");
-await p.click("#b-vue");
-ok((await p.evaluate(() => __pingo.vue)) === "derriere", "« Vue » passe à la vue de derrière");
+ok(c0 && c0.length === 4 && c1.every((x, i) => x > c0[i]), "course : 4 concurrents qui avancent");
 await p.waitForTimeout(300);
 await p.evaluate(() => { const g = __pingo.g; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; });
 await p.waitForTimeout(2200);
