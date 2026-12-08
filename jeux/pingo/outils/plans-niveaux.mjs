@@ -19,15 +19,15 @@ function melanger(A, B, t) {
 
 // Début du jeu (08/12) : des vagues continues, sommets et creux ronds (voir VAGUES dans construire-niveaux.mjs).
 // « N » : bosse normale ; « E1 », « E2 » : longue descente (élan), bosse de décollage, puis 1 ou 2 bosses plus
-// basses à survoler. La longueur du niveau vient des vagues.
+// basses à survoler. La longueur du niveau vient des vagues. fantome : un pingouin fantôme montre la glisse parfaite.
 const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { relief: [380, 600, 650] },
   saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] } };
 const PREMIERS = {
-  "1-1": { vmax: [1400, 1600], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
+  "1-1": { fantome: true, vmax: [1400, 1600], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
     vagues: { motifs: "N N N E1 N N N E1 N N N E1 N N" } },
-  "1-2": { vmax: [1450, 1700], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
+  "1-2": { fantome: true, vmax: [1450, 1700], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
     vagues: { motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
-  "1-3": { vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
+  "1-3": { fantome: true, vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
     vagues: { motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
 };
 const MONDES = {
@@ -69,7 +69,7 @@ export function plans() {
   }
   // niveau test du terrain d'essai (08/12) : les 10 bosses du dessin validé (vagues continues, sommets et creux
   // ronds ; deux longues descentes pour passer par-dessus une, puis deux bosses).
-  L.test = { nom: "Niveau test : vagues", vmax: [1400, 1700], marge: 6, graine: 7, ciel: 0, ...SANS_SAUT, poissons: { bleu: 0.25, or: 0.1 },
+  L.test = { nom: "Niveau test : vagues", fantome: true, vmax: [1400, 1700], marge: 6, graine: 7, ciel: 0, ...SANS_SAUT, poissons: { bleu: 0.25, or: 0.1 },
     vagues: { points: [[0, 420], [700, 60], [650, 380], [550, 150], [550, 360], [950, 0], [600, 290], [520, 130], [620, 340], [800, 20],
       [700, 400], [520, 190], [480, 320], [780, 40], [620, 340], [1000, -40], [560, 260], [480, 90], [480, 250], [700, 30], [700, 380]] } };
   return L;

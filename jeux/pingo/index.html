@@ -419,9 +419,15 @@ let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
+// Pingouin fantôme (premiers niveaux, niveau.f) : il part en même temps que le joueur et rejoue la glisse
+// parfaite, au même pas de calcul que le constructeur de niveaux (1/240 s, appuis par tranche de 0,05 s).
+// Il attend le joueur : loin devant, il avance au ralenti (même trajectoire, rejouée plus lentement) ;
+// derrière, il accélère pour repasser devant. Un cercle autour de lui : il appuie.
+let ombre = null;
 
 function demarrerMoteur(opts) {
   g = P.creerPartie({ ...opts, on: surEvenement });
+  ombre = null;
   particles = []; chunks = []; floes = []; chute = null; dansIgloo = false;
   seaY = g.terrain.h(g.meltX) - 80;
   camera = { x: g.p.x - W * 0.25, bottom: g.p.y - 260, scale: baseScale(), fx: 0.25 };
@@ -800,6 +806,7 @@ function draw(t) {
   }
   ctx.globalAlpha = 1;
 
+  drawOmbre(t);
   if (!(chute && chute.dansLeau) && !dansIgloo) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t);
   drawArrivee(t, true);
   if (aide && ecran === "jeu") drawAide(sx(p.x), sy(p.y), grossir(camera.scale), t);
@@ -912,8 +919,7 @@ function drawArrivee(t, devant) {
   ctx.beginPath(); ctx.moveTo(x + 1.5 * s, y - r - 30 * s); ctx.lineTo(x + 22 * s, y - r - 24 * s + Math.sin(t / 180) * 2 * s); ctx.lineTo(x + 1.5 * s, y - r - 17 * s); ctx.closePath(); ctx.fill();
 }
 
-function drawPenguin(x, y, s, t) {
-  const p = g.p;
+function drawPenguin(x, y, s, t, p = g.p) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
   ctx.rotate(-(p.rot) - p.flip);
@@ -1154,12 +1160,45 @@ function lancerNiveau(monde, i) {
 function demarrerNiveau(n) {
   niveauEnCours = n;
   demarrerMoteur({ niveau: n });
+  if (n.f) ombre = { g: P.creerPartie({ niveau: n, fantome: true }), bits: P.decoder(n.f), pas: 0, acc: 0 };
   aide = n.aide === "rythme" ? { type: "rythme", jusqua: n.numero === 1 ? null : 500 } : n.aide === "salto" ? { type: "salto" } : null;
   if (aide && aide.type === "rythme") { save.vus.rythme = true; persist(); }
   $("goal-meter").hidden = false;
   commencer();
   if (K) K.Stats.debut(n.monde ? "aventure" : "essai", n.id, { monde: n.monde });
   toast(n.monde ? `Niveau ${n.id}` : n.id === "editeur" ? "Mes bosses" : "Niveau test");
+  if (ombre) setTimeout(() => { if (ombre && g.time < 4) toast("Imite le fantôme !"); }, 1400);
+}
+function avancerOmbre(dt) {
+  if (!ombre) return;
+  const o = ombre, parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
+  const ecart = o.g.p.x - g.p.x;   // en px du monde ; l'écran en montre ~1 150
+  const vitesse = ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
+  o.acc = Math.min(o.acc + dt * vitesse, 0.1);
+  while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") {
+    o.g.hold = !!o.bits[Math.floor(o.pas / parTranche)];
+    o.g.step(P.SOUS_PAS); o.pas++; o.acc -= P.SOUS_PAS;
+  }
+  if (o.g.etat !== "jeu") o.fini = true;   // arrivé : il disparaît
+}
+function drawOmbre(t) {
+  if (!ombre || ombre.fini || ecran === "accueil" || ecran === "carte") return;
+  const q = ombre.g.p, x = sx(q.x), y = sy(q.y), s = grossir(camera.scale);
+  ctx.save();
+  if (x > W - 24) {          // devant, hors de l'écran : un petit fantôme au bord, avec l'avance en mètres
+    ctx.globalAlpha = 0.55;
+    drawPenguin(W - 34, Math.max(60, Math.min(H - 60, y)), s * 0.7, t, q);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px 'Baloo 2', sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(`fantôme +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, Math.max(60, Math.min(H - 60, y)) - 26);
+  } else {
+    ctx.globalAlpha = 0.4;
+    drawPenguin(x, y, s, t, q);
+    if (ombre.g.hold) {        // il appuie : cercle qui pulse
+      ctx.globalAlpha = 0.6; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y - 15 * s, (34 + 5 * Math.sin(t / 90)) * s, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 function commencer() {
   ecran = "jeu";
@@ -1435,6 +1474,7 @@ function frame(t) {
   if (ecran === "jeu") {
     g.hold = hold;
     for (let i = 0; i < 4 && ecran === "jeu"; i++) g.step(dt / 4);
+    avancerOmbre(dt);
     neige(dt);
     if (ecran === "jeu") hud();
   } else if (ecran === "accueil" || ecran === "carte") {
@@ -1478,7 +1518,7 @@ requestAnimationFrame(frame);
 window.__pingo = {
   get p() { return g.p; }, get g() { return g; },
   get state() { return ecran === "jeu" ? "play" : ecran === "pause" ? "pause" : ecran === "fin" ? (g.etat === "gagne" ? "win" : "over") : "menu"; },
-  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; },
+  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get ombre() { return ombre; },
 };
 })();
 </script>

@@ -87,6 +87,10 @@ await p.click('[data-niveau="1-1"]');
 ok((await etat()) === "play" && (await p.isVisible("#goal-meter")), "niveau 1-1 lancé, jauge de l'igloo affichée");
 const niv = await p.evaluate(() => ({ fin: __pingo.g.finX, long: Pingo.niveau(1, 1).long, total: __pingo.g.total, parfait: __pingo.g.tempsParfait }));
 ok(niv.fin === niv.long * 20 && niv.total > 20 && niv.parfait > 5, `niveau 1-1 : ${niv.long} m, ${niv.total} poissons, parcours parfait en ${niv.parfait.toFixed(1)} s`);
+// pingouin fantôme (tutoriel des premiers niveaux) : il part avec le joueur et avance tout seul
+const om0 = await p.evaluate(() => __pingo.ombre && __pingo.ombre.g.p.x); await p.waitForTimeout(600);
+const om1 = await p.evaluate(() => __pingo.ombre && __pingo.ombre.g.p.x);
+ok(om0 != null && om1 > om0 + 30, `1-1 : le pingouin fantôme avance (${Math.round(om0)} → ${Math.round(om1)})`);
 // on amène le pingouin juste avant le drapeau : il arrive à l'igloo
 await p.evaluate(() => { const g = __pingo.g; g.meltX = g.finX - 2500; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; g.score = Math.ceil(g.total * 0.65); });
 await p.waitForFunction(() => __pingo.state === "win", null, { timeout: 10000 });
