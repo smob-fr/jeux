@@ -55,8 +55,10 @@ for (let i = 0; i < 6; i++) { await p.mouse.move(200, 400); await p.mouse.down()
 const apres = await p.evaluate(() => __pingo.p.x);
 const m = parseInt((await p.textContent("#dist")).replace(/\D/g, ""), 10);
 ok(apres - debut > 1000 && m > 0, `la partie avance : ${Math.round((apres - debut) / 20)} m en 3 s, ${m} m affichés`);
-const poissons = await p.evaluate(() => __pingo.g.fishes.reduce((n, f) => ({ ...n, [f.type]: (n[f.type] || 0) + 1 }), {}));
-ok((poissons.normal || 0) > 10, `poissons sur la glissade : ${JSON.stringify(poissons)}`);
+// Les collines du sans fin sont tirées au hasard à chaque partie : les poissons se comptent sur une graine
+// fixe (sinon le test échouait environ une fois sur 25, quand les premières bosses en avaient peu).
+const poissons = await p.evaluate(() => { const q = Pingo.creerPartie({ graine: 2026 }); q.terrain.h(20000); return q.fishes.reduce((n, f) => ({ ...n, [f.type]: (n[f.type] || 0) + 1 }), {}); });
+ok((poissons.normal || 0) > 10, `poissons sur la glissade (sans fin, graine fixe, 1 000 m) : ${JSON.stringify(poissons)}`);
 
 // sans rien faire, la banquise qui fond finit par rattraper le pingouin
 await p.waitForFunction(() => __pingo.state === "over", null, { timeout: 90000 });
