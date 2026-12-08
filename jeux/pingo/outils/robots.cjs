@@ -119,6 +119,7 @@ function expert(niveau, { vue = 1.2, largeur = 12, retard = 2, fonte = true, sui
   const f = Pingo.creerPartie({ niveau, rejeu: true });
   const tranches = Math.round(vue / PAS_ENTREE), file = Array(retard).fill(0);
   let pire = 0;
+  const bits = [];   // appuis réellement joués, par tranche de 0,05 s (rejouables : course)
   const avancer = (appui) => { f.hold = !!appui; for (let k = 0; k < PAR_TRANCHE && f.etat === "jeu"; k++) f.step(SOUS_PAS); };
   while (reel.etat === "jeu" && reel.time < 200) {
     const e = reel.sauver();
@@ -137,10 +138,10 @@ function expert(niveau, { vue = 1.2, largeur = 12, retard = 2, fonte = true, sui
       faisceau = suivants.slice(0, largeur);
     }
     file.push(faisceau[0].premier);
-    reel.hold = !!file.shift();
+    reel.hold = !!file.shift(); bits.push(reel.hold ? 1 : 0);
     for (let k = 0; k < PAR_TRANCHE && reel.etat === "jeu"; k++) reel.step(SOUS_PAS);
     if (suivi) pire = Math.max(pire, reel.time - suivi(reel));
   }
-  return { ...bilan(reel, atter), retardMax: pire };
+  return { ...bilan(reel, atter), retardMax: pire, bits, entrees: Pingo.encoder(bits) };
 }
 module.exports = { etape, rien, debutant, bon, jouer, jouerEntrees, parfait, expert, PROFILS, Pingo };

@@ -167,6 +167,23 @@ ok(await p.isVisible("#essai"), "retour aux réglages du terrain d'essai");
 await p.click("#b-essai-accueil");
 ok(await p.isVisible("#accueil"), "retour à l'accueil");
 
+/* ---------- course (essai) ---------- */
+await p.click("#b-essai");
+await p.click("#b-course-cote");
+const c0 = await p.evaluate(() => __pingo.course && __pingo.course.rivaux.map((r) => r.g.p.x));
+await p.waitForTimeout(700);
+const c1 = await p.evaluate(() => __pingo.course.rivaux.map((r) => r.g.p.x));
+ok(c0 && c0.length === 4 && c1.every((x, i) => x > c0[i]) && (await p.isVisible("#b-vue")), "course : 4 concurrents qui avancent, bouton « Vue »");
+await p.click("#b-vue");
+ok((await p.evaluate(() => __pingo.vue)) === "derriere", "« Vue » passe à la vue de derrière");
+await p.waitForTimeout(300);
+await p.evaluate(() => { const g = __pingo.g; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; });
+await p.waitForTimeout(2200);
+ok((await etat()) === "win" && /course|sur 5/.test(await p.textContent("#win-title")) && (await p.textContent("#win-goal")).includes("Toi"), "arrivée de la course : place et classement");
+await p.click("#b-carte");
+ok(await p.isVisible("#essai"), "après la course : retour au terrain d'essai");
+await p.click("#b-essai-accueil");
+
 /* ---------- réglages de l'accueil ---------- */
 await p.click("#b-son");
 ok((await p.textContent("#b-son")) === "Son : non" && (await p.evaluate(() => __pingo.save.son)) === false, "son coupé depuis l'accueil (enregistré)");

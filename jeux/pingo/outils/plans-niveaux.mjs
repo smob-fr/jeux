@@ -72,5 +72,9 @@ export function plans() {
   L.test = { nom: "Niveau test : vagues", fantome: true, vmax: [1400, 1700], marge: 6, graine: 7, ciel: 0, ...SANS_SAUT, poissons: { bleu: 0.25, or: 0.1 },
     vagues: { points: [[0, 420], [700, 60], [650, 380], [550, 150], [550, 360], [950, 0], [600, 290], [520, 130], [620, 340], [800, 20],
       [700, 400], [520, 190], [480, 320], [780, 40], [620, 340], [1000, -40], [560, 260], [480, 90], [480, 250], [700, 30], [700, 380]] } };
+  // course (essai, 08/12) : vagues comme au 1-1, sans banquise ; 4 concurrents robots enregistrés
+  // (Pipo : le geste enseigné ; puis les profils « moyen », « joueur », « expert » de robots.cjs).
+  L.course = { nom: "Course", graine: 21, ciel: 0, vmax: [1400, 1600], marge: 99, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
+    vagues: { motifs: "N N N E1 N N N E1 N N E2 N N" }, course: [["Lulu", "moyen"], ["Gaston", "joueur"], ["Neige", "expert"]] };
   return L;
 }
