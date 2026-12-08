@@ -357,6 +357,8 @@ function construire(id, plan) {
   { const gg = Pingo.creerPartie({ niveau, rejeu: true, on: (t, d) => { if (t === "atterrissage" && d.type === "parfait" && vols.some((v) => v.Cl && d.x > v.Cl.x && d.x < v.L.x + 500)) surCible++; } });
     const bits = Pingo.decoder(pf.entrees);
     for (let i = 0; gg.etat === "jeu" && i < bits.length; i++) { gg.hold = !!bits[i]; for (let k = 0; k < PAR_TRANCHE; k++) gg.step(SOUS_PAS); } }
+  // pingouin fantôme (tutoriel des premiers niveaux) : il rejoue le parcours parfait à côté du joueur
+  if (plan.fantome && pfPoissons) niveau.f = pfPoissons.entrees;
   niveau.marge = plan.marge;   // retard de la banquise sur le parcours parfait (le joueur moyen n'est qu'une indication)
   niveau.e = pf.entrees;
   console.log(`${id} : ${pts.length} points, ${n} sauts calculés, ${eaux.length} crevasses (${vols.filter((v) => v.ok).length} vérifiés à la construction, ${surCible} glisses parfaites sur les bosses cibles dans le parcours final), ${niveau.poissonsFixes.length} poissons ; parfait ${j.temps.toFixed(1)} s, ${j.parfaits} glisses parfaites, ${j.boums} « Boum » ; joueur moyen : retard max ${ex.retardMax.toFixed(1)} s ; marge ${niveau.marge} s`);

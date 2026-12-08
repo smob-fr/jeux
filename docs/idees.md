@@ -31,6 +31,12 @@ fou, banquise, laboratoire d'Archibald.
 
 Pistes pour en faire un jeu complet (monétisation, missions, cosmétiques, nouveaux mondes) : `jeux/pingo/CLAUDE.md`.
 
+- **Mode course** (idée du propriétaire, 08/12, à faire une fois les premiers niveaux validés) : plusieurs
+  pingouins partent en même temps sur les mêmes collines, il faut arriver le premier à l'igloo. Les
+  adversaires peuvent être des robots du moteur (`outils/robots.cjs` : débutant, bon, joueur, expert,
+  parfait) rejoués comme le pingouin fantôme, avec des niveaux de difficulté ; plus tard, ses propres
+  meilleurs parcours ou ceux d'amis (enregistrés en appuis, très légers).
+
 ## Nouveaux jeux (décembre 2026)
 
 Cinq pistes choisies loin des genres copiés à l'infini (tri de boules, parkings bloqués, empilage,

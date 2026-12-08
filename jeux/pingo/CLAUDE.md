@@ -124,6 +124,16 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
+### Pingouin fantôme (tutoriel, `plan.fantome` : 1-1 à 1-3 et niveau test)
+
+Le constructeur enregistre le parcours du pingouin parfait dans `niveau.f`. En jeu (`ombre` dans
+`index.html`), un pingouin transparent part avec le joueur et rejoue ces appuis au pas exact du moteur
+(1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Il attend le joueur** : plus de 300 px
+devant, il ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, il accélère
+(×1,6). Un cercle blanc qui pulse autour de lui quand il appuie. Hors de l'écran : petit fantôme au bord
+droit avec son avance en mètres. Il disparaît à l'arrivée. Message « Imite le fantôme ! » au départ. Il
+n'existe plus à partir du 1-4. `__pingo.ombre` pour les tests.
+
 ### Bosses progressives (`plan.progressif`) : modèle du 02/12, remplacé par les vagues
 
 Départ en haut d'une petite bosse, `petites.nombre` petites bosses rondes (on glisse par-dessus, on prend de
@@ -244,8 +254,8 @@ montrées). Sans le kit (`index.html` ouvert directement), une version minimale 
 ## Pour en faire un jeu (pistes)
 
 1. Faire tester l'aventure sur téléphone : marges (difficulté), seuils d'étoiles, aides du 1-1, zoom.
-   Peut-être un pingouin « fantôme » transparent qui montre le parcours parfait, et le jeu en paysage
-   (on verrait bien plus loin devant).
+   Le pingouin fantôme existe pour 1-1 à 1-3 ; peut-être le jeu en paysage (on verrait bien plus loin
+   devant). Idée du propriétaire : un **mode course** contre d'autres pingouins (voir `docs/idees.md`).
 2. Kit : `Sound` pour les réglages son et vibrations, `Ecrans`, réglages complets, tutoriel guidé
    (main animée) à la place de la bulle « Appuie ! ».
 3. Monétisation proposée, à valider : bannière sur l'accueil, la carte et les écrans de fin seulement ;
