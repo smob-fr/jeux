@@ -58,6 +58,7 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
   `run_end { run, m, fish, score, flips, turbos, record, ms }`. Aventure : `level_*` avec
   `mode: "aventure"`, `level` (`1-1` à `3-10`), `monde` ; `level_fail { m, fish }` ;
   `level_win { etoiles, fish, total, flips }` ; `level_quit` (`home`, `menu`, `restart`).
+  Tutoriel guidé du 1-1 : `tutorial_start { level }`, `tutorial_done { level }`.
 
 ## Séparer les jeux
 

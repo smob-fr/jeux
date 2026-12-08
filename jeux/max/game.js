@@ -1699,13 +1699,13 @@
     }
   }
   // L'Œil de Jade est brisé en 5 fragments (un par monde) : 5 parts de 72°, la première en haut.
-  // masque = fragments présents (bit k = monde k+1) ; fantome = dessine en sombre les fragments manquants.
+  // masque = fragments présents (bit k = monde k+1) ; silhouette = dessine en sombre les fragments manquants.
   const FRAGMENTS = [
     { nom: "du Soleil", couleur: "#f2c14e" }, { nom: "de Glace", couleur: "#bfe3ff" }, { nom: "de Corail", couleur: "#ff8a7a" },
     { nom: "d'Orage", couleur: "#c9a0ff" }, { nom: "de Feu", couleur: "#ff7a2a" },
   ];
   const angleFragment = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-  function drawOeilDeJade(cx, cy, k, masque = 31, fantome = false, halo = true) {
+  function drawOeilDeJade(cx, cy, k, masque = 31, silhouette = false, halo = true) {
     const t = R ? R.t : 0, entier = masque === 31;
     ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
     // halo, et rayons quand l'Œil est entier
@@ -1717,7 +1717,7 @@
     }
     for (let i = 0; i < 5; i++) {
       const la = !!(masque & (1 << i));
-      if (!la && !fantome) continue;
+      if (!la && !silhouette) continue;
       ctx.save();
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 16, angleFragment(i), angleFragment(i + 1)); ctx.closePath(); ctx.clip();
       if (la) dessinOeil(); else { ctx.globalAlpha *= 0.5; dessinOeil(true); }
@@ -1728,7 +1728,7 @@
       ctx.save(); ctx.beginPath(); ctx.moveTo(-11, 0); ctx.quadraticCurveTo(0, -11, 11, 0); ctx.quadraticCurveTo(0, 11, -11, 0); ctx.clip();
       ctx.strokeStyle = "rgba(20,40,30,0.9)"; ctx.lineWidth = 0.7;
       for (let i = 0; i < 5; i++) {
-        if (!(masque & (1 << i)) && !(masque & (1 << ((i + 4) % 5))) && !fantome) continue;
+        if (!(masque & (1 << i)) && !(masque & (1 << ((i + 4) % 5))) && !silhouette) continue;
         const a = angleFragment(i); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.stroke();
       }
       ctx.restore();

@@ -146,7 +146,7 @@ npm test                           # build, régénère les niveaux (levels.js d
     - 3-10 : un éboulement laissait un trou d'une case dans le plafond ; au-dessus de bulles, Max y restait coincé à la surface. Le bloc se détache maintenant sous la roche, qui reste intacte.
 - **Histoire des fragments** (retours du 24 novembre) :
   - L'Œil de Jade est brisé en 5 fragments, un par monde (Soleil, Glace, Corail, Orage, Feu). Chaque boss assommé lâche son fragment (`lacherFragment`), qui vient flotter près de Max ; une fois ramassé, la porte s'ouvre. Après le Fouisseur, les cinq fragments s'assemblent au-dessus de Max. Sauvegarde : `progress.fragments` (masque), complété par les boss déjà battus (`fragmentsTrouves`).
-  - Dessin : `drawOeilDeJade(x, y, k, masque, fantome)` découpe l'Œil en 5 parts de 72° ; `lesSprites().oeil(masque)` en fait une image (carte des mondes, récit d'ouverture, écran de fin).
+  - Dessin : `drawOeilDeJade(x, y, k, masque, silhouette)` découpe l'Œil en 5 parts de 72° ; `lesSprites().oeil(masque)` en fait une image (carte des mondes, récit d'ouverture, écran de fin).
   - Récit d'ouverture : avant le premier niveau de chaque monde, l'histoire s'affiche une fois (`#ecran-intro`, `montrerIntro`, textes `INTROS_MONDES` dans `niveaux.py`, champ `intro` du niveau ; `progress.intros`). Les récits de fin des niveaux 5, 10 et 20 parlent des fragments au lieu des morceaux de carte.
   - Carte des mondes : l'Œil et ses fragments trouvés remplacent la rose des vents. Écran de fin : l'Œil entier entre Max et Archibald, et l'épilogue.
   - 1-19 (le sablier) : le sable était trop loin. Crue « collante » : elle ne reste jamais à plus de 5 cases sous les pieds de Max (+2 cases à chaque palier de l'aide automatique) ; paramètre `colle` de l'action `flood`.
@@ -186,4 +186,4 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Nettoyage**
   - `niveaux.py` contient encore les fonctions des anciens niveaux provisoires (`acte1` à `acte10`). Elles servent seulement à reprendre les anciennes sauvegardes.
   - `game.js` mériterait d'être découpé par monde.
-- **Mondes futurs** envisagés dans `CADRAGE.md` : pyramides, île aux pirates, forêt hantée, train fou, banquise, laboratoire d'Archibald.
+- **Mondes futurs** envisagés dans `CADRAGE.md` : pyramides, île aux pirates, forêt de la nuit, train fou, banquise, laboratoire d'Archibald.

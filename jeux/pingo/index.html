@@ -21,6 +21,12 @@
   --frost: rgba(234, 246, 255, .72);
   --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
 }
+/* Couleurs du kit (tutoriel guidé) : sur body, car kit.css redéfinit ses valeurs par défaut sur :root. */
+body {
+  --kit-accent: #7fd6ff; --kit-accent-clair: #c6ecff; --kit-accent-fonce: #2b8fd0; --kit-accent-texte: #0b2340;
+  --kit-bulle-fond: #eaf6ff; --kit-bulle-texte: #0b2340; --kit-bulle-fort: #1f6fd6;
+  --kit-police: var(--display);
+}
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--deep); color: var(--ice); font-family: var(--display); user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -66,7 +72,9 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .card p { margin: 8px 0; line-height: 1.4; color: var(--frost); font-weight: 500; }
 .how { display: grid; gap: 8px; margin: 14px 0 6px; text-align: left; }
 .how div { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; background: rgba(234, 246, 255, .08); border-radius: 14px; padding: 8px 10px; }
-.how b { display: grid; place-items: center; height: 40px; border-radius: 10px; background: rgba(234, 246, 255, .14); font-size: 13px; line-height: 1.1; text-align: center; }
+.how b { display: grid; place-items: center; height: 40px; border-radius: 10px; background: rgba(234, 246, 255, .14); font-size: 13px; line-height: 1.1; text-align: center; overflow: hidden; }
+.how b svg { width: 54px; height: 40px; display: block; }
+#b-revoir-tuto { display: block; margin: 8px auto 0; }
 .how span { font-size: 15px; line-height: 1.3; color: var(--ice); }
 .btn { display: block; width: 100%; margin-top: 14px; padding: 13px 18px; border: 0; border-radius: 999px; cursor: pointer;
   font: 800 22px var(--display); line-height: 1.1; color: #fff; background: linear-gradient(180deg, #ff7d6f, var(--scarf)); box-shadow: 0 5px 0 #b8322a; }
@@ -154,6 +162,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 }
 </style>
 <!-- kit commun du dépôt (sauvegarde, statistiques anonymes), installé par npm run build ; facultatif -->
+<link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js"></script>
 <script src="niveaux-construits.js"></script>
 <script src="moteur.js"></script>
@@ -191,19 +200,24 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
   </div>
 </div>
 
-<!-- Comment jouer -->
-<div class="panel" id="comment" hidden>
+<!-- Comment jouer : les étapes du tutoriel, chacune avec un petit dessin (schemaComment) -->
+<div class="panel defile" id="comment" hidden>
   <div class="card">
     <h2>Comment jouer</h2>
     <div class="how">
-      <div><b>Appui long</b><span>Plonge dans les <strong>descentes</strong> pour prendre de la vitesse.</span></div>
-      <div><b>Relâche</b><span>Laisse-toi <strong>décoller</strong> en haut des bosses.</span></div>
-      <div><b>Appui en l'air</b><span>Le pingouin <strong>pique</strong> : il redescend plus vite pour attraper une pente plus tôt si tu vas trop loin.</span></div>
-      <div><b>Touche brève en l'air</b><span>Fais un <strong>salto</strong> : bonus de vitesse si tu retombes sur le ventre.</span></div>
-      <div><b>🐟 × 8</b><span>Les poissons remplissent le <strong>turbo</strong> et repoussent la fonte. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
-      <div><b>Aventure</b><span>La banquise suit le <strong>parcours parfait</strong>, avec quelques secondes de retard : enchaîne les glisses parfaites pour rester devant.</span></div>
+      <div><b data-schema="depart"></b><span>Pingo glisse <strong>tout seul</strong>. Ton doigt sert à aller <strong>plus vite</strong>.</span></div>
+      <div><b data-schema="appuie"></b><span><strong>Appuie</strong> et garde le doigt dans les <strong>descentes</strong> : Pingo se couche et accélère.</span></div>
+      <div><b data-schema="lache"></b><span><strong>Lâche</strong> dans les <strong>montées</strong> : Pingo garde son élan pour monter.</span></div>
+      <div><b data-schema="envol"></b><span>Doigt levé au <strong>sommet</strong> : Pingo s'envole !</span></div>
+      <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus. Le repère vert montre où tu vas retomber.</span></div>
+      <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
+      <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
+      <div><b data-schema="plume"></b><span><strong>Plume</strong>, ton moniteur, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : il appuie ; blanc : il lâche.</span></div>
+      <div><b data-schema="poissons"></b><span>Les poissons remplissent le <strong>turbo</strong>. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
+      <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
     </div>
     <button class="btn" id="b-comment-ok" type="button">J'ai compris</button>
+    <button class="lien" id="b-revoir-tuto" type="button">Revoir le tutoriel</button>
   </div>
 </div>
 
@@ -422,11 +436,15 @@ let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
-// Pingouin fantôme (premiers niveaux, niveau.f) : il part en même temps que le joueur et rejoue la glisse
-// parfaite, au même pas de calcul que le constructeur de niveaux (1/240 s, appuis par tranche de 0,05 s).
+// Plume, le moniteur de glisse (premiers niveaux, niveau.f) : écharpe bleue et sifflet. Il rejoue la glisse
+// parfaite au même pas de calcul que le constructeur de niveaux (1/240 s, appuis par tranche de 0,05 s).
 // Il attend le joueur : loin devant, il avance au ralenti (même trajectoire, rejouée plus lentement) ;
-// derrière, il accélère pour repasser devant. Un cercle autour de lui : il appuie.
-let ombre = null;
+// derrière, il accélère pour repasser devant. Un cercle autour de lui : il appuie. Sur la neige, des bandes
+// bleues montrent où il appuie (« bleu, j'appuie ; blanc, je lâche »).
+let plume = null;
+const ECHARPE_PLUME = "#3d8bff";
+// Tutoriel guidé du 1-1 (premier lancement, ou « Revoir le tutoriel ») : le jeu ralentit et attend le geste.
+let tuto = null;
 // Course (essai) : 4 concurrents robots (niveau.c, parcours enregistrés) rejoués en temps réel, sans attendre.
 // Vue de côté (choisie par le propriétaire, 08/12) : chaque concurrent sur sa ligne de collines, en
 // arrière-plan. (Une vue de derrière en perspective a été essayée en 0.11.0 : on y lisait mal les bosses.)
@@ -435,7 +453,7 @@ const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige
 
 function demarrerMoteur(opts) {
   g = P.creerPartie({ ...opts, on: surEvenement });
-  ombre = null; course = null;
+  plume = null; course = null;
   particles = []; chunks = []; floes = []; chute = null; dansIgloo = false;
   seaY = g.terrain.h(g.meltX) - 80;
   camera = { x: g.p.x - W * 0.25, bottom: g.p.y - 260, scale: baseScale(), fx: 0.25 };
@@ -789,6 +807,7 @@ function draw(t) {
     const y = sy(T.h(wx)) + 18 + (k * 37 % 50) * camera.scale;
     if ((k + Math.floor(t / 300)) % 4 === 0) ctx.fillRect(x, y, 2, 2);
   }
+  drawBandes(x0);
   drawFalaise(t, meltS);
   drawCrevasses(t);
   drawArrivee(t, false);
@@ -816,7 +835,8 @@ function draw(t) {
   }
   ctx.globalAlpha = 1;
 
-  drawOmbre(t);
+  drawPlume(t);
+  drawAtterrissage(t);
   if (course) drawCourseBord(t);
   if (!(chute && chute.dansLeau) && !dansIgloo) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t);
   drawArrivee(t, true);
@@ -930,7 +950,7 @@ function drawArrivee(t, devant) {
   ctx.beginPath(); ctx.moveTo(x + 1.5 * s, y - r - 30 * s); ctx.lineTo(x + 22 * s, y - r - 24 * s + Math.sin(t / 180) * 2 * s); ctx.lineTo(x + 1.5 * s, y - r - 17 * s); ctx.closePath(); ctx.fill();
 }
 
-function drawPenguin(x, y, s, t, p = g.p, echarpe = "#ff5a4e") {
+function drawPenguin(x, y, s, t, p = g.p, echarpe = "#ff5a4e", sifflet = false) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
   ctx.rotate(-(p.rot) - p.flip);
@@ -961,7 +981,13 @@ function drawPenguin(x, y, s, t, p = g.p, echarpe = "#ff5a4e") {
   // Bec
   ctx.fillStyle = "#ff9d2e"; ctx.beginPath(); ctx.moveTo(31, -6); ctx.lineTo(40, -2); ctx.lineTo(31, 0); ctx.closePath(); ctx.fill();
   // Écharpe autour du cou
-  ctx.fillStyle = "#ff5a4e"; ctx.beginPath(); ctx.ellipse(12, -6, 4.5, 9, 0.3, 0, 7); ctx.fill();
+  ctx.fillStyle = echarpe; ctx.beginPath(); ctx.ellipse(12, -6, 4.5, 9, 0.3, 0, 7); ctx.fill();
+  if (sifflet) {   // Plume, le moniteur : un sifflet jaune au bout d'un cordon
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(13, 1); ctx.quadraticCurveTo(15, 7, 19, 8); ctx.stroke();
+    ctx.fillStyle = "#ffd84d"; ctx.beginPath(); ctx.ellipse(21, 9, 4, 2.6, 0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c98a14"; ctx.beginPath(); ctx.arc(20, 9, 1, 0, 7); ctx.fill();
+  }
   // Aileron (replié en plongée, ouvert en l'air)
   ctx.fillStyle = "#0e1a2b";
   ctx.save(); ctx.translate(2, -4);
@@ -1023,7 +1049,7 @@ function toast(text) {
 }
 function hud() {
   const p = g.p, m = g.m;
-  if (g.niveau && !g.niveau.sansBanquise) {
+  if (g.niveau && (g.niveau.monde || !g.niveau.sansBanquise)) {
     $("dist").innerHTML = `${nf(Math.min(m, g.niveau.long))}<small> / ${nf(g.niveau.long)} m</small>`;
     const s1 = Math.ceil(g.total * P.SEUILS[0]), s2 = Math.ceil(g.total * P.SEUILS[1]);
     $("fishes").innerHTML = `🐟 ${g.score}<span class="mini">${g.score >= s1 ? "<b>★</b>" : "★"}${g.score >= s2 ? "<b>★</b>" : "★"}</span>`;
@@ -1137,10 +1163,29 @@ function lancerSansFin() {
 const NOUVEAUX = {
   bleu: { titre: "Le poisson bleu", texte: "Il vaut 3 poissons. Il nage haut au-dessus des bosses : arrive vite au sommet et lâche pour t'envoler jusqu'à lui." },
   or: { titre: "Le poisson d'or", texte: "Il vaut 5 poissons, et il est encore plus haut. Prends un maximum d'élan dans les descentes, puis vole !" },
+  banquise: { titre: "La banquise", texte: "Elle fond derrière toi et te suit. Si elle te rattrape, plouf ! Glisse bien pour rester devant : la jauge « Banquise » se remplit quand elle se rapproche." },
   eau: { titre: "La crevasse", texte: "Une crevasse pleine d'eau te sépare de la bosse d'en face. Prends assez d'élan pour la survoler : si tu tombes dedans, tu perds toute ta vitesse !" },
 };
 // Vignette de la fiche « Nouveau ! » : le poisson, ou une crevasse entre deux bosses.
 function dessinerNouveau(cx, w, h, type) {
+  if (type === "banquise") {   // la mer à gauche, la falaise de glace, la neige et le pingouin qui file
+    cx.fillStyle = "#0f4c81"; cx.fillRect(0, h * 0.62, w, h * 0.38);
+    cx.fillStyle = "#cfe9ff";
+    cx.beginPath(); cx.moveTo(52, h);
+    for (let y = h; y > h * 0.42; y -= 8) cx.lineTo(48 + ((y * 7) % 9) - 4, y);
+    cx.quadraticCurveTo(100, h * 0.3, w, h * 0.5); cx.lineTo(w, h); cx.closePath(); cx.fill();
+    cx.fillStyle = "#ffffff"; cx.fillRect(30, h * 0.7, 10, 6); cx.fillRect(18, h * 0.8, 7, 5);
+    cx.save(); cx.translate(112, h * 0.36); cx.rotate(0.15);
+    cx.fillStyle = "#14243a"; cx.beginPath(); cx.ellipse(0, 0, 13, 7, 0, 0, 7); cx.fill();
+    cx.fillStyle = "#ffffff"; cx.beginPath(); cx.ellipse(1, 3, 10, 4, 0, 0, Math.PI); cx.fill();
+    cx.fillStyle = "#ff5a4e"; cx.fillRect(-16, -5, 9, 3);
+    cx.fillStyle = "#14243a"; cx.beginPath(); cx.arc(11, -3, 5, 0, 7); cx.fill();
+    cx.fillStyle = "#ff9d2e"; cx.beginPath(); cx.moveTo(15, -4); cx.lineTo(20, -2); cx.lineTo(15, 0); cx.fill();
+    cx.restore();
+    cx.strokeStyle = "#ffffff"; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(70, h * 0.3); cx.lineTo(86, h * 0.3); cx.moveTo(80, h * 0.24); cx.lineTo(86, h * 0.3); cx.lineTo(80, h * 0.36); cx.stroke();
+    return;
+  }
   if (type !== "eau") return drawFish(w / 2, h / 2 + 4, 1.25, type, 300, cx);
   cx.fillStyle = "#5fb6ea"; cx.fillRect(40, h * 0.55, w - 80, h * 0.45);
   cx.fillStyle = "#eaf6ff";
@@ -1169,16 +1214,18 @@ function lancerNiveau(monde, i) {
   demarrerNiveau(n);
 }
 function demarrerNiveau(n) {
+  finTuto(false);
   niveauEnCours = n;
   demarrerMoteur({ niveau: n });
-  if (n.f) ombre = { g: P.creerPartie({ niveau: n, fantome: true }), bits: P.decoder(n.f), pas: 0, acc: 0 };
+  if (n.f) plume = creerPlume(n);
   aide = n.aide === "rythme" ? { type: "rythme", jusqua: n.numero === 1 ? null : 500 } : n.aide === "salto" ? { type: "salto" } : null;
   if (aide && aide.type === "rythme") { save.vus.rythme = true; persist(); }
   $("goal-meter").hidden = false;
   commencer();
   if (K) K.Stats.debut(n.monde ? "aventure" : "essai", n.id, { monde: n.monde });
   toast(n.monde ? `Niveau ${n.id}` : n.id === "editeur" ? "Mes bosses" : n.id === "course" ? "Course : premier à l'igloo !" : "Niveau test");
-  if (ombre) setTimeout(() => { if (ombre && g.time < 4) toast("Imite le fantôme !"); }, 1400);
+  if (plume && n.tuto && !save.vus.tuto && K && K.Tutoriel) { plume.present = false; lancerTuto(); }
+  else if (plume) setTimeout(() => { if (plume && plume.present && g.time < 4) toast("Fais comme Plume !"); }, 1400);
 }
 /* ---------------- Course (essai) ---------------- */
 function lancerCourse() {
@@ -1189,9 +1236,9 @@ function lancerCourse() {
   course = { rivaux: n.c.map((c, i) => {
     const bits = P.decoder(c.e), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
     // temps d'arrivée connu d'avance (pour le classement final)
-    const q = P.creerPartie({ niveau: n, fantome: true });
+    const q = P.creerPartie({ niveau: n, calcul: true });
     for (let k = 0; q.etat === "jeu" && q.time < 200; k++) { q.hold = !!bits[Math.floor(k / parTranche)]; q.step(P.SOUS_PAS); }
-    return { nom: c.nom, couleur: CONCURRENTS[c.nom] || "#888", bits, g: P.creerPartie({ niveau: n, fantome: true }), pas: 0, acc: 0,
+    return { nom: c.nom, couleur: CONCURRENTS[c.nom] || "#888", bits, g: P.creerPartie({ niveau: n, calcul: true }), pas: 0, acc: 0,
       fini: false, tFin: q.etat === "gagne" ? q.time : Infinity, ligne: i + 1 };
   }) };
 }
@@ -1265,36 +1312,201 @@ function finCourse() {
   $("b-suivant").hidden = true;
   setTimeout(() => { if (ecran === "fin") { montrer("win"); $("b-carte").focus(); } }, 1400);
 }
-function avancerOmbre(dt) {
-  if (!ombre) return;
-  const o = ombre, parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
+/* ---------------- Plume, le moniteur de glisse ---------------- */
+function creerPlume(n) {
+  const bits = P.decoder(n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
+  // Bandes bleues : là où Plume appuie au sol (calculées d'avance en rejouant son parcours).
+  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
+  let debut = null;
+  for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
+    q.hold = !!bits[Math.floor(k / parTranche)];
+    q.step(P.SOUS_PAS);
+    const appuie = q.hold && q.p.ground;
+    if (appuie && debut === null) debut = q.p.x;
+    if (!appuie && debut !== null) { if (q.p.x - debut > 25) bandes.push([debut, q.p.x]); debut = null; }
+  }
+  return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes };
+}
+function pasPlume(o) {
+  o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
+  o.g.step(P.SOUS_PAS); o.pas++;
+}
+function avancerPlume(dt) {
+  if (!plume || !plume.present) return;
+  const o = plume;
   const ecart = o.g.p.x - g.p.x;   // en px du monde ; l'écran en montre ~1 150
   const vitesse = ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
   o.acc = Math.min(o.acc + dt * vitesse, 0.1);
-  while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") {
-    o.g.hold = !!o.bits[Math.floor(o.pas / parTranche)];
-    o.g.step(P.SOUS_PAS); o.pas++; o.acc -= P.SOUS_PAS;
-  }
+  while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") { pasPlume(o); o.acc -= P.SOUS_PAS; }
   if (o.g.etat !== "jeu") o.fini = true;   // arrivé : il disparaît
 }
-function drawOmbre(t) {
-  if (!ombre || ombre.fini || ecran === "accueil" || ecran === "carte") return;
-  const q = ombre.g.p, x = sx(q.x), y = sy(q.y), s = grossir(camera.scale);
+// Plume arrive en cours de niveau (fin du tutoriel) : son parcours est rejoué jusqu'un peu devant le joueur.
+function placerPlume(devant) {
+  const o = plume;
+  while (o.g.etat === "jeu" && o.g.p.x < g.p.x + devant) pasPlume(o);
+  o.present = true;
+}
+function drawPlume(t) {
+  if (!plume || !plume.present || plume.fini || ecran === "accueil" || ecran === "carte") return;
+  const q = plume.g.p, x = sx(q.x), y = sy(q.y), s = grossir(camera.scale);
   ctx.save();
-  if (x > W - 24) {          // devant, hors de l'écran : un petit fantôme au bord, avec l'avance en mètres
-    ctx.globalAlpha = 0.55;
-    drawPenguin(W - 34, Math.max(60, Math.min(H - 60, y)), s * 0.7, t, q);
-    ctx.globalAlpha = 0.9; ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px 'Baloo 2', sans-serif"; ctx.textAlign = "right";
-    ctx.fillText(`fantôme +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, Math.max(60, Math.min(H - 60, y)) - 26);
+  ctx.font = "bold 15px 'Baloo 2', sans-serif"; ctx.textAlign = "center";
+  if (x > W - 24) {          // devant, hors de l'écran : Plume en petit au bord, avec son avance en mètres
+    const yb = Math.max(60, Math.min(H - 60, y));
+    ctx.globalAlpha = 0.75;
+    drawPenguin(W - 34, yb, s * 0.7, t, q, ECHARPE_PLUME, true);
+    ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
+    ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, yb - 26);
   } else {
-    ctx.globalAlpha = 0.4;
-    drawPenguin(x, y, s, t, q);
-    if (ombre.g.hold) {        // il appuie : cercle qui pulse
-      ctx.globalAlpha = 0.6; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.7;
+    drawPenguin(x, y, s, t, q, ECHARPE_PLUME, true);
+    if (plume.g.hold) {        // il appuie : cercle bleu qui pulse
+      ctx.globalAlpha = 0.8; ctx.strokeStyle = ECHARPE_PLUME; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(x, y - 15 * s, (34 + 5 * Math.sin(t / 90)) * s, 0, 7); ctx.stroke();
     }
+    ctx.globalAlpha = 0.95; ctx.fillStyle = ECHARPE_PLUME; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.strokeText("Plume", x, y - 50 * s); ctx.fillText("Plume", x, y - 50 * s);
   }
   ctx.restore();
+}
+// Bandes bleues sur la neige : « bleu, j'appuie ; blanc, je lâche » (niveaux avec Plume).
+function drawBandes(x0) {
+  if (!plume || !plume.present || ecran === "accueil" || ecran === "carte") return;
+  const T = g.terrain, a = camera.x + x0 / camera.scale, b = camera.x + (W + 6) / camera.scale;
+  ctx.save();
+  ctx.lineWidth = Math.max(4, 9 * camera.scale); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(61,139,255,.8)";
+  const dy = 6 * camera.scale;
+  for (const [d, f] of plume.bandes) {
+    if (f < a || d > b) continue;
+    ctx.beginPath();
+    for (let x = Math.max(d, a); x <= Math.min(f, b); x += 8) {
+      const X = sx(x), Y = sy(T.h(x)) + dy;
+      x === Math.max(d, a) ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+// Point d'atterrissage (en l'air, niveaux avec Plume) : vert dans une descente (glisse parfaite), orange sinon.
+function drawAtterrissage(t) {
+  if (!plume || ecran !== "jeu" || g.p.ground) return;
+  const a = g.atterrissagePrevu();
+  if (!a) return;
+  const T = g.terrain, x = sx(a.x), y = sy(T.h(a.x)), bon = a.pente < -0.15;
+  if (x < -20 || x > W + 20) return;
+  const s = Math.max(0.7, camera.scale), r = (16 + 2 * Math.sin(t / 120)) * s;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(-Math.atan(a.pente));
+  ctx.strokeStyle = bon ? "#45e0a0" : "#ffb12a"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.6, r * 0.55, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-7 * s, -r - 14 * s); ctx.lineTo(7 * s, -r - 14 * s); ctx.lineTo(0, -r - 2 * s); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------------- Tutoriel guidé du 1-1 ----------------
+   Le joueur fait lui-même chaque geste. Chaque étape attend son moment (une descente, une montée, un
+   envol…), ralentit le jeu et montre la bulle ; le geste fait, le jeu repart. Si le moment passe sans
+   le geste, le jeu repart et l'étape attend le moment suivant. */
+const TUTO_LENT = 0.18;
+const TUTO_TEXTES = {
+  depart: "Pingo glisse <b>tout seul</b>. Ton doigt sert à aller <b>plus vite</b>.",
+  appuie: "Appuie et <b>garde le doigt</b> : Pingo se couche et accélère.",
+  lache: "<b>Lâche !</b> Pingo garde son élan pour monter.",
+  sommet: "Doigt levé au sommet : Pingo <b>s'envole</b> !",
+  air: "Retombe dans une <b>descente</b> : glisse parfaite !",
+  pique: "Trop loin ? <b>Appuie en l'air</b> : Pingo pique vers la neige.",
+  fin: "Je suis <b>Plume</b>, ton moniteur de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche.",
+};
+function rectEcran(wx, wy) {
+  const s = grossir(camera.scale), r = 46 * s, b = cv.getBoundingClientRect();
+  return { left: b.left + sx(wx) - r, top: b.top + sy(wy) - 15 * s - r, width: 2 * r, height: 2 * r };
+}
+const doigt = (dy = 0) => ({ x: innerWidth / 2, y: innerHeight * 0.78 + dy });
+function lancerTuto() {
+  tuto = { etape: "depart", vitesse: 0, actif: false, t: 0, sols: 0, b: null };
+  K.Tutoriel.ouvrir();
+  // après la première image : la caméra est placée, le projecteur tombe sur Pingo
+  setTimeout(() => { if (tuto && tuto.etape === "depart") bulleTuto("depart", { bouton: "C'est parti !", projecteur: true, ok: () => passer("appuie") }); }, 120);
+  K.Stats.track("tutorial_start", { level: "1-1" });
+}
+// Montre la bulle de l'étape `cle`. `geste` : "appui" (main qui appuie) ou "lache" (main qui se lève).
+function bulleTuto(cle, { bouton, ok, geste, projecteur, pres } = {}) {
+  const b = (tuto.b = { cle, bouton, ok, geste, projecteur, pres, id: (tuto.b ? tuto.b.id : 0) + 1 });
+  remontrerTuto();
+  return b;
+}
+function remontrerTuto() {
+  const b = tuto && tuto.b;
+  K.Tutoriel.ouvrir();
+  if (!b) return;
+  const zone = b.pres || rectEcran(g.p.x, g.p.y);
+  K.Tutoriel.projecteur(b.projecteur ? zone : null, true);
+  // sans projecteur, la bulle se tient plus haut, au-dessus des bosses qui arrivent
+  const place = b.projecteur ? zone : { ...zone, top: Math.max(innerHeight * 0.46, zone.top - 150) };
+  K.Tutoriel.main(b.geste === "appui" ? doigt() : b.geste === "lache" ? doigt(30) : null, b.geste === "lache" ? doigt(-50) : undefined);
+  const promesse = K.Tutoriel.bulle(TUTO_TEXTES[b.cle], { pres: place, bouton: b.bouton });
+  if (b.bouton) promesse.then(() => { if (tuto && tuto.b === b && ecran === "jeu") b.ok(); });
+}
+function activer(cle, opts = {}, vitesse = TUTO_LENT) { tuto.actif = true; tuto.vitesse = vitesse; tuto.t = 0; bulleTuto(cle, opts); }
+function desactiver() {
+  tuto.actif = false; tuto.info = false; tuto.vitesse = 1; tuto.b = null;
+  K.Tutoriel.cacherBulle(); K.Tutoriel.main(null); K.Tutoriel.projecteur(null);
+}
+function passer(etape) { desactiver(); tuto.etape = etape; tuto.t = 0; tuto.sols = 0; }
+function majTuto(dt) {
+  const p = g.p, T = g.terrain, pente = T.pente(p.x), haut = p.y - T.h(p.x);
+  tuto.t += dt;
+  if (tuto.b && tuto.b.projecteur) {   // le projecteur suit Pingo (ou Plume) pendant que le jeu attend
+    const q = tuto.etape === "fin" ? plume.g.p : p;
+    K.Tutoriel.projecteur(rectEcran(q.x, q.y), true);
+  }
+  if (p.ground && !tuto.auSol) tuto.sols++;
+  tuto.auSol = p.ground;
+  switch (tuto.etape) {
+    case "appuie":   // une descente : appuyer
+      if (!tuto.actif) { if (p.ground && pente < -0.12) { if (hold) passer("lache"); else activer("appuie", { geste: "appui" }); } }
+      else if (hold) passer("lache");
+      else if (!p.ground || pente > 0) desactiver();
+      break;
+    case "lache":    // le creux, avant la montée : lâcher
+      if (!tuto.actif) {
+        if (p.ground && pente > 0.04) { if (hold) activer("lache", { geste: "lache" }); else { activer("lache", {}, 1); tuto.info = true; } }
+      } else if (tuto.info ? tuto.t > 1.6 : !hold) { tuto.info = false; passer("sommet"); }
+      else if (!p.ground || pente < 0) desactiver();
+      break;
+    case "sommet":   // premier envol
+      if (!tuto.actif) { if (!p.ground && haut > 25) activer("sommet", {}, 0.3); }
+      else if (tuto.t > 1.1) { passer("air"); if (!p.ground) activer("air", {}, 0.5); }
+      break;
+    case "air":      // le point d'atterrissage, jusqu'à la neige
+      if (!tuto.actif) { if (!p.ground && haut > 60) activer("air", {}, 0.5); }
+      else if (p.ground) passer("pique");
+      break;
+    case "pique": {  // vol trop long : piquer
+      const prevu = !p.ground && haut > 90 && g.atterrissagePrevu();
+      if (!tuto.actif) {
+        if (prevu && !hold && prevu.pente > -0.15) activer("pique", { geste: "appui" });
+        else if ((tuto.sols >= 3 || tuto.t > 8) && p.ground) { activer("pique", {}, 1); tuto.info = true; }   // jamais trop loin : on le dit quand même
+      } else if (tuto.info ? tuto.t > 2.6 : hold) { tuto.info = false; passer("finAttente"); }
+      else if (p.ground && !tuto.info) desactiver();
+      break;
+    }
+    case "finAttente":   // on attend d'être bien posé, puis Plume arrive
+      if (p.ground && tuto.t > 0.8) {
+        passer("fin");
+        placerPlume(260);
+        tuto.vitesse = 0; hold = false;
+        bulleTuto("fin", { bouton: "D'accord !", projecteur: true, pres: rectEcran(plume.g.p.x, plume.g.p.y), ok: () => finTuto(true) });
+      }
+      break;
+  }
+}
+function finTuto(fini) {
+  if (!tuto) return;
+  tuto = null;
+  K.Tutoriel.fermer();
+  if (plume) plume.present = true;
+  if (fini) { save.vus.tuto = true; persist(); K.Stats.track("tutorial_done", { level: "1-1" }); }
 }
 function commencer() {
   ecran = "jeu";
@@ -1310,19 +1522,21 @@ function recommencer() {
   else lancerSansFin();
 }
 function quitterNiveau(raison) {
+  finTuto(false);
   if (niveauEnCours && K && K.Stats.enCours) K.Stats.quitter(raison);
 }
 
 function mettrePause() {
   if (ecran !== "jeu") return;
   ecran = "pause"; hold = false;
+  if (tuto) K.Tutoriel.fermer();
   if (g.mode === "essai") return ouvrirEssai();
   $("pause-texte").textContent = niveauEnCours ? `Niveau ${niveauEnCours.id} · ${nf(g.m)} m sur ${nf(niveauEnCours.long)}` : `${nf(g.m)} m · record ${nf(save.best)} m`;
   $("b-quitter").textContent = niveauEnCours ? (niveauEnCours.monde ? "Carte" : "Réglages") : "Accueil";
   montrer("pause");
   $("b-reprendre").focus();
 }
-function reprendre() { ecran = "jeu"; montrer(null); last = performance.now(); }
+function reprendre() { ecran = "jeu"; montrer(null); last = performance.now(); if (tuto) remontrerTuto(); }
 
 /* ---------------- Terrain d'essai ----------------
    Réglages gardés dans save.essai ; la fiche montre les valeurs à recopier pour les reprendre dans le jeu. */
@@ -1483,6 +1697,7 @@ $("b-essai-accueil").onclick = () => { Sound.clic(); allerAccueil(); };
 function perdu() {
   ecran = "fin";
   hold = false;
+  finTuto(false);
   Sound.splash();
   const p = g.p;
   chute = { t: 0, dansLeau: false };
@@ -1514,6 +1729,7 @@ function perdu() {
 function gagne() {
   ecran = "fin";
   hold = false;
+  finTuto(true);
   if (course) return finCourse();
   const n = niveauEnCours;
   const et = P.etoiles(g.score, g.total);
@@ -1539,6 +1755,28 @@ $("b-aventure").onclick = () => { Sound.unlock(); Sound.clic(); allerCarte(); };
 $("b-sansfin").onclick = () => { Sound.unlock(); Sound.clic(); lancerSansFin(); };
 $("b-comment").onclick = () => { Sound.clic(); montrer("comment"); };
 $("b-comment-ok").onclick = () => { Sound.clic(); montrer("accueil"); };
+$("b-revoir-tuto").onclick = () => { Sound.unlock(); Sound.clic(); save.vus.tuto = false; persist(); lancerNiveau(1, 1); };
+// Petits dessins de « Comment jouer » : une pente, Pingo, et le geste (doigt posé ou levé).
+function schemaComment(type) {
+  const neige = (d) => `<path d="${d} L54 40 L0 40Z" fill="#eaf6ff"/>`;
+  const pingo = (x, y, r = 0, echarpe = "#ff5a4e") => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="7" ry="4" fill="#14243a"/><ellipse cx="1" cy="1.5" rx="5" ry="2" fill="#fff"/><circle cx="6" cy="-1.5" r="3" fill="#14243a"/><path d="M8.5 -2 L11.5 -0.8 L8.5 0" fill="#ff9d2e"/><rect x="-11" y="-3" width="5" height="2" fill="${echarpe}"/></g>`;
+  const doigt = (x, y, pose) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#0b2340" stroke-width="1.5"/>` + (pose ? `<circle cx="${x}" cy="${y}" r="8.5" fill="none" stroke="#fff" stroke-width="1.5"/>` : `<path d="M${x} ${y - 8} l-3 4 h6z" fill="#fff"/>`);
+  const vol = (d, c = "#fff") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  const S = {
+    depart: neige("M0 22 Q12 14 24 24 T54 24") + pingo(14, 15, 20) + `<path d="M28 12 h10 m-4 -4 l4 4 l-4 4" stroke="#fff" stroke-width="1.6" fill="none"/>`,
+    appuie: neige("M0 10 Q27 10 54 34") + `<path d="M8 13 Q27 13 50 33" stroke="#3d8bff" stroke-width="3" fill="none"/>` + pingo(26, 9, 18) + doigt(44, 12, true),
+    lache: neige("M0 34 Q27 34 54 10") + pingo(26, 28, -22) + doigt(44, 26, false),
+    envol: neige("M0 30 Q14 10 27 26 T54 34") + pingo(20, 9, -10) + vol("M14 15 Q26 2 40 12"),
+    parfait: neige("M0 18 Q10 8 20 20 T54 34") + vol("M2 6 Q16 -2 32 20", "#45e0a0") + `<ellipse cx="36" cy="24" rx="6" ry="2" fill="none" stroke="#45e0a0" stroke-width="1.6" transform="rotate(30 36 24)"/>` + pingo(14, 5, 10),
+    pique: neige("M0 30 Q27 36 54 38") + vol("M4 8 Q24 2 48 12") + `<path d="M22 6 Q28 18 32 30" stroke="#ffd84d" stroke-width="1.6" fill="none"/>` + pingo(22, 8, 50) + doigt(44, 24, true),
+    salto: neige("M0 34 Q27 30 54 36") + `<path d="M20 22 a9 9 0 1 1 10 4" fill="none" stroke="#ffd84d" stroke-width="1.8"/><path d="M31 23 l-1 5 l-4 -2z" fill="#ffd84d"/>` + pingo(24, 13, -30),
+    plume: neige("M0 14 Q27 14 54 34") + `<path d="M4 17 Q22 17 34 26" stroke="#3d8bff" stroke-width="3" fill="none"/>` + pingo(32, 21, 25, "#3d8bff") + `<circle cx="35" cy="25" r="1.6" fill="#ffd84d"/>` + pingo(12, 10, 5),
+    poissons: [[14, 22, "#ffc93c"], [28, 12, "#4fc3ff"], [42, 22, "#ffd84d"]].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.6" fill="${c}"/><path d="M${x - 5} ${y} l-5 -3.5 v7z" fill="${c}"/>`).join(""),
+    banquise: `<rect y="26" width="54" height="14" fill="#0f4c81"/>` + `<path d="M14 40 L12 30 L15 24 L12 18 Q30 10 54 16 L54 40Z" fill="#cfe9ff"/>` + pingo(38, 10, 12),
+  };
+  return `<svg viewBox="0 0 54 40" aria-hidden="true">${S[type] || ""}</svg>`;
+}
+document.querySelectorAll("[data-schema]").forEach((b) => { b.innerHTML = schemaComment(b.dataset.schema); });
 $("b-son").onclick = () => { save.son = !save.son; persist(); $("b-son").textContent = "Son : " + (save.son ? "oui" : "non"); Sound.unlock(); Sound.clic(); };
 $("b-carte-retour").onclick = () => { Sound.clic(); allerAccueil(); };
 $("b-pause").onclick = () => { Sound.clic(); mettrePause(); };
@@ -1572,8 +1810,10 @@ function frame(t) {
   last = t;
   if (ecran === "jeu") {
     g.hold = hold;
-    for (let i = 0; i < 4 && ecran === "jeu"; i++) g.step(dt / 4);
-    avancerOmbre(dt); avancerCourse(dt);
+    const dj = dt * (tuto ? tuto.vitesse : 1);   // le tutoriel ralentit le jeu en attendant le geste
+    for (let i = 0; i < 4 && ecran === "jeu"; i++) g.step(dj / 4);
+    avancerPlume(dj); avancerCourse(dj);
+    if (tuto && ecran === "jeu") majTuto(dt);
     neige(dt);
     if (ecran === "jeu") hud();
   } else if (ecran === "accueil" || ecran === "carte") {
@@ -1617,7 +1857,7 @@ requestAnimationFrame(frame);
 window.__pingo = {
   get p() { return g.p; }, get g() { return g; },
   get state() { return ecran === "jeu" ? "play" : ecran === "pause" ? "pause" : ecran === "fin" ? (g.etat === "gagne" ? "win" : "over") : "menu"; },
-  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get ombre() { return ombre; }, get course() { return course; },
+  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get plume() { return plume; }, get tuto() { return tuto && tuto.etape; }, get course() { return course; },
 };
 })();
 </script>

@@ -357,12 +357,12 @@ function construire(id, plan) {
   { const gg = Pingo.creerPartie({ niveau, rejeu: true, on: (t, d) => { if (t === "atterrissage" && d.type === "parfait" && vols.some((v) => v.Cl && d.x > v.Cl.x && d.x < v.L.x + 500)) surCible++; } });
     const bits = Pingo.decoder(pf.entrees);
     for (let i = 0; gg.etat === "jeu" && i < bits.length; i++) { gg.hold = !!bits[i]; for (let k = 0; k < PAR_TRANCHE; k++) gg.step(SOUS_PAS); } }
-  // pingouin fantôme (tutoriel des premiers niveaux) : il rejoue le parcours parfait à côté du joueur
-  if (plan.fantome && pfPoissons) niveau.f = pfPoissons.entrees;
+  // Plume, le pingouin moniteur (premiers niveaux) : il rejoue le parcours parfait à côté du joueur
+  if (plan.moniteur && pfPoissons) niveau.f = pfPoissons.entrees;
   // course (essai) : parcours enregistrés de pingouins robots de niveaux différents, rejoués en jeu
   if (plan.course) {
     niveau.c = [];
-    const gr = Pingo.creerPartie({ niveau, fantome: true }), bitsB = [], robot = R.bon();
+    const gr = Pingo.creerPartie({ niveau, calcul: true }), bitsB = [], robot = R.bon();
     while (gr.etat === "jeu" && gr.time < 200) { const a = robot(gr) ? 1 : 0; bitsB.push(a); gr.hold = !!a; for (let k = 0; k < PAR_TRANCHE && gr.etat === "jeu"; k++) gr.step(SOUS_PAS); }
     niveau.c.push({ nom: "Pipo", e: Pingo.encoder(bitsB) });
     for (const [nom, prof] of plan.course) niveau.c.push({ nom, e: R.expert({ ...niveau, marge: 99 }, { ...R.PROFILS[prof], fonte: false }).entrees });
