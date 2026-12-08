@@ -17,24 +17,18 @@ function melanger(A, B, t) {
   return Math.round(lerp(A, B, t) * 100) / 100;
 }
 
+// Début du jeu (08/12) : des vagues continues, sommets et creux ronds (voir VAGUES dans construire-niveaux.mjs).
+// « N » : bosse normale ; « E1 », « E2 » : longue descente (élan), bosse de décollage, puis 1 ou 2 bosses plus
+// basses à survoler. La longueur du niveau vient des vagues.
+const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { relief: [380, 600, 650] },
+  saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] } };
 const PREMIERS = {
-  // Début du jeu (02/12) : départ en haut d'une petite bosse, 2 petites bosses rondes pour glisser et prendre
-  // de la vitesse, puis des bosses régulières asymétriques (montée courte, longue descente) : on décolle au
-  // sommet, on retombe dans la descente en glisse parfaite. La vitesse maximale monte au fil du niveau : les
-  // sauts vont de plus en plus loin (pas de plus en plus haut). Mesuré avec le geste enseigné : un vol par
-  // bosse, aucun « Boum ». La banquise suit un joueur qui fait ce geste.
-  "1-1": { long: 1200, vmax: [1050, 1700], marge: 10, variation: 0.02,
-    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [130, 160], montee: [320, 350], descente: [1150, 1350] },
-    elan: { bosses: 0, relief: [130, 320, 1150] }, glisse: { relief: [130, 320, 1150] },
-    saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0, or: 0 } },
-  "1-2": { long: 1500, vmax: [1100, 1900], marge: 9.5, variation: 0.02,
-    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [140, 175], montee: [320, 370], descente: [1150, 1450] },
-    elan: { bosses: 0, relief: [140, 320, 1150] }, glisse: { relief: [140, 320, 1150] },
-    saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0, or: 0 } },
-  "1-3": { long: 1800, vmax: [1150, 2000], marge: 9, variation: 0.02,
-    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [150, 185], montee: [330, 380], descente: [1200, 1500] },
-    elan: { bosses: 0, relief: [150, 330, 1200] }, glisse: { relief: [150, 330, 1200] },
-    saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0.4, or: 0 } },
+  "1-1": { vmax: [1400, 1600], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
+    vagues: { motifs: "N N N E1 N N N E1 N N N E1 N N" } },
+  "1-2": { vmax: [1450, 1700], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
+    vagues: { motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
+  "1-3": { vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
+    vagues: { motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
 };
 const MONDES = {
   1: {
@@ -68,18 +62,15 @@ export function plans() {
       let p = PREMIERS[id];
       if (!p) p = melanger(MONDES[m].de, MONDES[m].a, (i - debut) / (10 - debut));
       p = JSON.parse(JSON.stringify(p));
-      p.long = Math.round(p.long / 50) * 50; p.marge = Math.round(p.marge * 10) / 10;
+      if (p.long) p.long = Math.round(p.long / 50) * 50; p.marge = Math.round(p.marge * 10) / 10;
       p.elan.bosses = Math.round(p.elan.bosses); p.saut.recup = Math.round(p.saut.recup);
       L[id] = { ...p, ciel: CIEL[m], graine: m * 1000 + i * 37 + 11 };
     }
   }
-  // niveau test du terrain d'essai (02/12) : bosses progressives. Départ en haut d'une petite bosse, 2 petites
-  // bosses rondes (on glisse, on prend de la vitesse), puis des bosses régulières asymétriques (montée courte,
-  // longue descente) qui grandissent un peu ; la vitesse maximale monte (1 100 → 2 000) : les sauts vont de
-  // plus en plus loin. La banquise suit un joueur qui fait le geste enseigné.
-  L.test = { nom: "Niveau test : bosses progressives", long: 1500, vmax: [1100, 2000], marge: 8, graine: 7, ciel: 0, variation: 0.02,
-    progressif: { petites: { haut: 90, demi: 450, nombre: 2 }, haut: [140, 180], montee: [320, 380], descente: [1150, 1500] },
-    elan: { bosses: 0, relief: [140, 320, 1150] }, glisse: { relief: [140, 320, 1150] },
-    saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] }, poissons: { bleu: 0.25, or: 0.1 } };
+  // niveau test du terrain d'essai (08/12) : les 10 bosses du dessin validé (vagues continues, sommets et creux
+  // ronds ; deux longues descentes pour passer par-dessus une, puis deux bosses).
+  L.test = { nom: "Niveau test : vagues", vmax: [1400, 1700], marge: 6, graine: 7, ciel: 0, ...SANS_SAUT, poissons: { bleu: 0.25, or: 0.1 },
+    vagues: { points: [[0, 420], [700, 60], [650, 380], [550, 150], [550, 360], [950, 0], [600, 290], [520, 130], [620, 340], [800, 20],
+      [700, 400], [520, 190], [480, 320], [780, 40], [620, 340], [1000, -40], [560, 260], [480, 90], [480, 250], [700, 30], [700, 380]] } };
   return L;
 }
