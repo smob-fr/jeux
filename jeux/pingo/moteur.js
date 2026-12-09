@@ -351,7 +351,10 @@ function creerPartie(opts = {}) {
       const d = terrain.pente(p.x), len = Math.hypot(1, d), tx = 1 / len, ty = d / len;
       let s = p.vx * tx + p.vy * ty;
       const avant = s;
-      s += -gr * ty * dt;                       // la pente accélère ou freine
+      // la pente accélère ou freine ; niveau.appuiMontee (niveaux en grands vols) : rester appuyé dans une montée
+      // freine moins (part de la poussée DIVE gardée), pour qu'un joueur qui lâche un peu tard garde son élan
+      const grSol = hold && ty > 0 && niveau && niveau.appuiMontee != null ? G + DIVE * niveau.appuiMontee : gr;
+      s += -grSol * ty * dt;
       if (g.turboT > 0 && !construit) s += 1500 * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
       s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
