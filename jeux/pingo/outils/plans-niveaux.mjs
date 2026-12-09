@@ -20,15 +20,16 @@ function melanger(A, B, t) {
 // Début du jeu (08/12) : des vagues continues, sommets et creux ronds (voir VAGUES dans construire-niveaux.mjs).
 // « N » : bosse normale ; « E1 », « E2 » : longue descente (élan), bosse de décollage, puis 1 ou 2 bosses plus
 // basses à survoler. La longueur du niveau vient des vagues. moniteur : Plume, le pingouin moniteur, montre la glisse parfaite.
+// vDepart, vagues.plateau : départ doux sur un plateau en haut de la première colline (le temps de voir la descente).
 const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { relief: [380, 600, 650] },
   saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] } };
 const PREMIERS = {
   "1-1": { moniteur: true, vmax: [1400, 1600], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
-    vagues: { motifs: "N N N E1 N N N E1 N N N E1 N N" } },
+    vDepart: 150, vagues: { plateau: 450, motifs: "N N N E1 N N N E1 N N N E1 N N" } },
   "1-2": { moniteur: true, vmax: [1450, 1700], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
-    vagues: { motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
+    vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
   "1-3": { moniteur: true, vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
-    vagues: { motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
+    vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
 };
 const MONDES = {
   1: {

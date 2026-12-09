@@ -75,11 +75,18 @@ function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, ges
   const suivants = [], vus = new Set();
   for (const n of faisceau) {
     g.restaurer(n.e);
-    const enVol = !g.p.ground;
+    const enVol = !g.p.ground, haut = g.p.y - g.terrain.h(g.p.x);
+    const pq = enVol ? n.pq || 0 : 0, pl = enVol ? n.pl || 0 : 0;   // piqué de ce vol : 0 pas encore, 1 en cours (pl tranches), 2 fini
     for (const appui of [0, 1]) {
       if (auSol && enVol && appui) continue;            // auSol : on n'appuie jamais en l'air
       // geste : au sol, il fait le geste enseigné (appuie dans les descentes, lâche ailleurs) ; il ne choisit qu'en l'air
       if (geste && !enVol && appui !== (g.terrain.pente(g.p.x) < -0.02 ? 1 : 0)) continue;
+      // geste, en l'air : au plus un piqué par vol, d'un seul appui d'au moins 0,2 s (sinon c'est un salto),
+      // et lâché avant de toucher la neige (à moins de 50 px du sol)
+      if (geste && enVol) {
+        if (appui && (pq === 2 || haut < 50)) continue;
+        if (!appui && pq === 1 && pl < 4 && haut >= 50) continue;
+      }
       g.restaurer(n.e); g.hold = !!appui;
       for (let k = 0; k < PAR_TRANCHE && g.etat === "jeu"; k++) g.step(SOUS_PAS);
       const bits = { a: appui, avant: n.bits };
@@ -87,11 +94,12 @@ function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, ges
         const liste = []; for (let b = bits; b; b = b.avant) liste.push(b.a);
         return { faisceau, gagne: liste.reverse(), temps: g.time };
       }
-      const p = g.p, cle = `${Math.round(p.x / 12)},${Math.round(p.y / 12)},${Math.round(p.vx / 25)},${Math.round(p.vy / 25)},${p.ground ? 1 : 0}`;
+      const npq = !enVol ? 0 : appui ? 1 : pq === 1 ? 2 : pq, npl = appui && enVol ? pl + 1 : 0;
+      const p = g.p, cle = `${Math.round(p.x / 12)},${Math.round(p.y / 12)},${Math.round(p.vx / 25)},${Math.round(p.vy / 25)},${p.ground ? 1 : 0},${geste ? npq : 0}`;
       if (vus.has(cle)) continue;
       vus.add(cle);
       const e = g.sauver();
-      suivants.push({ e, bits, note: noter(g, prevoir) });
+      suivants.push({ e, bits, note: noter(g, prevoir), pq: npq, pl: npl });
     }
   }
   suivants.sort((a, b) => b.note - a.note);

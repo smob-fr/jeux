@@ -212,7 +212,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus.</span></div>
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
       <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
-      <div><b data-schema="plume"></b><span><strong>Plume</strong>, ton moniteur, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : il appuie ; blanc : il lâche.</span></div>
+      <div><b data-schema="plume"></b><span><strong>Plume</strong>, ton moniteur, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : il appuie ; blanc : il lâche. En l'air, sa <strong>traînée bleue</strong> : il pique, une seule fois par vol.</span></div>
       <div><b data-schema="poissons"></b><span>Les poissons remplissent le <strong>turbo</strong>. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
       <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
     </div>
@@ -1314,22 +1314,14 @@ function finCourse() {
 /* ---------------- Plume, le moniteur de glisse ---------------- */
 function creerPlume(n) {
   const bits = P.decoder(n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
-  // Bandes bleues : là où Plume appuie au sol (calculées d'avance en rejouant son parcours).
-  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
-  let debut = null;
-  for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
-    q.hold = !!bits[Math.floor(k / parTranche)];
-    q.step(P.SOUS_PAS);
-    const appuie = q.hold && q.p.ground;
-    if (appuie && debut === null) debut = q.p.x;
-    if (!appuie && debut !== null) {
-      const der = bandes[bandes.length - 1];
-      if (der && debut - der[1] < 60) der[1] = q.p.x;   // un petit trou (un rebond) ne coupe pas la bande
-      else if (q.p.x - debut > 25) bandes.push([debut, q.p.x]);
-      debut = null;
-    }
+  // Bandes bleues : toutes les descentes du niveau (pas seulement celles où Plume touche la neige), pour qu'elles
+  // restent justes même quand le joueur n'est plus sur le chemin de Plume : là où tu glisses en bleu, appuie.
+  const bandes = [];
+  for (let i = 0, pts = g.terrain.pts; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (a.y - b.y > 8 && b.x > 0) { const m = (b.x - a.x) * 0.04; bandes.push([Math.max(0, a.x + m), b.x - m]); }
   }
-  return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes };
+  return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes, trace: [] };
 }
 function pasPlume(o) {
   o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
@@ -1343,6 +1335,11 @@ function avancerPlume(dt) {
   o.acc = Math.min(o.acc + dt * vitesse, 0.1);
   while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") { pasPlume(o); o.acc -= P.SOUS_PAS; }
   if (o.g.etat !== "jeu") o.fini = true;   // arrivé : il disparaît
+  // traînée bleue pendant qu'il pique en l'air (elle s'efface ensuite)
+  const q = o.g.p;
+  if (o.g.hold && !q.ground) o.trace.push({ x: q.x, y: q.y, vie: 1 });
+  for (const t of o.trace) t.vie -= dt * 1.2;
+  o.trace = o.trace.filter((t) => t.vie > 0);
 }
 // Plume arrive en cours de niveau (fin du tutoriel) : son parcours est rejoué jusqu'un peu devant le joueur.
 function placerPlume(devant) {
@@ -1355,6 +1352,15 @@ function drawPlume(t) {
   const q = plume.g.p, x = sx(q.x), y = sy(q.y), s = grossir(camera.scale);
   ctx.save();
   ctx.font = "bold 15px 'Baloo 2', sans-serif"; ctx.textAlign = "center";
+  if (plume.trace.length > 1) {   // traînée du piqué en l'air
+    ctx.lineCap = "round"; ctx.strokeStyle = ECHARPE_PLUME;
+    for (let k = 1; k < plume.trace.length; k++) {
+      const a = plume.trace[k - 1], b = plume.trace[k];
+      ctx.globalAlpha = 0.8 * b.vie; ctx.lineWidth = Math.max(5, 16 * camera.scale) * b.vie;
+      ctx.beginPath(); ctx.moveTo(sx(a.x), sy(a.y) - 12 * s); ctx.lineTo(sx(b.x), sy(b.y) - 12 * s); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   if (x > W - 24) {          // devant, hors de l'écran : Plume en petit au bord, avec son avance en mètres
     const yb = Math.max(60, Math.min(H - 60, y));
     ctx.globalAlpha = 0.75;
@@ -1364,12 +1370,15 @@ function drawPlume(t) {
   } else {
     ctx.globalAlpha = 0.7;
     drawPenguin(x, y, s, t, q, ECHARPE_PLUME, true);
+    const pique = plume.g.hold && !q.ground;
     if (plume.g.hold) {        // il appuie : cercle bleu qui pulse
       ctx.globalAlpha = 0.8; ctx.strokeStyle = ECHARPE_PLUME; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(x, y - 15 * s, (34 + 5 * Math.sin(t / 90)) * s, 0, 7); ctx.stroke();
     }
+    const nom = pique ? "Pique !" : "Plume";
     ctx.globalAlpha = 0.95; ctx.fillStyle = ECHARPE_PLUME; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.85)";
-    ctx.strokeText("Plume", x, y - 50 * s); ctx.fillText("Plume", x, y - 50 * s);
+    if (pique) ctx.font = "800 18px 'Baloo 2', sans-serif";
+    ctx.strokeText(nom, x, y - 50 * s); ctx.fillText(nom, x, y - 50 * s);
   }
   ctx.restore();
 }
@@ -1403,7 +1412,7 @@ const TUTO_TEXTES = {
   sommet: "Doigt levé au sommet : Pingo <b>s'envole</b> !",
   air: "Retombe dans une <b>descente</b> : glisse parfaite !",
   pique: "Trop loin ? <b>Appuie en l'air</b> : Pingo pique vers la neige.",
-  fin: "Je suis <b>Plume</b>, ton moniteur de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche.",
+  fin: "Je suis <b>Plume</b>, ton moniteur de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche. En l'air, ma <b>traînée bleue</b> : je pique.",
 };
 function rectEcran(wx, wy) {
   const s = grossir(camera.scale), r = 46 * s, b = cv.getBoundingClientRect();

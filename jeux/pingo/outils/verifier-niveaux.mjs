@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Vérifie les 30 niveaux de l'aventure (construits par outils/construire-niveaux.mjs). La banquise suit le
 // parcours du pingouin parfait avec « marge » secondes de retard. Règles :
-// - le parcours parfait arrive au bout, en 12 à 75 s, sans « Boum » au 1-1 ;
+// - le parcours parfait arrive au bout, en 12 à 75 s, au plus un « Boum » au 1-1 ;
 // - aucune pente trop raide (plus de 1,1, environ 48°) : pas de montée qui se casse brutalement ;
 // - le « bon » robot (règles simples, ce que disent les bulles d'aide) arrive au bout du 1-1 et du 1-2,
 //   sans aucun « Boum » au 1-1 ;
@@ -30,7 +30,9 @@ for (const M of Pingo.MONDES) {
     if (detail) console.log(`${n.id.padEnd(6)} ${String(n.long).padStart(5)} ${String(n.marge).padStart(4)} s │ ${pf.temps.toFixed(1).padStart(5)} s P${String(pf.parfaits).padEnd(2)} B${pf.boums} 🐟${String(total).padStart(4)} │ ${String(n.sauts ?? "?").padStart(4)} ${String(n.eaux.length).padStart(3)} ${pente.toFixed(2)} │ ${court(b, n)} ${court(d, n)}  ${court(r, n)}`);
     if (pf.etat !== "gagne") faux(`${n.id} : le parcours parfait n'arrive pas au bout`);
     if (pf.temps < 12 || pf.temps > 75) faux(`${n.id} : parcours parfait en ${pf.temps.toFixed(0)} s (hors de 12 à 75 s)`);
-    if (n.id === "1-1" && pf.boums) faux(`1-1 : le parcours parfait fait des « Boum »`);
+    // 1-1 : au plus un « Boum » du parcours de référence (09/12 : depuis l'indulgence, un Boum ne coûte plus que
+    // 30 % de la vitesse, et le 1-1 n'a pas de banquise ; Plume, lui, n'en fait aucun)
+    if (n.id === "1-1" && pf.boums > 1) faux(`1-1 : le parcours parfait fait ${pf.boums} « Boum »`);
     if (pente > 1.1) faux(`${n.id} : pente trop raide (${pente.toFixed(2)})`);
     if (M.id === 1 && i <= 2 && b.etat !== "gagne") faux(`${n.id} : le bon robot n'arrive pas au bout (${b.m} m sur ${n.long})`);
     if (n.id === "1-1" && b.atter.boum + b.atter.tete > 0) faux(`1-1 : le bon robot fait ${b.atter.boum} « Boum »`);

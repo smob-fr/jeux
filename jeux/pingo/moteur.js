@@ -9,6 +9,14 @@ const G = 1150;          // gravité
 const DIVE = 3400;       // poussée supplémentaire quand on appuie, au sol
 const PIQUE = 4200;      // en l'air, appuyer fait piquer : le pingouin redescend nettement plus vite
 const MIN_SPEED = 230, MAX_SPEED = 2300;
+// Indulgence (09/12) : une petite erreur ne doit pas faire perdre tout le niveau. Réglages mesurés avec des
+// joueurs simulés qui piquent 0,1 à 0,2 s en retard (voir CLAUDE.md). Modifiable pour les essais (Pingo.INDULGENCE).
+// Niveaux seulement (aventure, niveau test, course) : le sans fin et le terrain d'essai gardent 0,88 / rien / 230.
+const INDULGENCE = {
+  parfait: 0.75,   // glisse parfaite si l'atterrissage est aligné avec la descente à ce cosinus près (0,75 : 41° ; avant 0,88 : 28°)
+  garde: 0.7,      // atterrissage « dur » ou « Boum » : on garde au moins 70 % de la vitesse (avant : rien de garanti)
+  minSol: 600,     // vitesse minimale au sol : une montée ne fait jamais descendre plus bas (avant : 230, on remontait au ralenti)
+};
 const FISH_FOR_TURBO = 8;
 const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
 const BONUS_TURBO = 300;   // vitesse maximale en plus pendant le turbo
@@ -217,7 +225,9 @@ function creerPartie(opts = {}) {
   const trace = parfait && parfait.trace;
   const F = Object.assign({ v0: 400, acc: 10, max: 1500, ecart: 2500, debut: -1100 }, !trace && niveau ? { v0: 300, acc: 150, max: 1000, ecart: 3000, debut: -1500 } : null);
 
-  const p = { x: 0, y: terrain.h(0), vx: 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
+  // départ : en haut de la première colline ; niveau.vDepart (premiers niveaux) : élan plus doux, pour avoir le
+  // temps de voir la première descente arriver
+  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
   const g = {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
     tempsParfait: parfait ? parfait.temps : null, eaux,
@@ -286,7 +296,7 @@ function creerPartie(opts = {}) {
       s = Math.max(MIN_SPEED, s * 0.35);
       p.flipping = false; p.flip = 0;
       type = "tete"; g.boums++;
-    } else if (align > 0.88 && ty < -0.05) {             // dans le sens de la descente (à 28° près)
+    } else if (align > (niveau ? INDULGENCE.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
       s = s * (1.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100;   // +12 %, jusqu'à +20 % après un long vol
       type = "parfait"; g.parfaits++;
     } else {
@@ -294,6 +304,7 @@ function creerPartie(opts = {}) {
       // dans la neige) ; « Boum » seulement pour un vrai choc (plus de 60° d'écart)
       type = align < 0.5 ? "boum" : "dur";
       if (type === "boum") g.boums++;
+      if (niveau) s = Math.max(s, v * INDULGENCE.garde);
     }
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
@@ -348,7 +359,7 @@ function creerPartie(opts = {}) {
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
       const lim = VMAX + (g.turboT > 0 ? bonusTurbo : 0);
       if (s > lim) { const b = Math.min(s, Math.max(avant, lim)); s = Math.max(lim, b - (b - lim) * ESTOMPE * dt); }
-      s = Math.max(enJeu ? MIN_SPEED : 0, s);
+      s = Math.max(enJeu ? (niveau ? INDULGENCE.minSol : MIN_SPEED) : 0, s);
       if (dansEau) s = Math.min(s, VITESSE_EAU);
       p.vx = s * tx; p.vy = s * ty;
       // Décollage : au sommet d'une bosse, si la vitesse est trop forte pour suivre la courbe et qu'on n'appuie pas.
@@ -553,7 +564,7 @@ function etoiles(score, total) {
 }
 
 const Pingo = {
-  PX_PER_M, G, DIVE, MIN_SPEED, MAX_SPEED, FISH_FOR_TURBO, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
+  PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, FISH_FOR_TURBO, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
   PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };

@@ -49,6 +49,8 @@ function pointsVagues(plan) {
   if (plan.vagues.points) liste.push(...plan.vagues.points);
   else {
     liste.push([0, 420]);
+    // plateau de départ (premiers niveaux) : on part doucement du haut de la colline, le temps de voir venir la descente
+    if (plan.vagues.plateau) liste.push([plan.vagues.plateau, 405]);
     const vague = (B) => {   // un creux puis un sommet, sans pente plus raide que ~1 (45°)
       const yp = liste[liste.length - 1][1], c = entre(B.creux), h = entre(B.haut);
       liste.push([Math.max(entre(B.descente), (yp - c) * Math.PI / 2), c], [Math.max(entre(B.montee), (h - c) * Math.PI / 2), h]);
@@ -302,6 +304,7 @@ function construire(id, plan) {
 
   const niveau = {
     id, nom: plan.nom, long: plan.long, vmax: plan.vmax, ciel: plan.ciel, graine: plan.graine, sig, sauts: n,
+    ...(plan.vDepart != null ? { vDepart: plan.vDepart } : {}),
     points: pts.map((q) => [Math.round(q.x), Math.round(q.y)]),
     poissonsFixes: poissons.filter(([x]) => x < finX - 250),
     eaux: eaux.slice(),
@@ -327,7 +330,7 @@ function construire(id, plan) {
     // retomber dans une descente, par-dessus une ou deux bosses) ; la banquise suit le geste enseigné
     // geste : au sol, il appuie dans toute la descente et lâche ailleurs (ce qu'enseignent le tutoriel et les
     // bandes bleues de Plume) ; il ne choisit qu'en l'air. Aussi rapide que sans contrainte (mesuré le 09/12).
-    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 120, prevoir: true, auSol: false, geste: true });
+    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true });
   } else pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { auSol: !plan.regulier });
   if (plan.regulier || fait) {
     // poissons le long des vols du pingouin parfait (ou du joueur de référence) (ils montrent la trajectoire), gros poissons au sommet
