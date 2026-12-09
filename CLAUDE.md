@@ -178,6 +178,11 @@ sur **https://smob-fr.github.io/jeux/** :
 
 - **Quand** : à chaque envoi sur `main` (ou à la main : onglet *Actions* › « Publier les jeux » ›
   *Run workflow*). Les autres branches ne publient rien ; elles lancent seulement les tests (`tests.yml`).
+- **Tests à chaque envoi** (`tests.yml`) : seulement les jeux modifiés (`outils/jeux-modifies.mjs` : un fichier
+  dans `jeux/<nom>/` → ce jeu ; un fichier commun, `kit/`, `outils/`, `.github/`… → tous ; seulement de la
+  documentation → aucun), un jeu par machine en parallèle, puis un « bilan ». Un envoi suivant sur la même
+  branche annule les tests en cours. Avant (jusqu'au 10/12), tous les jeux l'un après l'autre et deux fois par
+  envoi (~9 min 30, dont 5 min 30 pour Max).
 - **Comment** (`.github/workflows/pages.yml`) : `npm install`, Playwright, **`npm test`** (si un test
   échoue, rien n'est publié et l'ancienne version reste en ligne), puis **`npm run site`**
   (`outils/construire-site.mjs`) : pour chaque dossier de `jeux/`, `npm run build`, puis copie de son

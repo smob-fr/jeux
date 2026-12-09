@@ -1,15 +1,55 @@
-# Tests du kit, conventions et tests de chaque jeu, à chaque envoi et à chaque demande de fusion.
+# Tests à chaque envoi : seulement les jeux modifiés (tous si le code commun change), un jeu par machine, en
+# parallèle. La publication (pages.yml) reteste tout avant de mettre en ligne.
+#   - choix : outils/jeux-modifies.mjs compare la branche à main (sur main : à l'envoi précédent) ;
+#   - jeu : « node outils/tester-tout.mjs <jeu> » (kit, conventions, puis npm test du jeu), un par jeu ;
+#   - bilan : un seul résultat à regarder (vert si tous les jeux testés passent, ou si rien n'est à tester).
+# Un seul déclencheur (l'envoi) : les résultats s'affichent aussi dans la demande de fusion, sans tout relancer
+# une seconde fois. Un nouvel envoi sur la même branche annule les tests encore en cours de l'envoi précédent.
+# « Run workflow » (à la main) teste tous les jeux.
 name: Tests
 on:
   push:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  tests:
+  choix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jeux: ${{ steps.choix.outputs.jeux }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: choix
+        env:
+          AVANT: ${{ github.event.before }}
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENEMENT" = "workflow_dispatch" ]; then base=""
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then base="$AVANT"
+          else base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
+          fi
+          jeux="$(node outils/jeux-modifies.mjs "$base")"
+          echo "Jeux à tester : $jeux"
+          echo "jeux=$jeux" >> "$GITHUB_OUTPUT"
+  jeu:
+    needs: choix
+    if: needs.choix.outputs.jeux != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        jeu: ${{ fromJSON(needs.choix.outputs.jeux) }}
+    name: Jeu ${{ matrix.jeu }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,4 +60,18 @@ jobs:
           python-version: "3.13"
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: node outils/tester-tout.mjs ${{ matrix.jeu }}
+  bilan:
+    needs: [choix, jeu]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          CHOIX: ${{ needs.choix.result }}
+          JEUX: ${{ needs.jeu.result }}
+        run: |
+          echo "Choix : $CHOIX ; jeux : $JEUX"
+          if [ "$CHOIX" != "success" ]; then exit 1; fi
+          if [ "$JEUX" != "success" ] && [ "$JEUX" != "skipped" ]; then exit 1; fi
+          echo "Tout passe."
