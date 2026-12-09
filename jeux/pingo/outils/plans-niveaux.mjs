@@ -19,7 +19,7 @@ function melanger(A, B, t) {
 
 // Début du jeu (08/12) : des vagues continues, sommets et creux ronds (voir VAGUES dans construire-niveaux.mjs).
 // « N » : bosse normale ; « E1 », « E2 » : longue descente (élan), bosse de décollage, puis 1 ou 2 bosses plus
-// basses à survoler. La longueur du niveau vient des vagues. moniteur : Plume, le pingouin moniteur, montre la glisse parfaite.
+// basses à survoler. La longueur du niveau vient des vagues. moniteur : Plume, la monitrice, montre la glisse parfaite.
 // vDepart, vagues.plateau : départ doux sur un plateau en haut de la première colline (le temps de voir la descente).
 const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { relief: [380, 600, 650] },
   saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] } };

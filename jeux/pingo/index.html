@@ -212,7 +212,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus.</span></div>
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
       <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
-      <div><b data-schema="plume"></b><span><strong>Plume</strong>, ton moniteur, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : il appuie ; blanc : il lâche. En l'air, sa <strong>traînée bleue</strong> : il pique, une seule fois par vol.</span></div>
+      <div><b data-schema="plume"></b><span><strong>Plume</strong>, ta monitrice, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : elle appuie ; blanc : elle lâche. En l'air, sa <strong>traînée bleue</strong> : elle pique. Ensuite, <strong>elle te défie</strong> : arrive avant elle pour la 3ᵉ étoile.</span></div>
       <div><b data-schema="poissons"></b><span>Les poissons remplissent le <strong>turbo</strong>. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
       <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
     </div>
@@ -436,11 +436,13 @@ let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
-// Plume, le moniteur de glisse (premiers niveaux, niveau.f) : écharpe bleue et sifflet. Il rejoue la glisse
+// Plume, la monitrice de glisse (premiers niveaux, niveau.f) : écharpe bleue et sifflet. Elle rejoue la glisse
 // parfaite au même pas de calcul que le constructeur de niveaux (1/240 s, appuis par tranche de 0,05 s).
-// Il attend le joueur : loin devant, il avance au ralenti (même trajectoire, rejouée plus lentement) ;
-// derrière, il accélère pour repasser devant. Un cercle autour de lui : il appuie. Sur la neige, des bandes
-// bleues montrent où il appuie (« bleu, j'appuie ; blanc, je lâche »).
+// Elle attend le joueur : loin devant, elle avance au ralenti (même trajectoire, rejouée plus lentement) ;
+// derrière, elle accélère pour repasser devant. Un cercle autour d'elle : elle appuie. Sur la neige, des bandes
+// bleues montrent où elle appuie (« bleu, j'appuie ; blanc, je lâche »).
+// Défi (à partir du 1-4, niveau.d) : elle file vers l'igloo en temps réel, sans attendre ni bandes ; arriver
+// avant elle donne la 3e étoile.
 let plume = null;
 const ECHARPE_PLUME = "#3d8bff";
 // Tutoriel guidé du 1-1 (premier lancement, ou « Revoir le tutoriel ») : le jeu ralentit et attend le geste.
@@ -981,7 +983,7 @@ function drawPenguin(x, y, s, t, p = g.p, echarpe = "#ff5a4e", sifflet = false) 
   ctx.fillStyle = "#ff9d2e"; ctx.beginPath(); ctx.moveTo(31, -6); ctx.lineTo(40, -2); ctx.lineTo(31, 0); ctx.closePath(); ctx.fill();
   // Écharpe autour du cou
   ctx.fillStyle = echarpe; ctx.beginPath(); ctx.ellipse(12, -6, 4.5, 9, 0.3, 0, 7); ctx.fill();
-  if (sifflet) {   // Plume, le moniteur : un sifflet jaune au bout d'un cordon
+  if (sifflet) {   // Plume, la monitrice : un sifflet jaune au bout d'un cordon
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(13, 1); ctx.quadraticCurveTo(15, 7, 19, 8); ctx.stroke();
     ctx.fillStyle = "#ffd84d"; ctx.beginPath(); ctx.ellipse(21, 9, 4, 2.6, 0.2, 0, 7); ctx.fill();
@@ -1051,7 +1053,11 @@ function hud() {
   if (g.niveau && (g.niveau.monde || !g.niveau.sansBanquise)) {
     $("dist").innerHTML = `${nf(Math.min(m, g.niveau.long))}<small> / ${nf(g.niveau.long)} m</small>`;
     const s1 = Math.ceil(g.total * P.SEUILS[0]), s2 = Math.ceil(g.total * P.SEUILS[1]);
-    $("fishes").innerHTML = `🐟 ${g.score}<span class="mini">${g.score >= s1 ? "<b>★</b>" : "★"}${g.score >= s2 ? "<b>★</b>" : "★"}</span>`;
+    // défi de Plume : 2e étoile aux poissons, 3e allumée tant qu'on est devant Plume
+    const devant = plume && plume.defi && !(plume.fini && plume.g.etat === "gagne") && g.p.x >= plume.g.p.x;
+    $("fishes").innerHTML = plume && plume.defi
+      ? `🐟 ${g.score}<span class="mini">${g.score >= s1 ? "<b>★</b>" : "★"}${devant ? "<b>★</b>" : "★"}</span>`
+      : `🐟 ${g.score}<span class="mini">${g.score >= s1 ? "<b>★</b>" : "★"}${g.score >= s2 ? "<b>★</b>" : "★"}</span>`;
     $("goal-bar").firstElementChild.style.width = Math.min(100, p.x / g.finX * 100) + "%";
   } else if (g.mode === "essai" || (g.niveau && g.niveau.sansBanquise)) {
     $("dist").innerHTML = `${nf(m)}<small> m</small>`;
@@ -1163,6 +1169,7 @@ const NOUVEAUX = {
   bleu: { titre: "Le poisson bleu", texte: "Il vaut 3 poissons. Il nage haut au-dessus des bosses : arrive vite au sommet et lâche pour t'envoler jusqu'à lui." },
   or: { titre: "Le poisson d'or", texte: "Il vaut 5 poissons, et il est encore plus haut. Prends un maximum d'élan dans les descentes, puis vole !" },
   banquise: { titre: "La banquise", texte: "Elle fond derrière toi et te suit. Si elle te rattrape, plouf ! Glisse bien pour rester devant : la jauge « Banquise » se remplit quand elle se rapproche." },
+  defi: { titre: "Plume te défie !", texte: "Tu sais glisser : Plume ne t'attend plus. Elle file vers l'igloo : arrive avant elle pour gagner la 3ᵉ étoile. La 2ᵉ, ce sont toujours les poissons." },
   eau: { titre: "La crevasse", texte: "Une crevasse pleine d'eau te sépare de la bosse d'en face. Prends assez d'élan pour la survoler : si tu tombes dedans, tu perds toute ta vitesse !" },
 };
 // Vignette de la fiche « Nouveau ! » : le poisson, ou une crevasse entre deux bosses.
@@ -1183,6 +1190,23 @@ function dessinerNouveau(cx, w, h, type) {
     cx.restore();
     cx.strokeStyle = "#ffffff"; cx.lineWidth = 2;
     cx.beginPath(); cx.moveTo(70, h * 0.3); cx.lineTo(86, h * 0.3); cx.moveTo(80, h * 0.24); cx.lineTo(86, h * 0.3); cx.lineTo(80, h * 0.36); cx.stroke();
+    return;
+  }
+  if (type === "defi") {   // une colline, Pingo et Plume côte à côte, le drapeau d'arrivée au loin
+    cx.fillStyle = "#eaf6ff";
+    cx.beginPath(); cx.moveTo(0, h); cx.lineTo(0, h * 0.4); cx.quadraticCurveTo(w * 0.5, h * 0.45, w, h * 0.8); cx.lineTo(w, h); cx.fill();
+    cx.strokeStyle = "#14243a"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(w - 22, h * 0.78); cx.lineTo(w - 22, h * 0.45); cx.stroke();
+    for (let k = 0; k < 4; k++) { cx.fillStyle = k % 2 ? "#14243a" : "#ffffff"; cx.fillRect(w - 21, h * 0.45 + k * 5, 14, 5); }
+    for (const [x, ech] of [[w * 0.32, "#3d8bff"], [w * 0.52, "#ff5a4e"]]) {
+      const y = h * 0.44 + (x / w) * h * 0.12;
+      cx.save(); cx.translate(x, y - 8); cx.rotate(0.2);
+      cx.fillStyle = "#14243a"; cx.beginPath(); cx.ellipse(0, 0, 13, 7, 0, 0, 7); cx.fill();
+      cx.fillStyle = "#ffffff"; cx.beginPath(); cx.ellipse(1, 3, 10, 4, 0, 0, Math.PI); cx.fill();
+      cx.fillStyle = ech; cx.fillRect(-16, -5, 9, 3);
+      cx.fillStyle = "#14243a"; cx.beginPath(); cx.arc(11, -3, 5, 0, 7); cx.fill();
+      cx.fillStyle = "#ff9d2e"; cx.beginPath(); cx.moveTo(15, -4); cx.lineTo(20, -2); cx.lineTo(15, 0); cx.fill();
+      cx.restore();
+    }
     return;
   }
   if (type !== "eau") return drawFish(w / 2, h / 2 + 4, 1.25, type, 300, cx);
@@ -1217,6 +1241,7 @@ function demarrerNiveau(n) {
   niveauEnCours = n;
   demarrerMoteur({ niveau: n });
   if (n.f) plume = creerPlume(n);
+  else if (n.d) plume = creerPlume(n, true);
   aide = n.aide === "rythme" ? { type: "rythme", jusqua: n.numero === 1 ? null : 500 } : n.aide === "salto" ? { type: "salto" } : null;
   if (aide && aide.type === "rythme") { save.vus.rythme = true; persist(); }
   $("goal-meter").hidden = false;
@@ -1224,7 +1249,7 @@ function demarrerNiveau(n) {
   if (K) K.Stats.debut(n.monde ? "aventure" : "essai", n.id, { monde: n.monde });
   toast(n.monde ? `Niveau ${n.id}` : n.id === "editeur" ? "Mes bosses" : n.id === "course" ? "Course : premier à l'igloo !" : "Niveau test");
   if (plume && n.tuto && !save.vus.tuto && K && K.Tutoriel) { plume.present = false; lancerTuto(); }
-  else if (plume) setTimeout(() => { if (plume && plume.present && g.time < 4) toast("Fais comme Plume !"); }, 1400);
+  else if (plume) setTimeout(() => { if (plume && plume.present && g.time < 4) toast(plume.defi ? "Plume te défie : arrive avant elle !" : "Fais comme Plume !"); }, 1400);
 }
 /* ---------------- Course (essai) ---------------- */
 function lancerCourse() {
@@ -1311,17 +1336,26 @@ function finCourse() {
   $("b-suivant").hidden = true;
   setTimeout(() => { if (ecran === "fin") { montrer("win"); $("b-carte").focus(); } }, 1400);
 }
-/* ---------------- Plume, le moniteur de glisse ---------------- */
-function creerPlume(n) {
-  const bits = P.decoder(n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
-  // Bandes bleues : toutes les descentes du niveau (pas seulement celles où Plume touche la neige), pour qu'elles
-  // restent justes même quand le joueur n'est plus sur le chemin de Plume : là où tu glisses en bleu, appuie.
-  const bandes = [];
-  for (let i = 0, pts = g.terrain.pts; i + 1 < pts.length; i++) {
-    const a = pts[i], b = pts[i + 1];
-    if (a.y - b.y > 8 && b.x > 0) { const m = (b.x - a.x) * 0.04; bandes.push([Math.max(0, a.x + m), b.x - m]); }
+/* ---------------- Plume, la monitrice de glisse ---------------- */
+function creerPlume(n, defi = false) {
+  const bits = P.decoder(defi ? n.d : n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
+  // Parcours rejoué d'avance : bandes bleues là où Plume appuie au sol (le parcours idéal), et temps d'arrivée.
+  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
+  let debut = null;
+  for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
+    q.hold = !!bits[Math.floor(k / parTranche)];
+    q.step(P.SOUS_PAS);
+    const appuie = q.hold && q.p.ground;
+    if (appuie && debut === null) debut = q.p.x;
+    if (!appuie && debut !== null) {
+      const der = bandes[bandes.length - 1];
+      if (der && debut - der[1] < 60) der[1] = q.p.x;   // un petit trou (un rebond) ne coupe pas la bande
+      else if (q.p.x - debut > 25) bandes.push([debut, q.p.x]);
+      debut = null;
+    }
   }
-  return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes, trace: [] };
+  return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true,
+    bandes: defi ? [] : bandes, trace: [], defi, tFin: q.etat === "gagne" ? q.time : Infinity };
 }
 function pasPlume(o) {
   o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
@@ -1331,11 +1365,14 @@ function avancerPlume(dt) {
   if (!plume || !plume.present) return;
   const o = plume;
   const ecart = o.g.p.x - g.p.x;   // en px du monde ; l'écran en montre ~1 150
-  const vitesse = ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
+  const vitesse = o.defi ? 1 : ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
   o.acc = Math.min(o.acc + dt * vitesse, 0.1);
   while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") { pasPlume(o); o.acc -= P.SOUS_PAS; }
-  if (o.g.etat !== "jeu") o.fini = true;   // arrivé : il disparaît
-  // traînée bleue pendant qu'il pique en l'air (elle s'efface ensuite)
+  if (o.g.etat !== "jeu" && !o.fini) {   // arrivée : elle disparaît
+    o.fini = true;
+    if (o.defi && ecran === "jeu") toast("Plume est déjà à l'igloo !");
+  }
+  // traînée bleue pendant qu'elle pique en l'air (elle s'efface ensuite)
   const q = o.g.p;
   if (o.g.hold && !q.ground) o.trace.push({ x: q.x, y: q.y, vie: 1 });
   for (const t of o.trace) t.vie -= dt * 1.2;
@@ -1367,11 +1404,15 @@ function drawPlume(t) {
     drawPenguin(W - 34, yb, s * 0.7, t, q, ECHARPE_PLUME, true);
     ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
     ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, yb - 26);
+  } else if (x < 10) {       // défi : derrière, hors de l'écran, son retard au bord gauche
+    const yb = Math.max(60, Math.min(H - 60, y));
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+    ctx.fillText(`◀ Plume −${nf(Math.round((g.p.x - q.x) / P.PX_PER_M))} m`, 10, yb - 26);
   } else {
     ctx.globalAlpha = 0.7;
     drawPenguin(x, y, s, t, q, ECHARPE_PLUME, true);
     const pique = plume.g.hold && !q.ground;
-    if (plume.g.hold) {        // il appuie : cercle bleu qui pulse
+    if (plume.g.hold) {        // elle appuie : cercle bleu qui pulse
       ctx.globalAlpha = 0.8; ctx.strokeStyle = ECHARPE_PLUME; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(x, y - 15 * s, (34 + 5 * Math.sin(t / 90)) * s, 0, 7); ctx.stroke();
     }
@@ -1412,7 +1453,7 @@ const TUTO_TEXTES = {
   sommet: "Doigt levé au sommet : Pingo <b>s'envole</b> !",
   air: "Retombe dans une <b>descente</b> : glisse parfaite !",
   pique: "Trop loin ? <b>Appuie en l'air</b> : Pingo pique vers la neige.",
-  fin: "Je suis <b>Plume</b>, ton moniteur de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche. En l'air, ma <b>traînée bleue</b> : je pique.",
+  fin: "Je suis <b>Plume</b>, ta monitrice de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche. En l'air, ma <b>traînée bleue</b> : je pique.",
 };
 function rectEcran(wx, wy) {
   const s = grossir(camera.scale), r = 46 * s, b = cv.getBoundingClientRect();
@@ -1729,7 +1770,8 @@ function gagne() {
   finTuto(true);
   if (course) return finCourse();
   const n = niveauEnCours;
-  const et = P.etoiles(g.score, g.total);
+  const defi = plume && plume.defi, battu = defi && g.time < plume.tFin;
+  const et = P.etoiles(g.score, g.total, defi ? battu : undefined);
   const avant = save.niveaux[n.id] || 0;
   if (n.monde) { save.niveaux[n.id] = Math.max(avant, et); persist(); }   // le niveau test ne compte pas
   if (K) K.Stats.gagne({ etoiles: et, fish: g.score, total: g.total, flips: g.flips });
@@ -1739,9 +1781,12 @@ function gagne() {
   $("win-title").textContent = dernier ? (suivant ? "Monde terminé !" : "Aventure terminée !") : "Bravo !";
   [...$("win-stars").children].forEach((s, k) => s.classList.toggle("on", k < et));
   const sec = (t) => t.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  $("win-text").textContent = `🐟 ${g.score} sur ${g.total} · ${sec(g.time)} s` + (g.tempsParfait ? ` (parfait : ${sec(g.tempsParfait)} s)` : "");
+  $("win-text").textContent = `🐟 ${g.score} sur ${g.total} · ${sec(g.time)} s` + (defi ? ` · Plume : ${sec(plume.tFin)} s` : g.tempsParfait ? ` (parfait : ${sec(g.tempsParfait)} s)` : "");
   const s1 = Math.ceil(g.total * P.SEUILS[0]), s2 = Math.ceil(g.total * P.SEUILS[1]);
-  $("win-goal").textContent = et < 3 ? `${et < 2 ? `★★ à ${s1} poissons, ` : ""}★★★ à ${s2} poissons.` : avant < 3 ? "Les trois étoiles !" : "";
+  if (defi) {
+    const poissonsOk = g.score >= s1;
+    $("win-goal").textContent = (battu ? "Tu as battu Plume !" : "★ pour qui arrive avant Plume.") + (poissonsOk ? "" : ` ★ à ${s1} poissons.`);
+  } else $("win-goal").textContent = et < 3 ? `${et < 2 ? `★★ à ${s1} poissons, ` : ""}★★★ à ${s2} poissons.` : avant < 3 ? "Les trois étoiles !" : "";
   $("b-suivant").hidden = !suivant;
   $("b-suivant").textContent = dernier ? `Monde ${suivant ? suivant.monde : ""} →` : "Niveau suivant";
   $("b-suivant").onclick = () => { Sound.clic(); lancerNiveau(suivant.monde, suivant.numero); };

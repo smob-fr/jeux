@@ -467,7 +467,7 @@ const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
 const EXTRAS = {
   "1-1": { tuto: true, sansBanquise: true }, "1-2": { aide: "rythme", nouveau: "banquise" }, "1-3": { aide: "salto", nouveau: "bleu" },
-  "1-4": { nouveau: "or" }, "2-1": { nouveau: "eau" },
+  "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: "eau" },
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -556,9 +556,12 @@ function creerEssai(r) {
   };
 }
 
-/** Étoiles d'un niveau terminé : 1 à l'arrivée, 2 avec 30 % des poissons (en valeur), 3 avec 60 %. */
+/** Étoiles d'un niveau terminé : 1 à l'arrivée, 2 avec 30 % des poissons (en valeur), 3 avec 60 %.
+ *  Défi de Plume (à partir du 1-4, defi = true ou false) : 1 à l'arrivée, +1 avec 30 % des poissons,
+ *  +1 en arrivant avant Plume. */
 const SEUILS = [0.3, 0.6];
-function etoiles(score, total) {
+function etoiles(score, total, defi) {
+  if (defi != null) return 1 + (!total || score >= Math.ceil(total * SEUILS[0]) ? 1 : 0) + (defi ? 1 : 0);
   if (!total) return 3;
   return 1 + SEUILS.filter((s) => score >= Math.ceil(total * s)).length;
 }
