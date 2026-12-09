@@ -362,8 +362,31 @@ function construire(id, plan) {
   { const gg = Pingo.creerPartie({ niveau, rejeu: true, on: (t, d) => { if (t === "atterrissage" && d.type === "parfait" && vols.some((v) => v.Cl && d.x > v.Cl.x && d.x < v.L.x + 500)) surCible++; } });
     const bits = Pingo.decoder(pf.entrees);
     for (let i = 0; gg.etat === "jeu" && i < bits.length; i++) { gg.hold = !!bits[i]; for (let k = 0; k < PAR_TRANCHE; k++) gg.step(SOUS_PAS); } }
-  // Plume, le pingouin moniteur (premiers niveaux) : il rejoue le parcours parfait à côté du joueur
+  // Plume, la monitrice (premiers niveaux) : elle rejoue le parcours parfait à côté du joueur
   if (plan.moniteur && pfPoissons) niveau.f = pfPoissons.entrees;
+  // défi de Plume (à partir du 1-4, 10/12) : elle file vers l'igloo sans attendre ; la battre donne la 3e étoile.
+  // De plus en plus forte : du robot `bon` (règles simples) au monde 1 jusqu'au profil « expert » au monde 3.
+  // On prend le plus facile, à partir du profil du monde, qui arrive au bout en au plus le temps du parcours de
+  // référence + la moitié de la marge (sinon, battre la banquise suffirait presque à battre Plume).
+  if (/^\d-\d+$/.test(id) && !plan.moniteur) {
+    const cible = j.temps + plan.marge / 2;
+    const essais = [["bon", () => {
+      const gr = Pingo.creerPartie({ niveau, calcul: true }), bitsB = [], robot = R.bon();
+      while (gr.etat === "jeu" && gr.time < 200) { const a = robot(gr) ? 1 : 0; bitsB.push(a); gr.hold = !!a; for (let k = 0; k < PAR_TRANCHE && gr.etat === "jeu"; k++) gr.step(SOUS_PAS); }
+      return Pingo.encoder(bitsB);
+    }], ...["moyen", "joueur", "expert"].map((prof) => [prof, () => R.expert({ ...niveau, marge: 99 }, { ...R.PROFILS[prof], fonte: false }).entrees])]
+      .slice(Number(id[0]) - 1)
+      .concat([["référence", () => pf.entrees]]);   // en dernier recours : le parcours que suit la banquise
+    let plusRapide = null;
+    for (const [prof, jouerProfil] of essais) {
+      const e = jouerProfil(), jd = Pingo.rejouer({ ...niveau }, e);
+      if (jd.etat !== "gagne") continue;
+      if (!plusRapide || jd.temps < plusRapide.t) plusRapide = { e, t: jd.temps, prof };
+      if (jd.temps <= cible) { niveau.d = e; console.log(`  défi de Plume : ${prof}, ${jd.temps.toFixed(1)} s (cible ${cible.toFixed(1)} s)`); break; }
+    }
+    if (!niveau.d && plusRapide) { niveau.d = plusRapide.e; console.log(`  défi de Plume : ${plusRapide.prof}, ${plusRapide.t.toFixed(1)} s (au-dessus de la cible ${cible.toFixed(1)} s)`); }
+    if (!niveau.d) throw new Error(`${id} : Plume n'arrive pas au bout du défi`);
+  }
   // course (essai) : parcours enregistrés de pingouins robots de niveaux différents, rejoués en jeu
   if (plan.course) {
     niveau.c = [];
@@ -400,7 +423,7 @@ for (const id of Object.keys(PLANS)) {
 }
 const js = `// Niveaux construits par outils/construire-niveaux.mjs (npm run construire) : ne pas modifier à la main.
 // points : relief [x, y] ; poissonsFixes : [x, y, type] ; eaux : crevasses [x début, x fin, niveau de l'eau] ;
-// e : appuis du pingouin parfait ; marge : retard de la banquise (s) ; sig : plan utilisé.
+// e : appuis du pingouin parfait ; f : appuis de Plume monitrice ; d : appuis de Plume au défi ; marge : retard de la banquise (s) ; sig : plan utilisé.
 (function (racine) {
 const NIVEAUX = {
 ${Object.entries(table).map(([id, n]) => `${JSON.stringify(id)}: ${JSON.stringify(n)},`).join("\n")}

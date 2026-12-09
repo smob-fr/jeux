@@ -2,7 +2,7 @@
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
 par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (3 mondes de
-10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons). Lis d'abord le
+10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
 - Origine : artefact claude.ai `EkNfEF2iAKN1aCmSrsXfkF` (novembre 2026), puis accueil, aventure,
@@ -124,11 +124,12 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
-### Tutoriel guidé du 1-1 et Plume, le moniteur de glisse (08/12)
+### Tutoriel guidé du 1-1 et Plume, la monitrice de glisse (08/12)
 
 Demande du propriétaire : un tutoriel « comme Mélo Pop » (kit `Tutoriel` : main, projecteur, bulle) et un
 pingouin exemple qu'on comprend. **Jamais de mot de spiritisme** (ni dans le jeu, ni dans les `.md`) : le
-pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, sifflet jaune).
+pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, sifflet jaune ; au féminin depuis le
+10/12, à la demande du propriétaire).
 
 - **Tutoriel** (`tuto` dans `index.html`, 1-1 seulement : `EXTRAS` › `tuto`, et le 1-1 n'a **pas de banquise**,
   `sansBanquise`). Au premier lancement (`save.vus.tuto`), ou par « Revoir le tutoriel » (fiche « Comment
@@ -144,30 +145,31 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   | `sommet` | le premier envol | « Doigt levé au sommet : Pingo s'envole ! » | rien (×0,3 pendant 1,1 s) |
   | `air` | même vol | « Retombe dans une descente : glisse parfaite ! » | rien (×0,5 jusqu'à la neige) |
   | `pique` | vol qui retomberait à plat ou en montée | « Trop loin ? Appuie en l'air : Pingo pique vers la neige. » | appuyer en l'air (sinon, simple info après 3 atterrissages ou 8 s) |
-  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ton moniteur de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. En l'air, ma traînée bleue : je pique. » | bouton « D'accord ! » |
+  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ta monitrice de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. En l'air, ma traînée bleue : je pique. » | bouton « D'accord ! » |
 
   Pause : les bulles se cachent et reviennent à la reprise. Quitter ou perdre : tutoriel abandonné (pas
   marqué vu). Arriver à l'igloo : tutoriel marqué vu, même s'il restait des étapes. Statistiques
   `tutorial_start`, `tutorial_done`. Sans le kit (fichier ouvert directement), pas de tutoriel.
 - **Plume** (`plume`, niveaux avec `niveau.f` : `plan.moniteur`, 1-1 à 1-3 et niveau test). Le
   constructeur enregistre les appuis du pingouin parfait dans `niveau.f` ; Plume les rejoue au pas exact du
-  moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Il attend le joueur** : plus de
-  300 px devant, il ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, il
-  accélère (×1,6). Prénom au-dessus de lui, cercle bleu qui pulse quand il appuie ; hors de l'écran :
-  « Plume +N m » au bord droit. Il disparaît à l'arrivée. Au 1-1, il n'arrive qu'à la fin du tutoriel
+  moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
+  300 px devant, elle ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, elle
+  accélère (×1,6). Prénom au-dessus d'elle, cercle bleu qui pulse quand elle appuie ; hors de l'écran :
+  « Plume +N m » au bord droit. Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
-- **Bandes bleues sur la neige** (mêmes niveaux) : **toutes les descentes du terrain** (`plume.bandes`,
-  calculées sur `terrain.pts`, un peu raccourcies aux deux bouts), pas seulement celles où Plume se pose :
-  le joueur qui vole moins loin retombe ailleurs et doit savoir quoi faire là aussi (10/12 ; avant : là où
-  Plume appuyait au sol). Bleu : on reste appuyé **toute la bande** ; rien : on lâche. Pour que ce soit vrai, **Plume fait le geste enseigné au sol**
-  (robot `parfait` avec `geste: true` : au sol il appuie dans toute la descente et lâche ailleurs, il ne
+- **Bandes bleues sur la neige** (mêmes niveaux) : **le parcours idéal**, là où Plume appuie au sol,
+  calculées au départ en rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une
+  bande). Bleu : on reste appuyé **toute la bande** ; rien : on lâche. Essai du 10/12 (0.13.3) : bandes sur
+  toutes les descentes du terrain ; retiré (0.14.0), le propriétaire veut que les bandes montrent le parcours
+  idéal. Pour que ce soit vrai, **Plume fait le geste enseigné au sol**
+  (robot `parfait` avec `geste: true` : au sol elle appuie dans toute la descente et lâche ailleurs, elle ne
   choisit qu'en l'air). Avant (09/12), le pingouin parfait n'appuyait qu'au hasard dans les descentes (à
   vitesse maximale, appuyer ou non n'y change presque rien) : bandes très courtes, jugées fausses par le
   propriétaire. Mesure du parcours avec `geste` : aussi rapide (1-1 14,2 s contre 14,0 ; 1-2 18,5 contre
   18,8 ; 1-3 22,9 contre 23,5), 14 à 18 glisses parfaites ; les poissons suivent ses vols.
 - **En l'air, Plume pique au plus une fois par vol** (`geste`, 09/12) : un seul appui d'au moins 0,2 s (plus
   court, ce serait un salto), lâché avant d'être à 50 px de la neige. Pendant le piqué : **traînée bleue**
-  derrière lui et « Pique ! » à la place de son prénom (`plume.trace`). Raison : le propriétaire appuyait sur
+  derrière elle et « Pique ! » à la place de son prénom (`plume.trace`). Raison : le propriétaire appuyait sur
   toutes les bandes sans rattraper Plume ; vérifié par simulation, même physique (mêmes appuis = même
   trajectoire au millième près), mais Plume gagnait sa vitesse en l'air avec ~30 petits piqués invisibles :
   qui suivait seulement les bandes faisait « Boum » dès le premier vol (1-1 en 55 s contre 14 s). Mesuré
@@ -186,14 +188,28 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
 - Un repère d'atterrissage en l'air a été essayé (0.13.0) puis retiré (0.13.1) : il faisait croire qu'il
   fallait retomber précisément à cet endroit.
 - **Banquise** : elle arrive au 1-2, avec sa fiche « Nouveau ! » (`NOUVEAUX.banquise`).
-- `__pingo.plume`, `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
+- **Défi de Plume** (à partir du 1-4, `niveau.d`, 10/12, idée du propriétaire : « elle est notre prof sur les
+  3 premiers niveaux, après elle nous défie ») : fiche « Plume te défie ! » au 1-4 (`NOUVEAUX.defi` ; le
+  poisson d'or passe au 1-5). Plume ne t'attend plus : elle rejoue en temps réel le parcours d'un joueur
+  simulé, sans bandes bleues ; derrière, hors de l'écran : « ◀ Plume −N m » ; à son arrivée : « Plume est
+  déjà à l'igloo ! ». **Étoiles du défi** : 1 à l'arrivée, +1 avec 30 % des poissons, +1 en arrivant avant
+  Plume (`Pingo.etoiles(score, total, defi)`) ; dans le bandeau, la 2ᵉ petite étoile s'allume tant qu'on est
+  devant elle. « Bravo ! » : ton temps et celui de Plume.
+  **De plus en plus forte** (constructeur) : on essaie, à partir du profil du monde, le robot `bon` (monde 1),
+  puis les profils `moyen` (monde 2), `joueur` (monde 3) et `expert`, et on garde le premier qui arrive au
+  bout en au plus le temps de référence de la banquise + la moitié de la marge (sinon, échapper à la
+  banquise suffirait presque à battre Plume). Si aucun n'y arrive, elle rejoue le parcours de référence que
+  suit la banquise (2-8, 3-3 à 3-9 : les robots y sont trop lents). Mesure du 10/12 : monde 1 robot `bon`,
+  18,6 à 27,3 s ; monde 2 `moyen` à `expert`, 20,2 à 30,4 s ; monde 3 `expert` ou référence, 26,0 à 32,8 s
+  (détail dans la sortie de `npm run construire`).
+- `__pingo.plume` (`defi`, `tFin` : son temps d'arrivée), `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
 
 ### Course (essai, terrain d'essai › « Jouer la course »)
 
 Plan `course` (vagues comme au 1-1, ~1 080 m, sans banquise). Le constructeur enregistre 4 concurrents
 (`niveau.c`, `{ nom, e }`) : **Pipo** (robot `bon`, ~24 s), **Lulu** (`expert` profil `moyen`, ~17 s),
 **Gaston** (`joueur`, ~14 s), **Neige** (`expert`, ~15 s). En jeu (`course` dans `index.html`), ils sont
-rejoués en temps réel (pas d'attente, contrairement à Plume) ; leur temps d'arrivée est calculé au départ
+rejoués en temps réel (pas d'attente, contrairement à Plume monitrice) ; leur temps d'arrivée est calculé au départ
 pour le classement final. Rang en direct (« 2ᵉ / 5 ») ; écran d'arrivée : place et classement.
 **Vue de côté** (choisie par le propriétaire) : chaque concurrent glisse sur une copie des collines décalée
 vers le haut (comme des pistes parallèles derrière), plus pâle, écharpe de couleur et prénom ; hors de
@@ -239,13 +255,14 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, rythme et banquise au 1-2,
-salto et poisson bleu au 1-3, poisson d'or au 1-4, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
-avec 60 % (`SEUILS`). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
+salto et poisson bleu au 1-3, défi de Plume au 1-4, poisson d'or au 1-5, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
 ### Vérification des niveaux (`outils/verifier-niveaux.mjs`, lancée par `npm test`)
 
-Parcours parfait au bout en 12 à 75 s (au plus un « Boum » au 1-1) ; aucune pente au-dessus de 1,1 ; le robot
+Parcours parfait au bout en 12 à 75 s (au plus un « Boum » au 1-1) ; Plume monitrice au 1-1 à 1-3, défi de
+Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le robot
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
@@ -321,7 +338,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 ## Pour en faire un jeu (pistes)
 
 1. Faire tester l'aventure sur téléphone : marges (difficulté), seuils d'étoiles, aides du 1-1, zoom.
-   Plume, le moniteur, et le tutoriel guidé existent pour 1-1 à 1-3 ; peut-être le jeu en paysage (on verrait bien plus loin
+   Plume, la monitrice, et le tutoriel guidé existent pour 1-1 à 1-3, puis son défi ; peut-être le jeu en paysage (on verrait bien plus loin
    devant). Idée du propriétaire : un **mode course** contre d'autres pingouins (voir `docs/idees.md`).
 2. Kit : `Sound` pour les réglages son et vibrations, `Ecrans`, réglages complets (« Revoir le tutoriel »
    est pour l'instant dans « Comment jouer »).

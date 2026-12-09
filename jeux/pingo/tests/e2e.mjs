@@ -111,7 +111,7 @@ await p.click("#b-suivant");
 ok(await p.isVisible("#nouveau") && (await p.textContent("#nouveau-titre")) === "La banquise", "1-2 : fiche « Nouveau ! » de la banquise");
 await p.click("#b-nouveau-ok", { force: true });
 ok((await etat()) === "play" && (await p.evaluate(() => __pingo.g.niveau.id)) === "1-2", "« Niveau suivant » lance le 1-2");
-// Plume, le moniteur (1-1 à 1-3) : il part avec le joueur et avance tout seul ; bandes bleues là où il appuie
+// Plume, la monitrice (1-1 à 1-3) : elle part avec le joueur et avance toute seule ; bandes bleues là où elle appuie
 const pl0 = await p.evaluate(() => __pingo.plume && __pingo.plume.present && __pingo.plume.g.p.x); await p.waitForTimeout(600);
 const pl1 = await p.evaluate(() => __pingo.plume && __pingo.plume.g.p.x);
 const bandes = await p.evaluate(() => __pingo.plume.bandes.length);
@@ -135,7 +135,27 @@ await p.waitForSelector("#over:not([hidden])", { timeout: 5000 });
 ok((await p.textContent("#again")) === "Réessayer" && (await p.textContent("#over-text")).includes("igloo"), "niveau perdu : « Plouf ! », distance jusqu'à l'igloo, « Réessayer »");
 await p.click("#again");
 ok((await etat()) === "play" && (await p.evaluate(() => __pingo.g.niveau.id)) === "1-3" && !(await p.isVisible("#nouveau")), "« Réessayer » relance le 1-3, sans redemander la fiche");
-await p.click("#b-pause"); await p.click("#b-quitter"); await p.click("#b-carte-retour");
+await p.click("#b-pause"); await p.click("#b-quitter");
+
+// le 1-4 : Plume te défie (fiche « Nouveau ! »), elle file sans attendre ; arriver avant elle = 3e étoile
+await p.evaluate(() => { __pingo.save.niveaux["1-3"] = 1; });
+await p.click("#b-carte-retour"); await p.click("#b-aventure");
+await p.click('[data-niveau="1-4"]');
+ok((await p.isVisible("#nouveau")) && (await p.textContent("#nouveau-titre")) === "Plume te défie !", "1-4 : fiche « Plume te défie ! »");
+await p.click("#b-nouveau-ok", { force: true });
+const d0 = await p.evaluate(() => ({ defi: __pingo.plume && __pingo.plume.defi, x: __pingo.plume.g.p.x, bandes: __pingo.plume.bandes.length, t: __pingo.plume.tFin }));
+await p.evaluate(() => { __pingo.g.p.vx = 0; });   // le joueur ralentit : Plume, elle, ne l'attend pas
+await p.waitForTimeout(1500);
+const d1 = await p.evaluate(() => __pingo.plume.g.p.x);
+ok(d0.defi && d0.bandes === 0 && isFinite(d0.t) && d1 > d0.x + 600, `1-4 : Plume en défi, sans bandes, file sans attendre (${Math.round(d0.x)} → ${Math.round(d1)}), arrivée prévue à ${d0.t.toFixed(1)} s`);
+// arrivée avant Plume, avec assez de poissons : 3 étoiles
+await p.evaluate(() => { const g = __pingo.g; g.meltX = g.finX - 2500; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; g.score = Math.ceil(g.total * 0.35); });
+await p.waitForSelector("#win:not([hidden])", { timeout: 10000 });
+const etD = await p.$$eval("#win-stars .on", (l) => l.length);
+ok(etD === 3 && (await p.textContent("#win-goal")).includes("battu Plume") && (await p.evaluate(() => __pingo.save.niveaux["1-4"])) === 3, `1-4 gagné avant Plume, avec 35 % des poissons : ${etD} étoiles, « Tu as battu Plume ! »`);
+ok(await p.evaluate(() => Pingo.etoiles(10, 20, true) === 3 && Pingo.etoiles(10, 20, false) === 2 && Pingo.etoiles(1, 20, false) === 1 && Pingo.etoiles(1, 20, true) === 2), "étoiles du défi : 3 avant Plume, 2 après elle, 1 sans poissons");
+await p.click("#b-carte");
+await p.click("#b-carte-retour");
 
 /* ---------- terrain d'essai ---------- */
 await p.click("#b-essai");
