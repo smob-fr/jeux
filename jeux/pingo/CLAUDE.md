@@ -116,7 +116,7 @@ Hauteurs, creux et largeurs varient un peu (fourchettes `VAGUES` de `construire-
 
 Pente jamais au-delà de ~1 (largeur au moins Δh × π/2). Un niveau = une suite de motifs
 (`vagues.motifs`, ex. `"N N E1 N E2"`) ou des points donnés à la main (`vagues.points`, [écart, hauteur]) ;
-sa longueur vient des vagues. Le pingouin parfait (faisceau, il pique en l'air) décolle après une longue
+sa longueur vient des vagues. Le pingouin parfait (faisceau, il pique en l'air ; au sol, il fait le geste enseigné) décolle après une longue
 descente et passe par-dessus 1 à 3 bosses en glisse parfaite : **les poissons suivent ses vols**. **La
 banquise suit le geste enseigné** (robot `bon`), avec `marge` secondes. Mesures (08/12) : moyen, joueur et
 expert finissent 1-1 à 1-3 avec 20 à 34 glisses parfaites ; le `bon` robot finit tout, le débutant finit
@@ -157,9 +157,15 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   « Plume +N m » au bord droit. Il disparaît à l'arrivée. Au 1-1, il n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
 - **Bandes bleues sur la neige** (mêmes niveaux) : là où Plume appuie au sol, calculées au départ en
-  rejouant son parcours (`plume.bandes`). Bleu : on appuie ; blanc : on lâche.
-- **Repère d'atterrissage** (mêmes niveaux, en l'air) : ellipse et flèche là où Pingo retomberait sans
-  appuyer (`g.atterrissagePrevu()`), **verte** dans une descente (glisse parfaite), **orange** sinon (piquer).
+  rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une bande). Bleu : on reste
+  appuyé **toute la bande** ; rien : on lâche. Pour que ce soit vrai, **Plume fait le geste enseigné au sol**
+  (robot `parfait` avec `geste: true` : au sol il appuie dans toute la descente et lâche ailleurs, il ne
+  choisit qu'en l'air). Avant (09/12), le pingouin parfait n'appuyait qu'au hasard dans les descentes (à
+  vitesse maximale, appuyer ou non n'y change presque rien) : bandes très courtes, jugées fausses par le
+  propriétaire. Mesure du parcours avec `geste` : aussi rapide (1-1 14,2 s contre 14,0 ; 1-2 18,5 contre
+  18,8 ; 1-3 22,9 contre 23,5), 14 à 18 glisses parfaites ; les poissons suivent ses vols.
+- Un repère d'atterrissage en l'air a été essayé (0.13.0) puis retiré (0.13.1) : il faisait croire qu'il
+  fallait retomber précisément à cet endroit.
 - **Banquise** : elle arrive au 1-2, avec sa fiche « Nouveau ! » (`NOUVEAUX.banquise`).
 - `__pingo.plume`, `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
 
