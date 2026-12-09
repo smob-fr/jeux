@@ -35,7 +35,7 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `ad_interstitial` | interstitielle montrée | `level` |
 | `promo_vue` | autopromotion : fiche d'un autre de nos jeux montrée à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
 | `promo_clic` | le joueur a touché « Découvrir » sur cette fiche | `cible` |
-| `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` |
+| `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` ; en cas d'échec, aussi `reason` (`cle_manquante`, `plugin_absent`, `erreur_init`, `boutique_indisponible`, `produit_introuvable`, `erreur_store`, `annule`), `products_loaded` (produits renvoyés par le store) et, quand RevenueCat donne une erreur, `code`, `code_lisible`, `message`, `message_store` |
 | `restore` | « Restaurer mes achats » | `ok`, `noAds` |
 | `setting_change` | statistiques coupées ou rallumées | `stats` |
 

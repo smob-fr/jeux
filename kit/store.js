@@ -13,6 +13,22 @@ import { Stats } from "./stats.js";
 let ready = false;
 let storeProducts = {}; // id → produit renvoyé par le store
 let onNoAds = () => {};
+// Pourquoi la boutique n'est pas prête, envoyé avec chaque achat raté (statistiques) :
+// "cle_manquante", "plugin_absent", "erreur_init" (RevenueCat refuse de démarrer), ou "" si tout va bien.
+let etatInit = "";
+let erreurInit = null; // { code, message } de l'erreur RevenueCat au démarrage
+
+/** Texte court et sans retour à la ligne, pour les statistiques. */
+const court = (v, n = 160) => (v === undefined || v === null || v === "" ? undefined : String(v).replace(/\s+/g, " ").slice(0, n));
+/** Code et message d'une erreur RevenueCat (PurchasesError), sans rien d'autre. */
+function detailErreur(e) {
+  return {
+    code: court(e?.code, 40),
+    code_lisible: court(e?.readableErrorCode, 60),
+    message: court(e?.message),
+    message_store: court(e?.underlyingErrorMessage),
+  };
+}
 
 const droitSansPub = () => config().revenuecat?.droitSansPub || "no_ads";
 function hasNoAds(customerInfo) {
@@ -58,10 +74,15 @@ export const Store = {
     if (!estNatif()) { ready = true; return; }
     const apiKey = config().revenuecat?.[plateforme()];
     const Purchases = plugin("Purchases");
-    if (!apiKey || !Purchases) { console.warn("Boutique : clé RevenueCat manquante"); return; }
+    if (!apiKey || !Purchases) {
+      etatInit = apiKey ? "plugin_absent" : "cle_manquante";
+      console.warn("Boutique : clé RevenueCat manquante");
+      return;
+    }
     try {
       await Purchases.configure({ apiKey });
       ready = true;
+      etatInit = "";
       const { customerInfo } = await Purchases.getCustomerInfo();
       if (hasNoAds(customerInfo)) onNoAds(true);
       const { products } = await Purchases.getProducts({
@@ -70,6 +91,8 @@ export const Store = {
       });
       for (const sp of products) storeProducts[sp.identifier] = sp;
     } catch (e) {
+      if (!ready) { etatInit = "erreur_init"; erreurInit = detailErreur(e); }
+      else erreurInit = detailErreur(e); // démarrée, mais produits ou infos client non reçus
       console.warn("Boutique indisponible", e);
     }
   },
@@ -83,26 +106,40 @@ export const Store = {
    * C'est à l'appelant d'accorder ce qui a été acheté (voir boutique.js).
    */
   async buy(p) {
-    const res = await this._buy(p);
-    Stats.track("purchase", { product: p.id, type: p.type, ok: !!res.ok, cancelled: !!res.cancelled });
+    const { raison, detail, ...res } = await this._buy(p);
+    const props = { product: p.id, type: p.type, ok: !!res.ok, cancelled: !!res.cancelled };
+    if (!res.ok) {
+      // Raison de l'échec, pour comprendre les achats ratés dans les statistiques (docs/statistiques.md).
+      props.reason = raison;
+      props.products_loaded = Object.keys(storeProducts).length;
+      for (const [k, v] of Object.entries(detail || {})) if (v !== undefined) props[k] = v;
+    }
+    Stats.track("purchase", props);
     return res;
   },
   async _buy(p) {
-    if (!ready) return { ok: false, error: "La boutique n'est pas disponible pour le moment." };
+    if (!ready) {
+      return { ok: false, error: "La boutique n'est pas disponible pour le moment.",
+        raison: etatInit || "boutique_indisponible", detail: erreurInit };
+    }
     if (!estNatif()) {
       const ok = await this.simulateur.paiement({ ...p, prix: this.priceOf(p) });
       if (ok && p.type === "noads") onNoAds(true);
-      return { ok, cancelled: !ok };
+      return { ok, cancelled: !ok, raison: ok ? undefined : "annule" };
     }
     const product = storeProducts[p.id];
-    if (!product) return { ok: false, error: "Ce produit n'est pas disponible pour le moment." };
+    if (!product) {
+      return { ok: false, error: "Ce produit n'est pas disponible pour le moment.",
+        raison: "produit_introuvable", detail: erreurInit };
+    }
     try {
       const res = await plugin("Purchases").purchaseStoreProduct({ product });
       if (p.type === "noads" && hasNoAds(res.customerInfo)) onNoAds(true);
       return { ok: true };
     } catch (e) {
       const cancelled = e?.userCancelled || e?.code === "1" || e?.code === 1;
-      return { ok: false, cancelled, error: cancelled ? null : "L'achat n'a pas abouti. Aucun montant n'a été débité." };
+      return { ok: false, cancelled, error: cancelled ? null : "L'achat n'a pas abouti. Aucun montant n'a été débité.",
+        raison: cancelled ? "annule" : "erreur_store", detail: detailErreur(e) };
     }
   },
 
@@ -125,5 +162,5 @@ export const Store = {
     }
   },
 
-  _reinitialiser() { ready = false; storeProducts = {}; onNoAds = () => {}; },
+  _reinitialiser() { ready = false; storeProducts = {}; onNoAds = () => {}; etatInit = ""; erreurInit = null; },
 };

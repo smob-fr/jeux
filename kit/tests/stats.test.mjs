@@ -129,6 +129,39 @@ test("le kit compte lui-même les pubs et les achats", async () => {
     "pas d'interstitielle juste après une vidéo récompensée");
 });
 
+test("achat raté : la raison est envoyée (boutique, produit introuvable, erreur du store)", async () => {
+  Stats.init({ data: {} });
+  const raisons = async (Purchases, revenuecat = { android: "goog_cle" }) => {
+    Store._reinitialiser(); envois = [];
+    globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: Purchases ? { Purchases } : {} };
+    configurer({ ...JEU, revenuecat });
+    await Store.init();
+    const res = await Store.buy(Store.product("essai_lot"));
+    assert.equal(res.raison, undefined, "la raison ne sort pas du kit");
+    Stats.flush();
+    return evenements().find((e) => e.event === "purchase").properties;
+  };
+  const base = {
+    configure: async () => {},
+    getCustomerInfo: async () => ({ customerInfo: { entitlements: { active: {} } } }),
+    getProducts: async () => ({ products: [] }),
+  };
+  let p = await raisons(null, { android: "" });
+  assert.deepEqual([p.ok, p.reason, p.products_loaded], [false, "cle_manquante", 0]);
+  p = await raisons({ ...base, configure: async () => { throw { code: "11", readableErrorCode: "INVALID_CREDENTIALS", message: "Clé\nrefusée" }; } });
+  assert.deepEqual([p.reason, p.code, p.code_lisible, p.message], ["erreur_init", "11", "INVALID_CREDENTIALS", "Clé refusée"]);
+  p = await raisons(base);
+  assert.deepEqual([p.reason, p.products_loaded], ["produit_introuvable", 0]);
+  const vendus = { ...base, getProducts: async () => ({ products: [{ identifier: "essai_lot", priceString: "0,99 €" }] }) };
+  p = await raisons({ ...vendus, purchaseStoreProduct: async () => { throw { code: "5", readableErrorCode: "PRODUCT_NOT_AVAILABLE_FOR_PURCHASE", message: "Produit non disponible", underlyingErrorMessage: "BillingResponse 4" }; } });
+  assert.deepEqual([p.reason, p.products_loaded, p.code, p.code_lisible, p.message_store], ["erreur_store", 1, "5", "PRODUCT_NOT_AVAILABLE_FOR_PURCHASE", "BillingResponse 4"]);
+  p = await raisons({ ...vendus, purchaseStoreProduct: async () => { throw { code: "1", userCancelled: true }; } });
+  assert.deepEqual([p.cancelled, p.reason], [true, "annule"]);
+  p = await raisons({ ...vendus, purchaseStoreProduct: async () => ({ customerInfo: { entitlements: { active: {} } } }) });
+  assert.deepEqual([p.ok, "reason" in p], [true, false], "rien de plus pour un achat réussi");
+  delete globalThis.Capacitor;
+});
+
 test("Web analytics : $pageview au lancement, $session_id (UUID v7) et adresse sur chaque événement", () => {
   globalThis.location = { href: "https://smob-fr.github.io/jeux/essai/", host: "smob-fr.github.io", pathname: "/jeux/essai/" };
   try {
