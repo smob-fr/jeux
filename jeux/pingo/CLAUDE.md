@@ -142,9 +142,9 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   | `appuie` | une descente | « Appuie et garde le doigt : Pingo se couche et accélère. » | appuyer |
   | `lache` | le début de la montée | « Lâche ! Pingo garde son élan pour monter. » | lâcher (s'il a déjà lâché : simple info) |
   | `sommet` | le premier envol | « Doigt levé au sommet : Pingo s'envole ! » | rien (×0,3 pendant 1,1 s) |
-  | `air` | même vol, repère d'atterrissage | « Retombe dans une descente : glisse parfaite ! » | rien (×0,5 jusqu'à la neige) |
+  | `air` | même vol | « Retombe dans une descente : glisse parfaite ! » | rien (×0,5 jusqu'à la neige) |
   | `pique` | vol qui retomberait à plat ou en montée | « Trop loin ? Appuie en l'air : Pingo pique vers la neige. » | appuyer en l'air (sinon, simple info après 3 atterrissages ou 8 s) |
-  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ton moniteur de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. » | bouton « D'accord ! » |
+  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ton moniteur de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. En l'air, ma traînée bleue : je pique. » | bouton « D'accord ! » |
 
   Pause : les bulles se cachent et reviennent à la reprise. Quitter ou perdre : tutoriel abandonné (pas
   marqué vu). Arriver à l'igloo : tutoriel marqué vu, même s'il restait des étapes. Statistiques
@@ -164,6 +164,17 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   vitesse maximale, appuyer ou non n'y change presque rien) : bandes très courtes, jugées fausses par le
   propriétaire. Mesure du parcours avec `geste` : aussi rapide (1-1 14,2 s contre 14,0 ; 1-2 18,5 contre
   18,8 ; 1-3 22,9 contre 23,5), 14 à 18 glisses parfaites ; les poissons suivent ses vols.
+- **En l'air, Plume pique au plus une fois par vol** (`geste`, 09/12) : un seul appui d'au moins 0,2 s (plus
+  court, ce serait un salto), lâché avant d'être à 50 px de la neige. Pendant le piqué : **traînée bleue**
+  derrière lui et « Pique ! » à la place de son prénom (`plume.trace`). Raison : le propriétaire appuyait sur
+  toutes les bandes sans rattraper Plume ; vérifié par simulation, même physique (mêmes appuis = même
+  trajectoire au millième près), mais Plume gagnait sa vitesse en l'air avec ~30 petits piqués invisibles :
+  qui suivait seulement les bandes faisait « Boum » dès le premier vol (1-1 en 55 s contre 14 s). Mesuré
+  avec un seul piqué par vol : aussi rapide, 1-1 16,0 s, 1-2 19,4 s, 1-3 24,3 s, 11 à 17 piqués, 14 à 23
+  glisses parfaites, aucun « Boum » (faisceau de 160).
+- **Départ doux** (1-1 à 1-3, `vDepart: 150` et `vagues.plateau: 450`) : Pingo et Plume partent ensemble
+  d'un plateau en haut de la première colline, lentement ; la descente commence vers 1,6 s (avant : 0,2 s).
+  `niveau.vDepart` (moteur) : vitesse de départ, 380 par défaut.
 - Un repère d'atterrissage en l'air a été essayé (0.13.0) puis retiré (0.13.1) : il faisait croire qu'il
   fallait retomber précisément à cet endroit.
 - **Banquise** : elle arrive au 1-2, avec sa fiche « Nouveau ! » (`NOUVEAUX.banquise`).

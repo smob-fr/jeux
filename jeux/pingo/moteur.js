@@ -217,7 +217,9 @@ function creerPartie(opts = {}) {
   const trace = parfait && parfait.trace;
   const F = Object.assign({ v0: 400, acc: 10, max: 1500, ecart: 2500, debut: -1100 }, !trace && niveau ? { v0: 300, acc: 150, max: 1000, ecart: 3000, debut: -1500 } : null);
 
-  const p = { x: 0, y: terrain.h(0), vx: 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
+  // départ : en haut de la première colline ; niveau.vDepart (premiers niveaux) : élan plus doux, pour avoir le
+  // temps de voir la première descente arriver
+  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
   const g = {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
     tempsParfait: parfait ? parfait.temps : null, eaux,
