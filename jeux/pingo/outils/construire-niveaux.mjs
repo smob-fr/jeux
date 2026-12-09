@@ -325,7 +325,9 @@ function construire(id, plan) {
     pf = { bits: bitsR, entrees: Pingo.encoder(bitsR), etat: gr.etat, temps: gr.time };
     // vagues : les poissons suivent les grands vols du pingouin parfait (il décolle et pique en l'air pour
     // retomber dans une descente, par-dessus une ou deux bosses) ; la banquise suit le geste enseigné
-    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 120, prevoir: true, auSol: false });
+    // geste : au sol, il appuie dans toute la descente et lâche ailleurs (ce qu'enseignent le tutoriel et les
+    // bandes bleues de Plume) ; il ne choisit qu'en l'air. Aussi rapide que sans contrainte (mesuré le 09/12).
+    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 120, prevoir: true, auSol: false, geste: true });
   } else pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { auSol: !plan.regulier });
   if (plan.regulier || fait) {
     // poissons le long des vols du pingouin parfait (ou du joueur de référence) (ils montrent la trajectoire), gros poissons au sommet

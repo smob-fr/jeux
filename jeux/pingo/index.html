@@ -209,7 +209,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="appuie"></b><span><strong>Appuie</strong> et garde le doigt dans les <strong>descentes</strong> : Pingo se couche et accélère.</span></div>
       <div><b data-schema="lache"></b><span><strong>Lâche</strong> dans les <strong>montées</strong> : Pingo garde son élan pour monter.</span></div>
       <div><b data-schema="envol"></b><span>Doigt levé au <strong>sommet</strong> : Pingo s'envole !</span></div>
-      <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus. Le repère vert montre où tu vas retomber.</span></div>
+      <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus.</span></div>
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
       <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
       <div><b data-schema="plume"></b><span><strong>Plume</strong>, ton moniteur, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : il appuie ; blanc : il lâche.</span></div>
@@ -836,7 +836,6 @@ function draw(t) {
   ctx.globalAlpha = 1;
 
   drawPlume(t);
-  drawAtterrissage(t);
   if (course) drawCourseBord(t);
   if (!(chute && chute.dansLeau) && !dansIgloo) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t);
   drawArrivee(t, true);
@@ -1323,7 +1322,12 @@ function creerPlume(n) {
     q.step(P.SOUS_PAS);
     const appuie = q.hold && q.p.ground;
     if (appuie && debut === null) debut = q.p.x;
-    if (!appuie && debut !== null) { if (q.p.x - debut > 25) bandes.push([debut, q.p.x]); debut = null; }
+    if (!appuie && debut !== null) {
+      const der = bandes[bandes.length - 1];
+      if (der && debut - der[1] < 60) der[1] = q.p.x;   // un petit trou (un rebond) ne coupe pas la bande
+      else if (q.p.x - debut > 25) bandes.push([debut, q.p.x]);
+      debut = null;
+    }
   }
   return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes };
 }
@@ -1387,22 +1391,6 @@ function drawBandes(x0) {
   }
   ctx.restore();
 }
-// Point d'atterrissage (en l'air, niveaux avec Plume) : vert dans une descente (glisse parfaite), orange sinon.
-function drawAtterrissage(t) {
-  if (!plume || ecran !== "jeu" || g.p.ground) return;
-  const a = g.atterrissagePrevu();
-  if (!a) return;
-  const T = g.terrain, x = sx(a.x), y = sy(T.h(a.x)), bon = a.pente < -0.15;
-  if (x < -20 || x > W + 20) return;
-  const s = Math.max(0.7, camera.scale), r = (16 + 2 * Math.sin(t / 120)) * s;
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(-Math.atan(a.pente));
-  ctx.strokeStyle = bon ? "#45e0a0" : "#ffb12a"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.6, r * 0.55, 0, 0, 7); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-7 * s, -r - 14 * s); ctx.lineTo(7 * s, -r - 14 * s); ctx.lineTo(0, -r - 2 * s); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
-
 /* ---------------- Tutoriel guidé du 1-1 ----------------
    Le joueur fait lui-même chaque geste. Chaque étape attend son moment (une descente, une montée, un
    envol…), ralentit le jeu et montre la bulle ; le geste fait, le jeu repart. Si le moment passe sans
@@ -1478,7 +1466,7 @@ function majTuto(dt) {
       if (!tuto.actif) { if (!p.ground && haut > 25) activer("sommet", {}, 0.3); }
       else if (tuto.t > 1.1) { passer("air"); if (!p.ground) activer("air", {}, 0.5); }
       break;
-    case "air":      // le point d'atterrissage, jusqu'à la neige
+    case "air":      // le même vol, jusqu'à la neige
       if (!tuto.actif) { if (!p.ground && haut > 60) activer("air", {}, 0.5); }
       else if (p.ground) passer("pique");
       break;
@@ -1767,7 +1755,7 @@ function schemaComment(type) {
     appuie: neige("M0 10 Q27 10 54 34") + `<path d="M8 13 Q27 13 50 33" stroke="#3d8bff" stroke-width="3" fill="none"/>` + pingo(26, 9, 18) + doigt(44, 12, true),
     lache: neige("M0 34 Q27 34 54 10") + pingo(26, 28, -22) + doigt(44, 26, false),
     envol: neige("M0 30 Q14 10 27 26 T54 34") + pingo(20, 9, -10) + vol("M14 15 Q26 2 40 12"),
-    parfait: neige("M0 18 Q10 8 20 20 T54 34") + vol("M2 6 Q16 -2 32 20", "#45e0a0") + `<ellipse cx="36" cy="24" rx="6" ry="2" fill="none" stroke="#45e0a0" stroke-width="1.6" transform="rotate(30 36 24)"/>` + pingo(14, 5, 10),
+    parfait: neige("M0 18 Q10 8 20 20 T54 34") + vol("M2 6 Q16 -2 32 20") + `<path d="M38 18 l1.5 3 l3 .5 l-2.2 2 l.6 3 l-2.9 -1.5 l-2.9 1.5 l.6 -3 l-2.2 -2 l3 -.5z" fill="#ffd84d"/>` + pingo(14, 5, 10),
     pique: neige("M0 30 Q27 36 54 38") + vol("M4 8 Q24 2 48 12") + `<path d="M22 6 Q28 18 32 30" stroke="#ffd84d" stroke-width="1.6" fill="none"/>` + pingo(22, 8, 50) + doigt(44, 24, true),
     salto: neige("M0 34 Q27 30 54 36") + `<path d="M20 22 a9 9 0 1 1 10 4" fill="none" stroke="#ffd84d" stroke-width="1.8"/><path d="M31 23 l-1 5 l-4 -2z" fill="#ffd84d"/>` + pingo(24, 13, -30),
     plume: neige("M0 14 Q27 14 54 34") + `<path d="M4 17 Q22 17 34 26" stroke="#3d8bff" stroke-width="3" fill="none"/>` + pingo(32, 21, 25, "#3d8bff") + `<circle cx="35" cy="25" r="1.6" fill="#ffd84d"/>` + pingo(12, 10, 5),

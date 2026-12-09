@@ -71,13 +71,15 @@ function noter(g, prevoir) {
   return n;
 }
 /** Avance un faisceau d'une tranche. Renvoie { faisceau, gagne } (gagne : la liste d'appuis gagnante). */
-function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false } = {}) {
+function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, geste = false } = {}) {
   const suivants = [], vus = new Set();
   for (const n of faisceau) {
     g.restaurer(n.e);
     const enVol = !g.p.ground;
     for (const appui of [0, 1]) {
       if (auSol && enVol && appui) continue;            // auSol : on n'appuie jamais en l'air
+      // geste : au sol, il fait le geste enseigné (appuie dans les descentes, lâche ailleurs) ; il ne choisit qu'en l'air
+      if (geste && !enVol && appui !== (g.terrain.pente(g.p.x) < -0.02 ? 1 : 0)) continue;
       g.restaurer(n.e); g.hold = !!appui;
       for (let k = 0; k < PAR_TRANCHE && g.etat === "jeu"; k++) g.step(SOUS_PAS);
       const bits = { a: appui, avant: n.bits };
@@ -95,11 +97,11 @@ function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false } = 
   suivants.sort((a, b) => b.note - a.note);
   return { faisceau: suivants.slice(0, largeur) };
 }
-function parfait(niveau, { largeur = 150, prevoir = false, auSol = !!niveau.points } = {}) {
+function parfait(niveau, { largeur = 150, prevoir = false, auSol = !!niveau.points, geste = false } = {}) {
   const g = Pingo.creerPartie({ niveau, rejeu: true });
   let faisceau = [{ e: g.sauver(), bits: null }];
   for (let tranche = 0; tranche < 200 / PAS_ENTREE; tranche++) {
-    const r = etape(g, faisceau, { largeur, prevoir, auSol });
+    const r = etape(g, faisceau, { largeur, prevoir, auSol, geste });
     if (r.gagne) return { bits: r.gagne, entrees: Pingo.encoder(r.gagne), etat: "gagne", temps: r.temps };
     faisceau = r.faisceau;
   }
