@@ -62,7 +62,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - **Vitesse maximale souple** (`vmax` du niveau, 1 400 au 1-1 jusqu'à 2 300 ; sans fin : 1 100 puis +1
   par mètre) : les pentes n'accélèrent pas au-delà, mais les bonus la dépassent (jusqu'à +700,
   `SURVITESSE`) et l'excès s'estompe (60 %/s au sol, `ESTOMPE`). Bien enchaîner fait aller plus vite.
-- **Atterrissage** : dans le sens de la descente, **à 28° près** → « Glisse parfaite » (+12 % +100,
+- **Atterrissage** : dans le sens de la descente, **à 28° près** (41° dans les niveaux, voir « Erreurs moins chères ») → « Glisse parfaite » (+12 % +100,
   jusqu'à +20 % après un vol de 1,5 s ou plus) ; sinon on garde la vitesse le long de la pente (physique
   naturelle, sans pénalité en plus : avant, un atterrissage mal aligné coûtait jusqu'à 45 % de vitesse en
   plus, ce qui rendait la glisse désagréable) et « Boum » seulement au-delà de 60° d'écart ; brutal → perte
@@ -156,9 +156,10 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   accélère (×1,6). Prénom au-dessus de lui, cercle bleu qui pulse quand il appuie ; hors de l'écran :
   « Plume +N m » au bord droit. Il disparaît à l'arrivée. Au 1-1, il n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
-- **Bandes bleues sur la neige** (mêmes niveaux) : là où Plume appuie au sol, calculées au départ en
-  rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une bande). Bleu : on reste
-  appuyé **toute la bande** ; rien : on lâche. Pour que ce soit vrai, **Plume fait le geste enseigné au sol**
+- **Bandes bleues sur la neige** (mêmes niveaux) : **toutes les descentes du terrain** (`plume.bandes`,
+  calculées sur `terrain.pts`, un peu raccourcies aux deux bouts), pas seulement celles où Plume se pose :
+  le joueur qui vole moins loin retombe ailleurs et doit savoir quoi faire là aussi (10/12 ; avant : là où
+  Plume appuyait au sol). Bleu : on reste appuyé **toute la bande** ; rien : on lâche. Pour que ce soit vrai, **Plume fait le geste enseigné au sol**
   (robot `parfait` avec `geste: true` : au sol il appuie dans toute la descente et lâche ailleurs, il ne
   choisit qu'en l'air). Avant (09/12), le pingouin parfait n'appuyait qu'au hasard dans les descentes (à
   vitesse maximale, appuyer ou non n'y change presque rien) : bandes très courtes, jugées fausses par le
@@ -172,6 +173,13 @@ pingouin exemple s'appelle **Plume, ton moniteur de glisse** (écharpe bleue, si
   qui suivait seulement les bandes faisait « Boum » dès le premier vol (1-1 en 55 s contre 14 s). Mesuré
   avec un seul piqué par vol : aussi rapide, 1-1 16,0 s, 1-2 19,4 s, 1-3 24,3 s, 11 à 17 piqués, 14 à 23
   glisses parfaites, aucun « Boum » (faisceau de 160).
+- **Erreurs moins chères** (`INDULGENCE` du moteur, `Pingo.INDULGENCE`, 10/12, niveaux seulement ; le sans
+  fin et le terrain d'essai gardent l'ancien réglage) : glisse parfaite **à 41° près** (au lieu de 28°),
+  après un « dur » ou un « Boum » on garde **au moins 70 %** de la vitesse, vitesse minimale au sol **600**
+  (au lieu de 230). Raison : un joueur qui piquait un peu en retard retombait en « dur », rampait à 230 et
+  ne rattrapait jamais Plume. Mesuré avec des joueurs simulés qui imitent Plume en piquant 0,1 / 0,2 s en
+  retard : 1-1 15,8 / 16,9 s pour Plume 14,7 (avant : 28 / 30 s pour 16) ; 1-2 28 s pour 18,5 (avant : 32
+  à 40) ; 1-3 34 à 37 s pour 22,8 (avant : ils tombaient à l'eau).
 - **Départ doux** (1-1 à 1-3, `vDepart: 150` et `vagues.plateau: 450`) : Pingo et Plume partent ensemble
   d'un plateau en haut de la première colline, lentement ; la descente commence vers 1,6 s (avant : 0,2 s).
   `niveau.vDepart` (moteur) : vitesse de départ, 380 par défaut.
@@ -237,7 +245,7 @@ du précédent est fini.
 
 ### Vérification des niveaux (`outils/verifier-niveaux.mjs`, lancée par `npm test`)
 
-Parcours parfait au bout en 12 à 75 s (sans « Boum » au 1-1) ; aucune pente au-dessus de 1,1 ; le robot
+Parcours parfait au bout en 12 à 75 s (au plus un « Boum » au 1-1) ; aucune pente au-dessus de 1,1 ; le robot
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début

@@ -1314,20 +1314,12 @@ function finCourse() {
 /* ---------------- Plume, le moniteur de glisse ---------------- */
 function creerPlume(n) {
   const bits = P.decoder(n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
-  // Bandes bleues : là où Plume appuie au sol (calculées d'avance en rejouant son parcours).
-  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
-  let debut = null;
-  for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
-    q.hold = !!bits[Math.floor(k / parTranche)];
-    q.step(P.SOUS_PAS);
-    const appuie = q.hold && q.p.ground;
-    if (appuie && debut === null) debut = q.p.x;
-    if (!appuie && debut !== null) {
-      const der = bandes[bandes.length - 1];
-      if (der && debut - der[1] < 60) der[1] = q.p.x;   // un petit trou (un rebond) ne coupe pas la bande
-      else if (q.p.x - debut > 25) bandes.push([debut, q.p.x]);
-      debut = null;
-    }
+  // Bandes bleues : toutes les descentes du niveau (pas seulement celles où Plume touche la neige), pour qu'elles
+  // restent justes même quand le joueur n'est plus sur le chemin de Plume : là où tu glisses en bleu, appuie.
+  const bandes = [];
+  for (let i = 0, pts = g.terrain.pts; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (a.y - b.y > 8 && b.x > 0) { const m = (b.x - a.x) * 0.04; bandes.push([Math.max(0, a.x + m), b.x - m]); }
   }
   return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true, bandes, trace: [] };
 }
