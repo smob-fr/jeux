@@ -23,6 +23,7 @@ const { SOUS_PAS, PAS_ENTREE, PX_PER_M } = Pingo;
 const PAR_TRANCHE = Math.round(PAS_ENTREE / SOUS_PAS);
 const FICHIER = fileURLToPath(new URL("../niveaux-construits.js", import.meta.url));
 import { plans } from "./plans-niveaux.mjs";
+import { pointsParcours } from "./parcours.mjs";
 const PLANS = plans();
 const signature = (plan) => JSON.stringify(plan);
 const PENTE_MAX_DEFAUT = 1;   // pente maximale des montées, des descentes et des parois (45°), sauf plan.penteMax
@@ -71,6 +72,9 @@ function construire(id, plan) {
   let ptsVagues = null;
   if (plan.vagues) {   // la longueur du niveau vient des vagues : arrivée 900 après le dernier sommet
     ptsVagues = pointsVagues(plan);
+    plan = { ...plan, long: Math.round((ptsVagues[ptsVagues.length - 1].x + 900) / PX_PER_M) };
+  } else if (plan.parcours) {   // relief « parcours » (outils/parcours.mjs) : même suite que les vagues
+    ptsVagues = pointsParcours(plan).map(([x, y]) => ({ x, y }));
     plan = { ...plan, long: Math.round((ptsVagues[ptsVagues.length - 1].x + 900) / PX_PER_M) };
   }
   const rand = Pingo.aleatoire(plan.graine);
@@ -299,12 +303,13 @@ function construire(id, plan) {
   }
   // arrivée : glissade presque plate jusqu'à l'igloo (à partir du niveau du dernier point)
   const last = pts[pts.length - 1];
-  const yFin = plan.regulier ? last.y - plan.regulier.haut - 60 : -40;
+  const yFin = plan.regulier ? last.y - plan.regulier.haut - 60 : plan.parcours ? last.y - 40 : -40;   // (parcours : l'altitude a changé)
   pousser({ x: Math.max(last.x + 900, finX - 300), y: yFin }, { x: finX + 8000, y: yFin - 70 });
 
   const niveau = {
     id, nom: plan.nom, long: plan.long, vmax: plan.vmax, ciel: plan.ciel, graine: plan.graine, sig, sauts: n,
     ...(plan.vDepart != null ? { vDepart: plan.vDepart } : {}),
+    ...(plan.indulgence ? { indulgence: plan.indulgence } : {}),
     points: pts.map((q) => [Math.round(q.x), Math.round(q.y)]),
     poissonsFixes: poissons.filter(([x]) => x < finX - 250),
     eaux: eaux.slice(),
@@ -330,7 +335,9 @@ function construire(id, plan) {
     // retomber dans une descente, par-dessus une ou deux bosses) ; la banquise suit le geste enseigné
     // geste : au sol, il appuie dans toute la descente et lâche ailleurs (ce qu'enseignent le tutoriel et les
     // bandes bleues de Plume) ; il ne choisit qu'en l'air. Aussi rapide que sans contrainte (mesuré le 09/12).
-    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true });
+    // (relief « parcours » : les Boum y coûtent peu et le faisceau en ferait beaucoup ; on les pénalise pour un
+    //  parcours propre, que Plume rejoue)
+    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours ? 2000 : 0 });
   } else pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { auSol: !plan.regulier });
   if (plan.regulier || fait) {
     // poissons le long des vols du pingouin parfait (ou du joueur de référence) (ils montrent la trajectoire), gros poissons au sommet
@@ -377,6 +384,8 @@ function construire(id, plan) {
     }], ...["moyen", "joueur", "expert"].map((prof) => [prof, () => R.expert({ ...niveau, marge: 99 }, { ...R.PROFILS[prof], fonte: false }).entrees])]
       .slice(Number(id[0]) - 1)
       .concat([["référence", () => pf.entrees]]);   // en dernier recours : le parcours que suit la banquise
+    // relief « parcours » : Plume glisse proprement (parcours parfait sans « Boum »), pas en cognant comme le robot bon
+    if (plan.parcours && pfPoissons) essais.splice(0, essais.length, ["propre", () => pfPoissons.entrees]);
     let plusRapide = null;
     for (const [prof, jouerProfil] of essais) {
       const e = jouerProfil(), jd = Pingo.rejouer({ ...niveau }, e);

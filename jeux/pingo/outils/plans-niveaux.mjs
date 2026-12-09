@@ -30,6 +30,12 @@ const PREMIERS = {
     vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
   "1-3": { moniteur: true, vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
     vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
+  // 1-4 (10/12) : premier niveau « parcours », 50 % plus long. Bosses de forme semblable sur un parcours dont
+  // l'altitude varie (voir outils/parcours.mjs) ; erreurs moins chères (indulgence du niveau).
+  "1-4": { long: 1950, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
+    parcours: { graine: 3023, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.08, 0.14] },
+    indulgence: { garde: 0.9, appuiMontee: 0.3, creux: 0.95 } },
 };
 const MONDES = {
   1: {
