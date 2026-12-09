@@ -23,14 +23,30 @@ function enRetard(robot, n) {
   const file = [];
   return (g) => { file.push(robot(g)); return file.length > n ? file.shift() : false; };
 }
+// Bon joueur imprécis : au sol, le geste avec « sol » sous-pas de retard ; en l'air, il commence son piqué avec
+// « air » sous-pas de retard, mais lâche à temps avant la neige (il la voit venir).
+function bonImprecis(sol, air) {
+  const fileSol = [], fileAir = [];
+  const b = R.bon();
+  return (g) => {
+    const p = g.p;
+    if (p.ground) { fileAir.length = 0; fileSol.push(geste(g)); return fileSol.length > sol ? fileSol.shift() : false; }
+    fileSol.length = 0;
+    const veut = b(g);
+    fileAir.push(veut);
+    const d = fileAir.length > air ? fileAir.shift() : false;
+    return d && p.y - g.terrain.h(p.x) > 70 + 0.15 * Math.max(0, -p.vy);   // lâche un peu plus tôt quand il tombe vite
+  };
+}
 export const JOUEURS = {
   bon: () => R.bon(),
-  "geste 0,1 s": () => enRetard(geste, 24),
-  "geste 0,2 s": () => enRetard(geste, 48),
-  "bon 0,2 s": () => enRetard(R.bon(), 48),
+  "bon, sol 0,1 s": () => bonImprecis(24, 0),
+  "bon, sol 0,2 s": () => bonImprecis(48, 0),
+  "bon, piqué 0,15 s": () => bonImprecis(24, 36),
+  "sans piqué 0,1 s": () => enRetard(geste, 24),
   débutant: () => R.debutant(),
 };
-export const COULEURS = { bon: "#2e7d32", "geste 0,1 s": "#1565c0", "geste 0,2 s": "#6a1b9a", "bon 0,2 s": "#ef6c00", débutant: "#8d6e63" };
+export const COULEURS = { bon: "#2e7d32", "bon, sol 0,1 s": "#1565c0", "bon, sol 0,2 s": "#6a1b9a", "bon, piqué 0,15 s": "#ef6c00", "sans piqué 0,1 s": "#c2185b", débutant: "#8d6e63" };
 
 /** Sommets du relief (x), pour compter les bosses survolées. */
 function sommets(niveau) {
@@ -84,19 +100,26 @@ export function eventail(niveau) {
 export function svg(niveau, res, { titre = niveau.id } = {}) {
   const P = niveau.points.filter(([x]) => x > -400);
   const xMax = Math.max(...Object.values(res).map((r) => r.traj.length ? r.traj[r.traj.length - 1][0] : 0), P[P.length - 1][0]);
-  const yMin = Math.min(...P.map(([, y]) => y)) - 80, yMax = Math.max(...Object.values(res).flatMap((r) => r.traj.map(([, y]) => y)), ...P.map(([, y]) => y)) + 60;
   const ligne = 2600, k = 0.25;                  // une ligne de l'image = 2 600 px du niveau, à l'échelle 1/4
-  const lignes = Math.ceil((xMax + 400) / ligne), hL = (yMax - yMin) * k + 30;
+  const lignes = Math.ceil((xMax + 400) / ligne);
+  // chaque ligne a sa propre fenêtre de hauteurs (le parcours monte et descend)
+  const fen = [];
+  for (let L = 0; L < lignes; L++) {
+    const a = -400 + L * ligne, b = a + ligne;
+    const ys = [...P.filter(([x]) => x >= a - 600 && x <= b + 600).map(([, y]) => y), ...Object.values(res).flatMap((r) => r.traj.filter(([x]) => x >= a && x <= b).map(([, y]) => y))];
+    fen.push([Math.min(...ys) - 60, Math.max(...ys) + 40]);
+  }
+  const hL = Math.max(...fen.map(([a, b]) => b - a)) * k + 30;
   const W = ligne * k + 20, H = lignes * hL + 60;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="sans-serif">`,
     `<rect width="${W}" height="${H}" fill="#dff1ff"/>`,
     `<text x="10" y="22" font-size="16" font-weight="bold" fill="#0b2340">${titre}</text>`];
   let lx = 10;
-  for (const nom of Object.keys(res)) { out.push(`<rect x="${lx + 260}" y="10" width="14" height="14" fill="${COULEURS[nom]}"/><text x="${lx + 278}" y="22" font-size="13">${nom}</text>`); lx += 105; }
+  for (const nom of Object.keys(res)) { out.push(`<rect x="${lx + 100}" y="10" width="12" height="12" fill="${COULEURS[nom]}"/><text x="${lx + 115}" y="21" font-size="11">${nom}</text>`); lx += 95; }
   // relief : courbe en cosinus entre les points, comme le moteur
   const h = (x) => { for (let i = 0; i + 1 < niveau.points.length; i++) { const [ax, ay] = niveau.points[i], [bx, by] = niveau.points[i + 1]; if (bx > x) { const t = Math.max(0, (x - ax) / (bx - ax)); return ay + (by - ay) * (1 - Math.cos(Math.PI * t)) / 2; } } return niveau.points[niveau.points.length - 1][1]; };
   for (let L = 0; L < lignes; L++) {
-    const x0 = -400 + L * ligne, oy = 40 + L * hL;
+    const x0 = -400 + L * ligne, oy = 40 + L * hL, [yMin, yMax] = fen[L];
     const X = (x) => 10 + (x - x0) * k, Y = (y) => oy + (yMax - y) * k;
     out.push(`<g><clipPath id="c${L}"><rect x="10" y="${oy}" width="${ligne * k}" height="${hL - 10}"/></clipPath><g clip-path="url(#c${L})">`);
     let d = `M${X(x0)} ${Y(yMin)}`;
@@ -114,9 +137,9 @@ export function svg(niveau, res, { titre = niveau.id } = {}) {
 }
 
 export function tableau(id, res) {
-  const lignes = [`${id}`, "  joueur        temps    vols  ≥2 bosses  bosses/vol  en descente  parfaits  Boum  banquise"];
+  const lignes = [`${id}`, "  joueur              temps    vols  ≥2 bosses  bosses/vol  en descente  parfaits  Boum  banquise"];
   for (const [nom, r] of Object.entries(res)) {
-    lignes.push(`  ${nom.padEnd(12)} ${(r.etat === "gagne" ? r.temps.toFixed(1) + " s" : "—").padStart(7)} ${String(r.nVols).padStart(6)} ${String(r.grands).padStart(10)} ${r.moyBosses.toFixed(1).padStart(11)} ${(Math.round(r.enDescente * 100) + " %").padStart(12)} ${String(r.parfaits).padStart(9)} ${String(r.boums).padStart(5)}  ${r.banquise ? "arrive" : "rattrapé"}`);
+    lignes.push(`  ${nom.padEnd(18)} ${(r.etat === "gagne" ? r.temps.toFixed(1) + " s" : "—").padStart(7)} ${String(r.nVols).padStart(6)} ${String(r.grands).padStart(10)} ${r.moyBosses.toFixed(1).padStart(11)} ${(Math.round(r.enDescente * 100) + " %").padStart(12)} ${String(r.parfaits).padStart(9)} ${String(r.boums).padStart(5)}  ${r.banquise ? "arrive" : "rattrapé"}`);
   }
   return lignes.join("\n");
 }
