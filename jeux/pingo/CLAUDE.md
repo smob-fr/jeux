@@ -124,6 +124,32 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
+### Relief « parcours » (`plan.parcours`, 1-4 depuis le 10/12) : bosses semblables, altitude qui varie
+
+Demande du propriétaire : des glisses « satisfaisantes » (sans décollage parfait, on passe plusieurs bosses, on
+retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **forme sinusoïdale semblable**
+(hauteur et largeur qui varient légèrement, rien d'extrême) ; c'est **l'altitude du parcours** qui varie.
+- `outils/parcours.mjs` : creux et crêtes en alternance (demi-vagues en cosinus, pente ≤ 1) posés sur une ligne
+  d'altitude faite de tronçons : descente (3 à 5 bosses, pente -0,2 à -0,3 : la neige s'éloigne sous le pingouin,
+  un saut passe plusieurs bosses), replat, remontée (sauts plus courts). Altitude bornée (`altitude`, -900 à 500).
+- **Indulgence du niveau** (`niveau.indulgence`, moteur `IND`) : après un « dur » ou un « Boum » on garde 90 %
+  de la vitesse (`garde`), rester appuyé dans une montée ne garde que 30 % de la poussée (`appuiMontee`),
+  retomber au fond d'un creux n'est pas une faute (`creux` : 95 % de la vitesse gardée). Raison mesurée : sans
+  ça, un retard de 0,1 s au sol déclenche une dégringolade (décollage un peu lent → retombe dans une montée →
+  « Boum » → saut suivant plus court…).
+- **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
+  bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
+  joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
+  « Boum », arrivée avec la banquise ; l'image montre le relief, les trajectoires et les points de chute.
+- Le tirage du relief (`parcours.graine`) est choisi parmi plusieurs pour les joueurs imparfaits. 1-4 (1 980 m,
+  50 % plus long que les autres) : bon joueur 2,1 bosses par vol, 82 % en descente ; avec 0,1 / 0,2 s de
+  retard au sol : 1,8 bosse par vol, 84-85 % en descente, 3 « Boum », ils arrivent ; sans piqué : 1,3 bosse,
+  46 %, rattrapé.
+- Plume (défi) rejoue le parcours parfait **sans « Boum »** (faisceau avec pénalité `boum` de `robots.cjs`),
+  24,1 s ; il place aussi les poissons. (Les Boum coûtant peu, le faisceau sans pénalité cognait partout.)
+- Premier essai écarté : `outils/vols.mjs` (relief dessiné sous l'enveloppe des vols de l'éventail, petites
+  bosses en escalier) ; le propriétaire préfère des bosses semblables.
+
 ### Tutoriel guidé du 1-1 et Plume, la monitrice de glisse (08/12)
 
 Demande du propriétaire : un tutoriel « comme Mélo Pop » (kit `Tutoriel` : main, projecteur, bulle) et un
@@ -155,7 +181,8 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
   300 px devant, elle ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, elle
   accélère (×1,6). Prénom au-dessus d'elle, cercle bleu qui pulse quand elle appuie ; hors de l'écran :
-  « Plume +N m » au bord droit. Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
+  « Plume +N m » au bord droit, Plume posée sur la neige visible au bord (avant le 10/12, dessinée à sa vraie
+  hauteur : elle paraissait enfoncée dans la bosse). Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
 - **Bandes bleues sur la neige** (mêmes niveaux) : **le parcours idéal**, là où Plume appuie au sol,
   calculées au départ en rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une

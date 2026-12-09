@@ -5,7 +5,7 @@
 // courts). La vitesse reste plafonnée (vmax du niveau).
 //   plan.parcours : { amplitude: [min, max] (demi-hauteur des bosses), demi: [min, max] (demi-largeur),
 //     troncons: [[nombre de bosses, pente du parcours], …] ou { descente: [nb min, nb max, pente min, pente max],
-//     replat: […], remontee: […] } tirés au hasard }
+//     replat: […], remontee: […] } tirés au hasard, graine (sinon celle du niveau), altitude [min, max] }
 import { createRequire } from "node:module";
 const R = createRequire(import.meta.url)("./robots.cjs");
 const { Pingo } = R;
@@ -13,7 +13,7 @@ const { PX_PER_M } = Pingo;
 
 /** Points [x, y] (crêtes et creux en alternance) à partir de x = 0. */
 export function pointsParcours(plan) {
-  const C = plan.parcours, r = Pingo.aleatoire(plan.graine + 11);
+  const C = plan.parcours, r = Pingo.aleatoire(C.graine ?? plan.graine + 11);
   const entre = ([a, b]) => a + (b - a) * r();
   const finX = plan.long * PX_PER_M;
   const pts = [[0, 420]];
@@ -32,13 +32,12 @@ export function pointsParcours(plan) {
     for (let i = 0; i < nb && x < finX - 1500; i++) {
       const A = entre(C.amplitude), w1 = entre(C.demi), w2 = entre(C.demi);
       // creux puis crête ; largeur au moins celle d'une pente de 1 (45°)
-      const yP = pts[pts.length - 1][1];
-      const xc = x + w1, yc = base + pente * w1 - A;
-      const W1 = Math.max(w1, (yP - yc) * Math.PI / 2);
+      // largeur assez grande pour que la demi-vague ne dépasse pas une pente de 1 (le point bouge avec la largeur)
+      const largeur = (w, y0, dy) => { let W = w; for (let it = 0; it < 6; it++) W = Math.max(w, Math.abs(y0 - (base + pente * W + dy)) * Math.PI / 2 + 2); return W; };
+      const W1 = largeur(w1, pts[pts.length - 1][1], -A);
       x += W1; base += pente * W1;
       pts.push([Math.round(x), Math.round(base - A)]);
-      const yH = base + pente * w2 + A;
-      const W2 = Math.max(w2, (yH - (base - A)) * Math.PI / 2);
+      const W2 = largeur(w2, base - A, A);
       x += W2; base += pente * W2;
       pts.push([Math.round(x), Math.round(base + A)]);
     }

@@ -194,6 +194,8 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
    Sans fin (ou niveau sans parcours) : elle accélère avec le temps. */
 function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
+  // indulgence de ce niveau : celle de tous les niveaux, plus ses propres réglages (niveau.indulgence)
+  const IND = niveau && niveau.indulgence ? { ...INDULGENCE, ...niveau.indulgence } : INDULGENCE;
   const graine = opts.graine != null ? opts.graine : (niveau ? niveau.graine : Math.floor(Math.random() * 1e9));
   const rand = aleatoire(graine);
   const calcul = !!opts.calcul;
@@ -296,7 +298,7 @@ function creerPartie(opts = {}) {
       s = Math.max(MIN_SPEED, s * 0.35);
       p.flipping = false; p.flip = 0;
       type = "tete"; g.boums++;
-    } else if (align > (niveau ? INDULGENCE.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
+    } else if (align > (niveau ? IND.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
       s = s * (1.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100;   // +12 %, jusqu'à +20 % après un long vol
       type = "parfait"; g.parfaits++;
     } else {
@@ -304,7 +306,9 @@ function creerPartie(opts = {}) {
       // dans la neige) ; « Boum » seulement pour un vrai choc (plus de 60° d'écart)
       type = align < 0.5 ? "boum" : "dur";
       if (type === "boum") g.boums++;
-      if (niveau) s = Math.max(s, v * INDULGENCE.garde);
+      if (niveau) s = Math.max(s, v * IND.garde);
+      // au fond d'un creux (indulgence.creux) : pas une faute, on continue de glisser presque sans perte
+      if (niveau && IND.creux && type === "dur" && Math.abs(d) < 0.25 && terrain.courbure(p.x) > 0) s = Math.max(s, v * IND.creux);
     }
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
@@ -351,9 +355,9 @@ function creerPartie(opts = {}) {
       const d = terrain.pente(p.x), len = Math.hypot(1, d), tx = 1 / len, ty = d / len;
       let s = p.vx * tx + p.vy * ty;
       const avant = s;
-      // la pente accélère ou freine ; niveau.appuiMontee (niveaux en grands vols) : rester appuyé dans une montée
-      // freine moins (part de la poussée DIVE gardée), pour qu'un joueur qui lâche un peu tard garde son élan
-      const grSol = hold && ty > 0 && niveau && niveau.appuiMontee != null ? G + DIVE * niveau.appuiMontee : gr;
+      // la pente accélère ou freine ; indulgence.appuiMontee (niveaux « parcours ») : rester appuyé dans une
+      // montée freine moins (part de la poussée DIVE gardée), pour qu'un joueur qui lâche un peu tard garde son élan
+      const grSol = hold && ty > 0 && niveau && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
       s += -grSol * ty * dt;
       if (g.turboT > 0 && !construit) s += 1500 * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
@@ -362,7 +366,7 @@ function creerPartie(opts = {}) {
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
       const lim = VMAX + (g.turboT > 0 ? bonusTurbo : 0);
       if (s > lim) { const b = Math.min(s, Math.max(avant, lim)); s = Math.max(lim, b - (b - lim) * ESTOMPE * dt); }
-      s = Math.max(enJeu ? (niveau ? INDULGENCE.minSol : MIN_SPEED) : 0, s);
+      s = Math.max(enJeu ? (niveau ? IND.minSol : MIN_SPEED) : 0, s);
       if (dansEau) s = Math.min(s, VITESSE_EAU);
       p.vx = s * tx; p.vy = s * ty;
       // Décollage : au sommet d'une bosse, si la vitesse est trop forte pour suivre la courbe et qu'on n'appuie pas.
