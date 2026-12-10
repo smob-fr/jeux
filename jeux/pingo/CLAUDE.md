@@ -124,7 +124,7 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
-### Relief « parcours » (`plan.parcours`, 1-4 depuis le 10/12) : bosses semblables, altitude qui varie
+### Relief « parcours » (`plan.parcours`, 1-1 à 1-6 depuis le 10/12) : bosses semblables, altitude qui varie
 
 Demande du propriétaire : des glisses « satisfaisantes » (sans décollage parfait, on passe plusieurs bosses, on
 retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **forme sinusoïdale semblable**
@@ -141,12 +141,27 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
   « Boum », arrivée avec la banquise ; l'image montre le relief, les trajectoires et les points de chute.
-- Le tirage du relief (`parcours.graine`) est choisi parmi plusieurs pour les joueurs imparfaits. 1-4 (1 980 m,
-  50 % plus long que les autres) : bon joueur 2,1 bosses par vol, 82 % en descente ; avec 0,1 / 0,2 s de
-  retard au sol : 1,8 bosse par vol, 84-85 % en descente, 3 « Boum », ils arrivent ; sans piqué : 1,3 bosse,
-  46 %, rattrapé.
-- Plume (défi) rejoue le parcours parfait **sans « Boum »** (faisceau avec pénalité `boum` de `robots.cjs`),
-  24,1 s ; il place aussi les poissons. (Les Boum coûtant peu, le faisceau sans pénalité cognait partout.)
+- Le tirage du relief (`parcours.graine`) est choisi parmi 30 à 40 pour les joueurs imparfaits (note : bosses
+  par vol × part des atterrissages en descente des joueurs avec 0,1 / 0,2 s de retard au sol, moins les
+  « Boum »). Premier essai au 1-4 (1 980 m) validé par le propriétaire (« c'est bien mieux ») ; puis 1-1 à 1-6
+  refaits ainsi, encore 50 % plus longs (2 450 → 3 120 m) et chacun différent : bosses plus hautes et plus
+  larges au fil des niveaux, tronçons, vitesse [1 500, 1 700] → [1 700, 1 900]. 1-1 à 1-3 gardent le départ
+  doux (`parcours.plateau: 450`, `vDepart: 150`). Mesures (`eventail.mjs`, 10/12) :
+
+  | Niveau | Long. | Plume | Bon joueur | Retard 0,1 / 0,2 s au sol | Sans piqué, débutant |
+  |---|---|---|---|---|---|
+  | 1-1 | 2 450 m | 30,6 s | 2,8 bosses/vol, 100 % en descente, 0 Boum | 2,0-2,1, 79-86 %, 3-4 Boum | arrivent (pas de banquise) |
+  | 1-2 | 2 620 m | 31,7 s | 2,2, 100 %, 0 | 2,1-2,3, 86-87 %, 1 | rattrapés |
+  | 1-3 | 2 810 m | 34,5 s | 2,7, 100 %, 0 | 1,9-2,5, 78-90 %, 1-5 | rattrapés |
+  | 1-4 | 2 920 m | 35,3 s (défi) | 2,6, 95 %, 0 | 1,6-2,0, 79-81 %, 2-5 (0,2 s : rattrapé) | rattrapés |
+  | 1-5 | 3 020 m | 35,7 s (défi) | 2,5, 95 %, 1 | 2,4-2,5, 87-91 %, 1 | rattrapés |
+  | 1-6 | 3 120 m | 36,0 s (défi) | 2,8, 85 %, 2 | 2,2-2,8, 84-100 %, 0-3 | rattrapés |
+
+  Point faible connu : le joueur qui pique 0,15 s trop tard fait 20 à 30 « Boum » (il arrive quand même).
+- Le parcours de référence que suit la banquise (le geste enseigné, sans prévoir) fait beaucoup de « Boum » sur
+  ce relief ; la vérification porte donc sur Plume : aucun « Boum » au 1-1 et sur les niveaux « parcours ».
+- Plume (monitrice ou défi) rejoue le parcours parfait **sans « Boum »** (faisceau avec pénalité `boum` de
+  `robots.cjs`), qui place aussi les poissons. (Les Boum coûtant peu, le faisceau sans pénalité cognait partout.)
 - Premier essai écarté : `outils/vols.mjs` (relief dessiné sous l'enveloppe des vols de l'éventail, petites
   bosses en escalier) ; le propriétaire préfère des bosses semblables.
 
@@ -209,7 +224,7 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   ne rattrapait jamais Plume. Mesuré avec des joueurs simulés qui imitent Plume en piquant 0,1 / 0,2 s en
   retard : 1-1 15,8 / 16,9 s pour Plume 14,7 (avant : 28 / 30 s pour 16) ; 1-2 28 s pour 18,5 (avant : 32
   à 40) ; 1-3 34 à 37 s pour 22,8 (avant : ils tombaient à l'eau).
-- **Départ doux** (1-1 à 1-3, `vDepart: 150` et `vagues.plateau: 450`) : Pingo et Plume partent ensemble
+- **Départ doux** (1-1 à 1-3, `vDepart: 150` et `parcours.plateau: 450`, avant `vagues.plateau`) : Pingo et Plume partent ensemble
   d'un plateau en haut de la première colline, lentement ; la descente commence vers 1,6 s (avant : 0,2 s).
   `niveau.vDepart` (moteur) : vitesse de départ, 380 par défaut.
 - Un repère d'atterrissage en l'air a été essayé (0.13.0) puis retiré (0.13.1) : il faisait croire qu'il
@@ -276,8 +291,8 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
-| 1-1 → 1-3 | **vagues** : 14 → 18 motifs, `E1` puis aussi `E2`, vitesse [1 400, 1 600] → [1 500, 1 800], 1 070 → 1 900 m | par-dessus 1 à 3 bosses après un élan | non | aucune au 1-1 (tutoriel) ; 4,5 → 4 s (après le geste enseigné) |
-| monde 1 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
+| 1-1 → 1-6 | **parcours** (voir plus haut), 2 450 → 3 120 m, vitesse [1 500, 1 700] → [1 700, 1 900] | par-dessus 2 à 3 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 5 s (après le geste enseigné) |
+| 1-7 → 1-10 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
@@ -288,7 +303,7 @@ du précédent est fini.
 
 ### Vérification des niveaux (`outils/verifier-niveaux.mjs`, lancée par `npm test`)
 
-Parcours parfait au bout en 12 à 75 s (au plus un « Boum » au 1-1) ; Plume monitrice au 1-1 à 1-3, défi de
+Parcours parfait au bout en 12 à 75 s ; Plume sans « Boum » au 1-1 et sur les niveaux « parcours » ; Plume monitrice au 1-1 à 1-3, défi de
 Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le robot
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
