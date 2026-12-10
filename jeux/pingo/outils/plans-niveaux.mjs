@@ -30,29 +30,31 @@ const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { reli
 // 11/12 : parfaitPlein, garderDescente, monteeElan (moteur, INDULGENCE) : après une glisse parfaite, on repart
 // plus vite qu'avant de toucher la neige (le propriétaire se sentait ralenti, plus qu'après un rebond raté).
 // sansGain (11/12) : un rebond sur un sommet ne rapporte plus plus d'élan qu'une glisse parfaite.
-// bonusParfait (11/12, essai demandé par le propriétaire) : bonus d'une glisse parfaite × 1 au 1-1, puis +10 % par
-// niveau (× 1,1 au 1-2… × 1,61 au 1-6), plafond du bonus aussi ; après une glisse parfaite, appuyer dans la descente
-// accélère jusqu'à ce plafond. Le propriétaire dira à quel niveau le bonus lui paraît naturel.
-const IND = { garde: 0.9, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6, sansGain: true };
+// bonusParfait : bonus d'une glisse parfaite (et sa marge au-dessus de la vitesse maximale) × 1,27. Essai du 11/12,
+// +10 % par niveau du 1-1 au 1-6 ; le propriétaire a trouvé 1-3 (× 1,21) et 1-4 (× 1,331) les plus naturels et
+// choisi le milieu (12/12).
+// gardeMontee (12/12) : retomber dans une montée garde 87 % de la vitesse au lieu de 90 % (on avait l'impression de
+// rebondir) ; 85 % et moins, les joueurs avec 0,2 s de retard au sol se faisaient rattraper (1-4, 1-6).
+const IND = { garde: 0.9, gardeMontee: 0.87, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6, sansGain: true, bonusParfait: 1.27 };
 const PREMIERS = {
   "1-1": { moniteur: true, long: 2400, vmax: [1500, 1700], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 }, vDepart: 150,
-    parcours: { graine: 1500, plateau: 450, amplitude: [110, 130], demi: [440, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.02],
-      remontee: [2, 2, 0.06, 0.1] }, indulgence: { ...IND, bonusParfait: 1 } },
+    parcours: { graine: 1612, plateau: 450, amplitude: [110, 130], demi: [440, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.02],
+      remontee: [2, 2, 0.06, 0.1] }, indulgence: IND },
   "1-2": { moniteur: true, long: 2600, vmax: [1500, 1750], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 }, vDepart: 150,
-    parcours: { graine: 1530, plateau: 450, amplitude: [120, 145], demi: [430, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.06, 0.11] }, indulgence: { ...IND, bonusParfait: 1.1 } },
+    parcours: { graine: 1684, plateau: 450, amplitude: [120, 145], demi: [430, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.06, 0.11] }, indulgence: IND },
   "1-3": { moniteur: true, long: 2750, vmax: [1550, 1800], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 }, vDepart: 150,
-    parcours: { graine: 1658, plateau: 450, amplitude: [120, 145], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.04, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: { ...IND, bonusParfait: 1.21 } },
+    parcours: { graine: 1735, plateau: 450, amplitude: [120, 145], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.04, 0.03],
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
   "1-4": { long: 2900, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
-    parcours: { graine: 3121, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.08, 0.14] }, indulgence: { ...IND, bonusParfait: 1.331 } },
+    parcours: { graine: 3268, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.08, 0.14] }, indulgence: IND },
   "1-5": { long: 3000, vmax: [1650, 1850], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.12 },
     parcours: { graine: 1690, amplitude: [125, 150], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: { ...IND, bonusParfait: 1.4641 } },
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
   "1-6": { long: 3100, vmax: [1700, 1900], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.38, or: 0.12 },
-    parcours: { graine: 1902, amplitude: [135, 160], demi: [450, 540], descente: [3, 5, -0.3, -0.22], replat: [1, 2, -0.03, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: { ...IND, bonusParfait: 1.61051 } },
+    parcours: { graine: 2021, amplitude: [135, 160], demi: [450, 540], descente: [3, 5, -0.3, -0.22], replat: [1, 2, -0.03, 0.03],
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
 };
 const MONDES = {
   1: {

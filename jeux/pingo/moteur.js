@@ -327,7 +327,9 @@ function creerPartie(opts = {}) {
       if (type === "boum") g.boums++;
       if (niveau) {
         const s0 = s;
-        s = Math.max(s, v * IND.garde);
+        // gardeMontee (niveau.indulgence) : retomber dans une montée relance moins qu'ailleurs (sinon, presque
+        // autant qu'une glisse parfaite : on avait l'impression de rebondir)
+        s = Math.max(s, v * (d > 0.05 && IND.gardeMontee != null ? IND.gardeMontee : IND.garde));
         // sansGain (niveau.indulgence) : un rebond sur un sommet ne rapporte jamais plus que la vitesse vers l'avant
         // d'avant (sinon, tomber de haut sur un sommet plat donnait plus d'élan qu'une glisse parfaite)
         if (IND.sansGain && Math.abs(d) < 0.35 && terrain.courbure(p.x) < 0) s = Math.min(s, Math.max(s0, p.vx));

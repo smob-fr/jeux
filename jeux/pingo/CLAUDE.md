@@ -159,19 +159,21 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   d'avant : 1 330 de moyenne. Ailleurs (montée, creux), la chute compte toujours : essayé partout, les joueurs
   un peu en retard retombaient dans l'enchaînement raté → lent → raté (rattrapés dès le 1-3).
   Vitesses inchangées (moyenne 1 450 à 1 510, pointe 2 570).
-- **Bonus de glisse parfaite par niveau** (12/12, essai, `bonusParfait` de `niveau.indulgence`). Retour du
-  propriétaire : on a toujours « une sorte de frein » avec ce bonus ; il veut le régler lui-même, une échelle de
-  +10 % par niveau : 1-1 ×1 (le bonus d'avant), 1-2 ×1,1, 1-3 ×1,21, 1-4 ×1,331, 1-5 ×1,464, 1-6 ×1,611. Le
-  facteur multiplie le gain d'une glisse parfaite **et** la marge au-dessus de la vitesse maximale (700 × facteur) :
-  avant, le bonus était souvent coupé net par ce plafond, d'où l'impression de frein. La vitesse maximale du
-  niveau monte aussi du 1-1 au 1-6 (relief inchangé). Robot `bon`, vitesse vers l'avant moyenne / pointe :
-  1-1 1 486 / 2 395 ; 1-2 1 507 / 2 514 ; 1-3 1 633 / 2 603 ; 1-4 1 499 / 2 637 ; 1-5 1 782 / 2 870 ;
-  1-6 1 821 / 2 981. Plume sans « Boum » partout (30,3 à 33,4 s, 19 à 23 glisses parfaites).
+- **Bonus de glisse parfaite × 1,27** (`bonusParfait` de `niveau.indulgence`, 12/12). Retour du propriétaire : on
+  avait toujours « une sorte de frein » avec ce bonus. Essai (0.19.0) : +10 % par niveau, 1-1 ×1 … 1-6 ×1,611 ; le
+  propriétaire a trouvé le 1-3 (×1,21) et le 1-4 (×1,331) les plus naturels et choisi le milieu (0.20.0, 1-1 à 1-6).
+  Le facteur multiplie le gain d'une glisse parfaite **et** la marge au-dessus de la vitesse maximale (700 ×
+  facteur) : avant, le bonus était souvent coupé net par ce plafond, d'où l'impression de frein.
   Essai écarté : accélérer davantage en restant appuyé dans une descente après une glisse parfaite
   (`elanDescente`, toujours dans le moteur, éteint) : les sauts dépassaient les bosses, espacées pour la vitesse
-  maximale, et Plume faisait 9 à 15 « Boum ». Atterrir dans une montée : un « dur » relance presque comme une
-  glisse parfaite (90 % de la vitesse gardée, `garde`) ; enlever cette aide fait dégringoler les joueurs un peu
-  en retard (déjà mesuré), on la garde ; le bonus plus fort creuse l'écart.
+  maximale, et Plume faisait 9 à 15 « Boum ».
+- **Retomber dans une montée** (`gardeMontee` 0,87, 12/12). Retour du propriétaire : atterrir dans une montée
+  donne l'impression de rebondir, « un petit peu moins flagrant ». Un « dur » ou un « Boum » dans une montée garde
+  87 % de toute la vitesse au lieu de 90 % : juste après, 93 % de la vitesse vers l'avant d'avant au lieu de 96 %
+  (une glisse parfaite : 144 %). 85 % et moins : les joueurs avec 0,2 s de retard au sol se faisaient rattraper
+  (1-4, 1-6) ; supprimer l'aide (déjà essayé) les fait dégringoler.
+  Avec le bonus plus fort, les sauts allaient plus loin : le bon joueur faisait 3 « Boum » au 1-1 ; graines
+  choisies de nouveau (1-1 1612, 1-2 1684, 1-3 1735, 1-4 3268, 1-6 2021 ; 1-5 garde 1690).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
@@ -182,19 +184,19 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   refaits ainsi, encore 50 % plus longs (2 470 → 3 160 m) et chacun différent : bosses plus hautes et plus
   larges au fil des niveaux, tronçons, vitesse [1 500, 1 700] → [1 700, 1 900]. 1-1 à 1-3 gardent le départ
   doux (`parcours.plateau: 450`, `vDepart: 150`). Graines choisies de nouveau le 11/12 avec l'élan (plus bas).
-  Mesures (`eventail.mjs`, 11/12) :
+  Mesures (`eventail.mjs`, 12/12, bonus ×1,27 et `gardeMontee`) :
 
-  | Niveau | Long. | Plume | Bon joueur | Retard 0,1 / 0,2 s au sol | Sans piqué, débutant |
+  | Niveau | Plume | Bon joueur | Retard 0,1 / 0,2 s au sol | Piqué 0,15 s en retard | Sans piqué, débutant |
   |---|---|---|---|---|---|
-  | 1-1 | 2 470 m | 29,8 s | 2,8 bosses/vol, 100 % en descente, 0 Boum | 2,8, 88-94 %, 1 Boum | arrivent (pas de banquise) |
-  | 1-2 | 2 640 m | 33,2 s | 2,7, 94 %, 1 | 2,6-2,7, 94-95 %, 1 | rattrapés |
-  | 1-3 | 2 770 m | 33,6 s | 2,8, 100 %, 0 | 2,6-2,8, 84-100 %, 0-1 | rattrapés |
-  | 1-4 | 2 920 m | 34,2 s (défi) | 3,0, 100 %, 0 | 2,5-2,8, 86-95 %, 1-3 | rattrapés |
-  | 1-5 | 3 060 m | 35,4 s (défi) | 3,3, 100 %, 0 | 2,7-3,1, 90-94 %, 0-1 | rattrapés |
-  | 1-6 | 3 160 m | 35,5 s (défi) | 2,9, 95 %, 1 | 2,6-2,8, 90-95 %, 0 | rattrapés |
+  | 1-1 | monitrice | 30,0 s, 3,1 bosses/vol, 100 % en descente, 0 Boum | 2,7-2,8, 76-88 %, 0-3 | 29 Boum, arrive | arrivent (pas de banquise) |
+  | 1-2 | monitrice | 33,6 s, 3,3, 93 %, 0 | 2,5-3,1, 80-94 %, 0-2 | 28, arrive | rattrapés |
+  | 1-3 | monitrice | 33,6 s, 3,2, 100 %, 0 | 2,7-3,0, 95-100 %, 0-1 | 31, arrive | rattrapés |
+  | 1-4 | défi 32,5 s | 33,8 s, 3,3, 100 %, 0 | 2,9-3,3, 89-94 %, 0-1 | 28, arrive | rattrapés |
+  | 1-5 | défi 33,9 s | 36,1 s, 3,3, 94 %, 0 | 3,1-3,5, 83-100 %, 0-2 | 38, arrive | rattrapés |
+  | 1-6 | défi 34,2 s | 36,8 s, 3,2, 100 %, 0 | 2,8, 84-95 %, 1-2 | 36, arrive | rattrapés |
 
   (10/12, avant l'élan : 1,6 à 2,8 bosses par vol avec du retard au sol, 0 à 5 Boum, rattrapé au 1-4 à 0,2 s.)
-  Point faible connu : le joueur qui pique 0,15 s trop tard fait 20 à 30 « Boum » (il arrive quand même).
+  Point faible connu : le joueur qui pique 0,15 s trop tard fait 28 à 38 « Boum » (il arrive quand même).
 - Le parcours de référence que suit la banquise (le geste enseigné, sans prévoir) fait beaucoup de « Boum » sur
   ce relief ; la vérification porte donc sur Plume : aucun « Boum » au 1-1 et sur les niveaux « parcours ».
 - Plume (monitrice ou défi) rejoue le parcours parfait **sans « Boum »** (faisceau avec pénalité `boum` de
