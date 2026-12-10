@@ -209,7 +209,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="envol"></b><span>Doigt levé au <strong>sommet</strong> : Pingo s'envole !</span></div>
       <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus.</span></div>
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
-      <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
+      <div><b data-schema="salto"></b><span>Glisse parfaite après un <strong>grand vol</strong> : Pingo fait un <strong>salto</strong> de joie !</span></div>
       <div><b data-schema="plume"></b><span><strong>Plume</strong>, ta monitrice, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : elle appuie ; blanc : elle lâche. En l'air, sa <strong>traînée bleue</strong> : elle pique. Ensuite, <strong>elle te défie</strong> : arrive avant elle pour la 3ᵉ étoile.</span></div>
       <div><b data-schema="poissons"></b><span>Les poissons font <strong>reculer la banquise</strong> et donnent les étoiles. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
       <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
@@ -432,6 +432,8 @@ let hold = false, pressT = 0;
 let particles = [], chunks = [], floes = [], seaY = -200, chunkT = 0;
 let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
+let saltoJoie = 0;            // début du salto de joie (glisse parfaite après un grand vol), 0 sinon
+const SALTO_JOIE = 520;       // sa durée (ms)
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
 // Plume, la monitrice de glisse (premiers niveaux, niveau.f) : écharpe bleue et sifflet. Elle rejoue la glisse
@@ -489,7 +491,11 @@ function surEvenement(type, d) {
     case "saltoReussi": Sound.ding(1.2); break;
     case "atterrissage":
       if (d.type === "tete") { toast("Aïe, sur la tête !"); Sound.bump(); splash(p.x, p.y, 16, "snow"); }
-      else if (d.type === "parfait") { if (!d.saltos) toast("Glisse parfaite !"); Sound.ding(1.5); }
+      else if (d.type === "parfait") {
+        toast("Glisse parfaite !"); Sound.ding(1.5);
+        // salto de joie (12/12) : après un grand vol, Pingo fait tout seul un salto en retombant (pour le spectacle)
+        if (d.haut > 300 && !reduit) saltoJoie = performance.now();
+      }
       else if (d.type === "boum") { toast("Boum !"); Sound.bump(); splash(p.x, p.y, 10, "snow"); }
       if (d.saltos > 0 && d.type !== "tete") toast(d.saltos > 1 ? `Double salto ! ×${d.saltos}` : "Salto !");
       break;
@@ -514,9 +520,7 @@ function down(e) {
 }
 function up() {
   if (ecran !== "jeu") return;
-  const quick = performance.now() - pressT < 170;
-  hold = false;
-  if (quick) g.salto();
+  hold = false;   // plus de salto au doigt (12/12) : toucher en l'air sert seulement à piquer
 }
 cv.addEventListener("pointerdown", down);
 addEventListener("pointerup", up);
@@ -836,7 +840,12 @@ function draw(t) {
 
   drawPlume(t);
   if (course) drawCourseBord(t);
-  if (!(chute && chute.dansLeau) && !dansIgloo) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t);
+  if (!(chute && chute.dansLeau) && !dansIgloo) {
+    const a = saltoJoie ? (performance.now() - saltoJoie) / SALTO_JOIE : 1;
+    if (a >= 1) saltoJoie = 0;
+    const flip = a < 1 ? Math.PI * 2 * (1 - (1 - a) * (1 - a)) : 0;
+    drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t, flip ? { ...p, flip } : p);
+  }
   drawArrivee(t, true);
   if (aide && ecran === "jeu") drawAide(sx(p.x), sy(p.y), grossir(camera.scale), t);
 
@@ -1360,7 +1369,8 @@ function creerPlume(n, defi = false) {
     }
   }
   return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true,
-    bandes: defi ? [] : bandes, vols, trace: [], defi, tFin: q.etat === "gagne" ? q.time : Infinity };
+    // défi : Plume rejoue le parcours parfait à n.dv de sa vitesse (× 0,86 à 0,92), pour qu'on puisse la battre
+    bandes: defi ? [] : bandes, vols, trace: [], defi, dv: defi ? n.dv || 1 : 1, tFin: q.etat === "gagne" ? q.time / (defi ? n.dv || 1 : 1) : Infinity };
 }
 function pasPlume(o) {
   o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
@@ -1370,7 +1380,7 @@ function avancerPlume(dt) {
   if (!plume || !plume.present) return;
   const o = plume;
   const ecart = o.g.p.x - g.p.x;   // en px du monde ; l'écran en montre ~1 150
-  const vitesse = o.defi ? 1 : ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
+  const vitesse = o.defi ? o.dv : ecart < 0 ? 1.6 : ecart < 300 ? 1 : Math.max(0.12, 1 - (ecart - 300) / 400);
   o.acc = Math.min(o.acc + dt * vitesse, 0.1);
   while (o.acc >= P.SOUS_PAS && o.g.etat === "jeu") { pasPlume(o); o.acc -= P.SOUS_PAS; }
   if (o.g.etat !== "jeu" && !o.fini) {   // arrivée : elle disparaît

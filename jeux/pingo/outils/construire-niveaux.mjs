@@ -384,13 +384,16 @@ function construire(id, plan) {
     }], ...["moyen", "joueur", "expert"].map((prof) => [prof, () => R.expert({ ...niveau, marge: 99 }, { ...R.PROFILS[prof], fonte: false }).entrees])]
       .slice(Number(id[0]) - 1)
       .concat([["référence", () => pf.entrees]]);   // en dernier recours : le parcours que suit la banquise
-    // relief « parcours » : Plume glisse proprement (parcours parfait sans « Boum »), pas en cognant comme le robot bon
-    if (plan.parcours && pfPoissons) essais.splice(0, essais.length, ["propre", () => pfPoissons.entrees]);
+    // relief « parcours » : Plume rejoue le parcours parfait sans « Boum », mais plus lentement (plan.defi, × 0,86 au
+    // 1-4 jusqu'à × 0,92 au 1-10, niveau.dv) : à pleine vitesse, impossible à rattraper (propriétaire, 12/12). Le robot
+    // `bon` ne convient pas : enregistré par tranches de 1/60 s, il cogne (1-4 : 45 s et 6 « Boum », contre 35 s et 0).
+    if (plan.parcours && pfPoissons) { essais.splice(0, essais.length, ["propre", () => pfPoissons.entrees]); if (plan.defi) niveau.dv = plan.defi; }
     let plusRapide = null;
     for (const [prof, jouerProfil] of essais) {
       const e = jouerProfil(), jd = Pingo.rejouer({ ...niveau }, e);
       if (jd.etat !== "gagne") continue;
       if (!plusRapide || jd.temps < plusRapide.t) plusRapide = { e, t: jd.temps, prof };
+      if (niveau.dv) jd.temps /= niveau.dv;   // défi ralenti
       if (jd.temps <= cible) { niveau.d = e; console.log(`  défi de Plume : ${prof}, ${jd.temps.toFixed(1)} s (cible ${cible.toFixed(1)} s)`); break; }
     }
     if (!niveau.d && plusRapide) { niveau.d = plusRapide.e; console.log(`  défi de Plume : ${plusRapide.prof}, ${plusRapide.t.toFixed(1)} s (au-dessus de la cible ${cible.toFixed(1)} s)`); }

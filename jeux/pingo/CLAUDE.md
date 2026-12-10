@@ -55,7 +55,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - **Physique** (`step`, sous-pas de 1/240 s) : au sol, la pente accélère ou freine (`G = 1150`,
   `DIVE = 3400` en plus quand on appuie au sol). **En l'air, appuyer fait piquer** (`PIQUE = 4200` : le
   pingouin redescend nettement plus vite, bascule le bec vers le bas, petit son et traînée) pour attraper
-  une pente plus tôt quand on va trop loin ; une touche brève reste un salto. `g.atterrissagePrevu()`
+  une pente plus tôt quand on va trop loin ; plus de salto au doigt (12/12). `g.atterrissagePrevu()`
   donne où il retomberait sans appuyer (bulle « Appuie : pique ! » et robot `bon`). Frottement 0,06/s à plat ventre (on
   appuie), 0,25/s sinon. On décolle en haut d'une bosse si la vitesse est trop forte pour suivre la
   courbe et qu'on n'appuie pas.
@@ -123,7 +123,7 @@ le 1-1. Limite connue : sans prévoir, un vol depuis un sommet retombe souvent d
 (« dur ») ; le bon geste est de rester appuyé par-dessus le sommet quand on n'a pas assez de vitesse pour
 passer la bosse suivante.
 
-### Relief « parcours » (`plan.parcours`, 1-1 à 1-6 depuis le 10/12) : bosses semblables, altitude qui varie
+### Relief « parcours » (`plan.parcours`, 1-1 à 1-6 depuis le 10/12, tout le monde 1 depuis le 12/12) : bosses semblables, altitude qui varie
 
 Demande du propriétaire : des glisses « satisfaisantes » (sans décollage parfait, on passe plusieurs bosses, on
 retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **forme sinusoïdale semblable**
@@ -180,6 +180,15 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   arrivent aux 1-1, 1-2, 1-4, rattrapés au 1-3 et parfois aux 1-5, 1-6 ; piqué 0,15 s en retard : rattrapé dès le 1-2.
   Avec le bonus plus fort, les sauts allaient plus loin : le bon joueur faisait 3 « Boum » au 1-1 ; graines
   choisies de nouveau (1-1 1612, 1-2 1684, 1-3 1735, 1-4 3268, 1-6 2021 ; 1-5 garde 1690).
+- **Tout le monde 1 (1-1 à 1-10), bosses régulières** (12/12, 0.23.0, demande du propriétaire : « respecte bien
+  la régularité des bosses pour avoir un maximum de chemin parfait »). Bosses presque identiques (hauteur ± 5,
+  demi-largeur ± 15 : 1-1 [115, 125] / [460, 490] … 1-10 [152, 162] / [500, 530]), tronçons réguliers (`TRONCONS` :
+  descente de 3 à 4 bosses à -0,23 / -0,27, replat de 2, remontée de 2 à 0,08 / 0,1), 2 400 → 3 500 m, vitesse
+  [1 500, 1 700] → [1 800, 2 000]. Graines (`GRAINES`) : le bon joueur sans « Boum », puis la meilleure note.
+  Mesuré (`eventail.mjs`) : bon joueur 30,8 → 40,5 s, 3,5 à 3,9 bosses par vol, 94 à 100 % des atterrissages dans
+  une descente, 0 « Boum » sur les 10 niveaux. Joueurs avec 0,1 / 0,2 s de retard au sol : 1,1 à 3,3 bosses par vol,
+  parfois rattrapés (la montée à 57 % les punit). La banquise suit un parcours lent (41 à 59 s) : le propriétaire
+  n'est « jamais inquiété par la banquise » (pour info, 12/12).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
@@ -285,7 +294,11 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   déjà à l'igloo ! ». **Étoiles du défi** : 1 à l'arrivée, +1 avec 30 % des poissons, +1 en arrivant avant
   Plume (`Pingo.etoiles(score, total, defi)`) ; dans le bandeau, la 2ᵉ petite étoile s'allume tant qu'on est
   devant elle. « Bravo ! » : ton temps et celui de Plume.
-  **De plus en plus forte** (constructeur) : on essaie, à partir du profil du monde, le robot `bon` (monde 1),
+  **Monde 1 (relief « parcours », 12/12)** : elle rejoue le parcours parfait sans « Boum », **plus lentement**
+  (`plan.defi` → `niveau.dv`, × 0,86 au 1-4 jusqu'à × 0,92 au 1-10 : 38 à 41 s, contre 35 à 40 s pour le bon
+  joueur). Retour du propriétaire : à pleine vitesse, elle « fait n'importe quoi » et elle est impossible à
+  rattraper. Le robot `bon` ne convient pas : enregistré par tranches de 1/60 s, il cogne (1-4 : 45 s, 6 « Boum »).
+  **De plus en plus forte** (autres mondes, constructeur) : on essaie, à partir du profil du monde, le robot `bon` (monde 1),
   puis les profils `moyen` (monde 2), `joueur` (monde 3) et `expert`, et on garde le premier qui arrive au
   bout en au plus le temps de référence de la banquise + la moitié de la marge (sinon, échapper à la
   banquise suffirait presque à battre Plume). Si aucun n'y arrive, elle rejoue le parcours de référence que
@@ -339,8 +352,7 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
-| 1-1 → 1-6 | **parcours** (voir plus haut), 2 470 → 3 160 m, vitesse [1 500, 1 700] → [1 700, 1 900] | par-dessus 2 à 3 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 5 s (après le geste enseigné) |
-| 1-7 → 1-10 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
+| 1-1 → 1-10 | **parcours** réguliers (voir plus haut), 2 400 → 3 500 m, vitesse [1 500, 1 700] → [1 800, 2 000] | par-dessus 3 à 4 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 4,5 s (après le geste enseigné) |
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
@@ -418,7 +430,9 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 - **Appui long** : plonger dans les descentes pour prendre de la vitesse.
 - **Relâcher** : se laisser décoller en haut des bosses.
-- **Toucher en l'air** (appui bref) : salto, bonus de vitesse si on retombe sur le ventre.
+- **Toucher en l'air** : piquer vers la neige. Plus de salto au doigt (12/12 : ils partaient « tout seuls » quand on
+  voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, après une glisse
+  parfaite qui suit un vol de plus de 300 px (`saltoJoie`, pas avec `prefers-reduced-motion`).
 - **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; la fonte recule.
 - Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; record.
 - Aventure : arriver à l'igloo avant que la banquise (qui suit le parcours parfait) ne rattrape le
