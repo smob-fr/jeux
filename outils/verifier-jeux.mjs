@@ -37,6 +37,9 @@ export function verifierJeu(dossier) {
   try { pkg = lire(join(dossier, "package.json")); } catch (e) { err(`package.json illisible : ${e.message}`); }
   if (erreurs.length) return { nom, erreurs, avertissements: avert, catalogue: [] };
 
+  // Statut (11/12) : « production » (jeu en ligne ou publié : tout changement commun doit être testé dessus) ou
+  // « prototype » (jeu en développement : ses demandes de fusion ne touchent que lui, voir outils/jeux-modifies.mjs).
+  if (!["production", "prototype"].includes(jeu.statut)) err(`jeu.json › statut vaut « ${jeu.statut} », attendu « production » ou « prototype »`);
   const prototype = jeu.statut === "prototype";
   // Pour un prototype, les règles de monétisation ne sont que des avertissements.
   const monet = prototype ? warn : err;

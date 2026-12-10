@@ -1,6 +1,11 @@
 # Vérifie puis publie la version web de tous les jeux sur GitHub Pages à chaque envoi sur main :
 # https://smob-fr.github.io/jeux/<dossier du jeu>/
 # À activer une fois : réglages du dépôt › Pages › Source : GitHub Actions.
+#   - choix : les jeux modifiés depuis la dernière publication réussie (outils/jeux-modifies.mjs) ; tous si le
+#     code commun a changé, si aucune publication réussie n'est trouvée, ou au lancement à la main ;
+#   - jeu : leurs tests, un jeu par machine, en parallèle (un jeu prototype modifié seul : seulement lui) ;
+#   - site : si tout passe, construction du site complet (tous les jeux) et envoi ; sinon rien n'est publié et
+#     l'ancienne version reste en ligne (la publication suivante reteste depuis la dernière réussie).
 name: Publier les jeux
 on:
   push:
@@ -8,15 +13,51 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
+  choix:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jeux: ${{ steps.choix.outputs.jeux }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: choix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          base=""
+          if [ "$EVENEMENT" != "workflow_dispatch" ]; then
+            base="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' 2>/dev/null || true)"
+            if [ -n "$base" ] && ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=""; fi
+          fi
+          echo "Dernière publication réussie : ${base:-aucune (tout est testé)}"
+          jeux="$(node outils/jeux-modifies.mjs "$base")"
+          echo "Jeux à tester : $jeux"
+          echo "jeux=$jeux" >> "$GITHUB_OUTPUT"
+  jeu:
+    needs: choix
+    if: needs.choix.outputs.jeux != '[]'
+    # Ubuntu 24.04 fixé (11/12) : sur l'image ubuntu-latest (26.04) du 07/12, « playwright install --with-deps »
+    # échoue (polices introuvables : fonts-unifont, xfonts-cyrillic…).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        jeu: ${{ fromJSON(needs.choix.outputs.jeux) }}
+    name: Jeu ${{ matrix.jeu }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,16 +68,29 @@ jobs:
           python-version: "3.13"
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: Tester tous les jeux
-        run: npm test
-      - name: Construire le site
+      - run: node outils/tester-tout.mjs ${{ matrix.jeu }}
+  site:
+    needs: [choix, jeu]
+    if: always() && needs.choix.result == 'success' && (needs.jeu.result == 'success' || needs.jeu.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm install --no-audit --no-fund
+      - name: Construire le site (tous les jeux)
         run: npm run site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
   deploy:
-    needs: build
+    needs: site
     runs-on: ubuntu-latest
     environment:
       name: github-pages
