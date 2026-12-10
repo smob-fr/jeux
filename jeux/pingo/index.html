@@ -194,7 +194,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <button class="lien" id="b-essai" type="button">Terrain d'essai</button>
     </div>
     <button class="lien stats-btn" id="stats-btn" type="button" hidden></button>
-    <p class="proto">Prototype</p>
+    <p class="proto" id="proto">Prototype</p>
   </div>
 </div>
 
@@ -384,6 +384,7 @@ const stats = (event, props) => { if (K) K.Stats.track(event, props); };
 let runs = 0, runT0 = 0;
 if (K) {
   K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
+  $("proto").textContent = "Prototype · version " + K.config().version;   // pour savoir quelle version on joue
   const btn = $("stats-btn");
   const maj = () => { btn.hidden = !K.Stats.disponible; btn.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées"); };
   btn.onclick = () => { K.Stats.activer(save.stats === false); maj(); };
@@ -1038,13 +1039,13 @@ function drawAide(x, y, s, t) {
 }
 
 /* ---------------- Bandeau ---------------- */
-// Peu de texte (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse parfaite ! » et
-// « Boum ! » s'affichent pendant la glisse (les fiches « Nouveau ! » et les repères de Plume restent).
+// Peu de texte (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse parfaite ! »,
+// « Boum ! » et le numéro du niveau au départ s'affichent (les fiches « Nouveau ! » et les repères de Plume restent).
 const TEXTES_GARDES = ["Glisse parfaite !", "Boum !"];
 function peuDeTexte() { const n = niveauEnCours; return !!(n && n.monde && (n.monde > 1 || n.numero >= 3)); }
 function toast(text) {
   if (!text || ecran !== "jeu") return;
-  if (peuDeTexte() && !TEXTES_GARDES.includes(text)) return;
+  if (peuDeTexte() && !TEXTES_GARDES.includes(text) && !text.startsWith("Niveau ")) return;
   const el = $("toast");
   el.textContent = text;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");

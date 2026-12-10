@@ -175,6 +175,9 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   1-4 63 %, 1-5 57 %, 1-6 51 %. Mesuré : le parcours de référence (geste enseigné, qui retombe souvent dans des
   montées) ralentit, donc la banquise aussi (1-1 32 s → 1-6 54 s, contre 32 à 41 s) ; le bon joueur ne change pas
   (30 à 37 s, 0 Boum) ; avec 0,2 s de retard au sol, rattrapé aux 1-3, 1-5 et 1-6 (enchaînement raté → lent).
+  **Choix du propriétaire : le 1-5, 57 % sur 1-1 à 1-6 (0.22.0).** Mesuré : bon joueur inchangé (30 à 37 s,
+  0 Boum) ; banquise plus lente (parcours de référence 42 à 53 s) ; joueurs avec 0,1 / 0,2 s de retard au sol :
+  arrivent aux 1-1, 1-2, 1-4, rattrapés au 1-3 et parfois aux 1-5, 1-6 ; piqué 0,15 s en retard : rattrapé dès le 1-2.
   Avec le bonus plus fort, les sauts allaient plus loin : le bon joueur faisait 3 « Boum » au 1-1 ; graines
   choisies de nouveau (1-1 1612, 1-2 1684, 1-3 1735, 1-4 3268, 1-6 2021 ; 1-5 garde 1690).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
@@ -366,8 +369,11 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
 - Jauge « Banquise » : en aventure, le retard sur le parcours parfait rapporté à la marge.
 - **Peu de texte** (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse
   parfaite ! » et « Boum ! » s'affichent pendant la glisse (`peuDeTexte`, `TEXTES_GARDES` ; plus de « Poisson
-  bleu ! », « Salto ! », « Haut vol ! », « Niveau 1-3 », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
-  fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons. 1-1 et 1-2 : tous les textes.
+  bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
+  fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
+  (remis le 12/12). 1-1 et 1-2 : tous les textes.
+- **Numéro de version à l'accueil** (« Prototype · version 0.22.0 », lu dans `jeu.json` par le kit), pour que le
+  propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
   stalactites, fissures sur la neige devant le bord, blocs qui tombent à l'eau ; le pingouin y tombe.
