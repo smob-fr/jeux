@@ -26,6 +26,12 @@ const INDULGENCE = {
   //     d'une descente, le pingouin attaquait aussitôt la montée raide suivante et y perdait 40 % de sa vitesse
   //     vers l'avant (il décollait haut mais lentement), alors qu'un rebond sur un sommet la gardait.
   //     (Essai écarté : redresser l'angle de décollage ; les vols devenaient de petits bonds.)
+  //   sansGain : un « dur » ou un « Boum » sur un sommet (pente faible, bosse bombée) garde au plus la vitesse vers
+  //     l'avant d'avant. Raison mesurée (11/12, retour du propriétaire : « presque pénalisant de faire une belle
+  //     glisse ») : « garde » compte aussi la vitesse de chute ; tomber de haut sur un sommet plat la changeait en
+  //     vitesse vers l'avant (1 330 → 1 970) et on repartait sans montée à gravir, plus vite qu'après une glisse
+  //     parfaite. Ailleurs (montée, creux), la chute compte toujours : sans elle, les joueurs un peu en retard
+  //     retombaient dans l'enchaînement raté → lent → raté (essayé : rattrapés par la banquise dès le 1-3).
 };
 const FISH_FOR_TURBO = 8;
 const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
@@ -317,7 +323,13 @@ function creerPartie(opts = {}) {
       // dans la neige) ; « Boum » seulement pour un vrai choc (plus de 60° d'écart)
       type = align < 0.5 ? "boum" : "dur";
       if (type === "boum") g.boums++;
-      if (niveau) s = Math.max(s, v * IND.garde);
+      if (niveau) {
+        const s0 = s;
+        s = Math.max(s, v * IND.garde);
+        // sansGain (niveau.indulgence) : un rebond sur un sommet ne rapporte jamais plus que la vitesse vers l'avant
+        // d'avant (sinon, tomber de haut sur un sommet plat donnait plus d'élan qu'une glisse parfaite)
+        if (IND.sansGain && Math.abs(d) < 0.35 && terrain.courbure(p.x) < 0) s = Math.min(s, Math.max(s0, p.vx));
+      }
       // au fond d'un creux (indulgence.creux) : pas une faute, on continue de glisser presque sans perte
       if (niveau && IND.creux && type === "dur" && Math.abs(d) < 0.25 && terrain.courbure(p.x) > 0) s = Math.max(s, v * IND.creux);
     }

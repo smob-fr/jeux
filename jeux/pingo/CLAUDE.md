@@ -150,6 +150,15 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   1 397 → 1 556 au décollage suivant. Le creux restant vient de la forme (une montée à 45° oriente la vitesse
   vers le haut) ; freiner encore moins (45 %, 30 %) n'y change presque rien. Essai écarté : redresser l'angle
   de décollage (les vols devenaient de petits bonds). La vitesse reste plafonnée (vitesse maximale + 700).
+- **Rebond sur un sommet sans gain** (11/12, `sansGain`). Retour du propriétaire, après l'élan : « presque
+  pénalisant de faire une belle glisse » par rapport à un rebond sur le haut d'une bosse. Mesuré (éventail de
+  joueurs, 1-1 à 1-6) : après un « dur » ou un « Boum », `garde` compte toute la vitesse, chute comprise ;
+  tomber de haut sur un sommet plat changeait la chute en vitesse vers l'avant (1 330 → 1 970) et on repartait
+  sans montée à gravir : 1 580 à 1 900 de moyenne sur 1,5 s, contre 1 550 après une glisse parfaite.
+  Maintenant, sur un sommet (pente < 0,35, bosse bombée), un raté garde au plus la vitesse vers l'avant
+  d'avant : 1 330 de moyenne. Ailleurs (montée, creux), la chute compte toujours : essayé partout, les joueurs
+  un peu en retard retombaient dans l'enchaînement raté → lent → raté (rattrapés dès le 1-3).
+  Vitesses inchangées (moyenne 1 450 à 1 510, pointe 2 570).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
