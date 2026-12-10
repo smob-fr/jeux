@@ -1,6 +1,6 @@
 {
   "name": "melopop",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "description": "Mélo Pop — jeu de match-3 musical (Capacitor + AdMob)",
   "scripts": {

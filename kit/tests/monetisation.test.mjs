@@ -207,3 +207,49 @@ test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux p
     assert.deepEqual(vus, [], "Sans pub : ni régie ni autopromo");
   } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
 });
+
+/** Plugin AdMob simulé, comme dans l'appli : `show` décide de ce que fait showRewardVideoAd(). */
+function admobNatif(show) {
+  const ecoutes = {};
+  const AdMob = {
+    initialize: async () => {},
+    requestConsentInfo: async () => ({ status: "OBTAINED", canRequestAds: true }),
+    prepareInterstitial: async () => {},
+    prepareRewardVideoAd: async () => {},
+    addListener: (nom, f) => { (ecoutes[nom] ||= []).push(f); return Promise.resolve({ remove: async () => { ecoutes[nom] = ecoutes[nom].filter((g) => g !== f); } }); },
+    showRewardVideoAd: () => show(emettre),
+  };
+  const emettre = (nom) => (ecoutes[nom] || []).forEach((f) => f({}));
+  globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { AdMob } };
+  return ecoutes;
+}
+
+test("vidéo récompensée (appli) : regardée jusqu'au bout", async () => {
+  admobNatif(async () => ({ type: "coins", amount: 1 }));
+  await Ads.init();
+  assert.equal(await Ads.rewarded(), true);
+});
+
+test("vidéo récompensée (appli) : fermée avant la fin, le jeu n'attend pas pour toujours", async () => {
+  // Plugin AdMob jusqu'à la 8.4 : la promesse n'est tenue qu'à la récompense, la fermeture ne donne qu'un événement.
+  const ecoutes = admobNatif((emettre) => { setTimeout(() => emettre("onRewardedVideoAdDismissed"), 10); return new Promise(() => {}); });
+  await Ads.init();
+  assert.equal(await Ads.rewarded(), false);
+  assert.equal(Object.values(ecoutes).flat().length, 0, "les écoutes sont retirées");
+});
+
+test("vidéo récompensée (appli) : récompense puis fermeture, sans réponse du plugin", async () => {
+  admobNatif((emettre) => { setTimeout(() => { emettre("onRewardedVideoAdReward"); emettre("onRewardedVideoAdDismissed"); }, 10); return new Promise(() => {}); });
+  await Ads.init();
+  assert.equal(await Ads.rewarded(), true);
+});
+
+test("vidéo récompensée (appli) : refus du plugin (fermée, pas prête) ou échec d'affichage", async () => {
+  admobNatif(() => Promise.reject(new Error("REWARDED_AD_CANCELLED")));
+  await Ads.init();
+  assert.equal(await Ads.rewarded(), false);
+  Ads._reinitialiser();
+  admobNatif((emettre) => { setTimeout(() => emettre("onRewardedVideoAdFailedToShow"), 10); return new Promise(() => {}); });
+  await Ads.init();
+  assert.equal(await Ads.rewarded(), false);
+});
