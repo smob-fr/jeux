@@ -16,6 +16,16 @@ const INDULGENCE = {
   parfait: 0.75,   // glisse parfaite si l'atterrissage est aligné avec la descente à ce cosinus près (0,75 : 41° ; avant 0,88 : 28°)
   garde: 0.7,      // atterrissage « dur » ou « Boum » : on garde au moins 70 % de la vitesse (avant : rien de garanti)
   minSol: 600,     // vitesse minimale au sol : une montée ne fait jamais descendre plus bas (avant : 230, on remontait au ralenti)
+  // Réglages propres à un niveau (niveau.indulgence, relief « parcours », 11/12 ; absents par défaut) :
+  //   appuiMontee, creux : voir step() et land() ;
+  //   parfaitPlein : une glisse parfaite part de toute la vitesse du vol, comme un « dur » qui garde « garde »
+  //     (avant, venir de haut et réussir sa glisse donnait moins de vitesse qu'un rebond raté) ;
+  //   garderDescente : l'élan au-delà de la vitesse maximale ne s'estompe pas dans les descentes (seulement à
+  //     plat et en montée) : après une glisse parfaite, on ne ralentit plus en dévalant la pente ;
+  //   monteeElan : part de la pesanteur qui freine dans une montée (0,6 : 60 %). Raison mesurée : retombé en bas
+  //     d'une descente, le pingouin attaquait aussitôt la montée raide suivante et y perdait 40 % de sa vitesse
+  //     vers l'avant (il décollait haut mais lentement), alors qu'un rebond sur un sommet la gardait.
+  //     (Essai écarté : redresser l'angle de décollage ; les vols devenaient de petits bonds.)
 };
 const FISH_FOR_TURBO = 8;
 const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
@@ -299,6 +309,7 @@ function creerPartie(opts = {}) {
       p.flipping = false; p.flip = 0;
       type = "tete"; g.boums++;
     } else if (align > (niveau ? IND.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
+      if (niveau && IND.parfaitPlein) s = Math.max(s, v * IND.garde);   // jamais moins qu'un atterrissage raté
       s = s * (1.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100;   // +12 %, jusqu'à +20 % après un long vol
       type = "parfait"; g.parfaits++;
     } else {
@@ -357,7 +368,8 @@ function creerPartie(opts = {}) {
       const avant = s;
       // la pente accélère ou freine ; indulgence.appuiMontee (niveaux « parcours ») : rester appuyé dans une
       // montée freine moins (part de la poussée DIVE gardée), pour qu'un joueur qui lâche un peu tard garde son élan
-      const grSol = hold && ty > 0 && niveau && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
+      let grSol = hold && ty > 0 && niveau && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
+      if (ty > 0 && niveau && IND.monteeElan != null) grSol -= G * (1 - IND.monteeElan);   // la montée freine moins
       s += -grSol * ty * dt;
       if (g.turboT > 0 && !construit) s += 1500 * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
@@ -365,7 +377,11 @@ function creerPartie(opts = {}) {
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
       const lim = VMAX + (g.turboT > 0 ? bonusTurbo : 0);
-      if (s > lim) { const b = Math.min(s, Math.max(avant, lim)); s = Math.max(lim, b - (b - lim) * ESTOMPE * dt); }
+      if (s > lim) {
+        const b = Math.min(s, Math.max(avant, lim));
+        // garderDescente : dans une descente, l'élan est gardé (la pente n'ajoute rien au-delà, mais ne freine pas)
+        s = niveau && IND.garderDescente && ty < -0.05 ? b : Math.max(lim, b - (b - lim) * ESTOMPE * dt);
+      }
       s = Math.max(enJeu ? (niveau ? IND.minSol : MIN_SPEED) : 0, s);
       if (dansEau) s = Math.min(s, VITESSE_EAU);
       p.vx = s * tx; p.vy = s * ty;
