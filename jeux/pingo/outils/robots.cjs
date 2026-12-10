@@ -55,7 +55,7 @@ let PENALITE_BOUM = 0, BONUS_PARFAIT = 0;
 /* ---------------- Pingouin parfait : recherche en faisceau ----------------
    Toutes les 0,05 s, on garde les « largeur » meilleures situations, on essaie pour chacune « appuyer » et
    « lâcher » pendant la tranche suivante, et on recommence. La première situation qui atteint l'igloo
-   donne le parcours le plus rapide trouvé. Poissons et turbo compris.
+   donne le parcours le plus rapide trouvé. Poissons compris.
    Note d'une situation : distance + 0,6 × vitesse (gros malus dans l'eau).
    auSol (niveaux construits) : le pingouin parfait n'appuie jamais en l'air. Sinon, plonger en l'air, qui fait
    gagner de la vitesse tout de suite, écarte le vol qui atteint la bosse cible et il tombe à l'eau.

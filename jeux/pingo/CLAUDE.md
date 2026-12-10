@@ -31,7 +31,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 
 - `moteur.js` : le jeu sans affichage, utilisable dans le navigateur (`window.Pingo`) et sous Node
   (`require`). Collines, physique, poissons, banquise, crevasses, mondes, rejeu du parcours parfait.
-  Événements envoyés à l'interface par `on(type, données)` : `poisson`, `turbo`, `decollage`, `salto`,
+  Événements envoyés à l'interface par `on(type, données)` : `poisson`, `decollage`, `salto`,
   `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `plouf`, `gagne`.
 - `niveaux-construits.js` (généré) : pour chaque niveau, relief, poissons, crevasses, appuis du pingouin
   parfait, marge, plan utilisé.
@@ -67,10 +67,11 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   naturelle, sans pénalité en plus : avant, un atterrissage mal aligné coûtait jusqu'à 45 % de vitesse en
   plus, ce qui rendait la glisse désagréable) et « Boum » seulement au-delà de 60° d'écart ; brutal → perte
   de vitesse (« Boum ! » si très mal aligné) ; au milieu d'un salto → « Aïe, sur la tête ! » (×0,35) ;
-  chaque salto réussi → +200. Grand saut (plus de 420 au-dessus du sol) → « Haut vol ! » : +2 au turbo.
+  chaque salto réussi → +200. Grand saut (plus de 420 au-dessus du sol) → « Haut vol ! ».
 - **Poissons** : jaunes ×1 (rangées au sol, arcs), **bleus ×3** et **dorés ×5** (haut au-dessus des
-  sommets, au bout des arcs des tremplins). La valeur remplit le turbo (8 → turbo 2,6 s, vitesse
-  maximale +300, fonte repoussée de 450), repousse la fonte (30, 120, 220) et compte pour les étoiles.
+  sommets, au bout des arcs des tremplins). La valeur repousse la fonte (30, 120, 220) et compte
+  pour les étoiles. **Plus de turbo** (12/12, 0.21.0) : le propriétaire ne comprenait ni à quoi il servait ni
+  quand l'utiliser (il se déclenchait seul à 8 poissons, et dans l'aventure il repoussait seulement la banquise).
 - **Banquise d'un niveau : elle suit le pingouin parfait** (ses appuis sont rejoués au départ,
   `rejouer`) avec `marge` secondes de retard, 300 px derrière, moins ce que les poissons l'ont fait
   reculer. Pour arriver au bout, il faut rester à moins de `marge` secondes du parcours parfait.
@@ -97,8 +98,6 @@ en faisceau, `robots.cjs › etape`, sans plongée en l'air) au fur et à mesure
   (vitesse limitée à 380, pas de décollage). Plus vite que prévu → plonger en l'air pour redescendre.
 - **Pentes ≤ 1 (45°)** partout (`PENTE_MAX`) : montées et parois élargies, pied des bosses cibles ≥ -300.
 - Points arrondis dès la construction (le terrain enregistré est exactement celui joué).
-- Dans ces niveaux, le turbo ne donne pas de vitesse (les cibles sont calculées pour la vitesse du
-  parcours parfait) ; il repousse la banquise.
 - **Banquise** : elle suit le parcours parfait avec `marge` secondes de retard.
 
 ### Vagues (`plan.vagues`) : le modèle du début du jeu (08/12)
@@ -172,6 +171,10 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   87 % de toute la vitesse au lieu de 90 % : juste après, 93 % de la vitesse vers l'avant d'avant au lieu de 96 %
   (une glisse parfaite : 144 %). 85 % et moins : les joueurs avec 0,2 s de retard au sol se faisaient rattraper
   (1-4, 1-6) ; supprimer l'aide (déjà essayé) les fait dégringoler.
+  **Essai demandé par le propriétaire (0.21.0)** : « encore moins », −10 % par niveau : 1-1 87 %, 1-2 78 %, 1-3 70 %,
+  1-4 63 %, 1-5 57 %, 1-6 51 %. Mesuré : le parcours de référence (geste enseigné, qui retombe souvent dans des
+  montées) ralentit, donc la banquise aussi (1-1 32 s → 1-6 54 s, contre 32 à 41 s) ; le bon joueur ne change pas
+  (30 à 37 s, 0 Boum) ; avec 0,2 s de retard au sol, rattrapé aux 1-3, 1-5 et 1-6 (enchaînement raté → lent).
   Avec le bonus plus fort, les sauts allaient plus loin : le bon joueur faisait 3 « Boum » au 1-1 ; graines
   choisies de nouveau (1-1 1612, 1-2 1684, 1-3 1735, 1-4 3268, 1-6 2021 ; 1-5 garde 1690).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
@@ -338,8 +341,9 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
-Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, rythme et banquise au 1-2,
-salto et poisson bleu au 1-3, défi de Plume au 1-4, poisson d'or au 1-5, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
+poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -360,6 +364,10 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   (`grossir`). Quand le bord de la banquise est à moins d'une demi-largeur d'écran, le pingouin avance
   jusqu'à 50 % pour qu'on le voie.
 - Jauge « Banquise » : en aventure, le retard sur le parcours parfait rapporté à la marge.
+- **Peu de texte** (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse
+  parfaite ! » et « Boum ! » s'affichent pendant la glisse (`peuDeTexte`, `TEXTES_GARDES` ; plus de « Poisson
+  bleu ! », « Salto ! », « Haut vol ! », « Niveau 1-3 », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
+  fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons. 1-1 et 1-2 : tous les textes.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
   stalactites, fissures sur la neige devant le bord, blocs qui tombent à l'eau ; le pingouin y tombe.
@@ -405,7 +413,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - **Appui long** : plonger dans les descentes pour prendre de la vitesse.
 - **Relâcher** : se laisser décoller en haut des bosses.
 - **Toucher en l'air** (appui bref) : salto, bonus de vitesse si on retombe sur le ventre.
-- **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; 8 → turbo, et la fonte recule.
+- **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; la fonte recule.
 - Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; record.
 - Aventure : arriver à l'igloo avant que la banquise (qui suit le parcours parfait) ne rattrape le
   pingouin ; étoiles selon les poissons.
@@ -413,7 +421,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 ## État d'avancement
 
 - Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 3 mondes, 30 niveaux avec
-  leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », aides de rythme, pause, écrans de fin.
+  leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Pas encore de pubs, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
 - Les seuils d'étoiles (30 % / 60 %) sont à confirmer avec de vrais joueurs : les robots ne visent pas
@@ -429,7 +437,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 3. Monétisation proposée, à valider : bannière sur l'accueil, la carte et les écrans de fin seulement ;
    interstitielle après une partie sur 3 (règles du kit) ; vidéo récompensée « repartir d'où je suis
    tombé » une fois par partie ; boutique : « Sans pub », écharpes et bonnets (cosmétiques), lots de
-   « poissons d'or » pour un turbo au départ.
+   « poissons d'or » (à définir : le turbo a été retiré).
 4. Nouveaux mondes avec une mécanique chacun (tremplins de glace, crevasses, vent, phoques à éviter) ;
    missions (« fais 3 saltos »), cadeau du jour, pingouins à débloquer.
 5. Retirer la police externe (ou l'embarquer) pour jouer hors ligne ; manifeste et icônes.
