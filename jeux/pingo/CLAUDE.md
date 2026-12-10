@@ -137,6 +137,19 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   retomber au fond d'un creux n'est pas une faute (`creux` : 95 % de la vitesse gardée). Raison mesurée : sans
   ça, un retard de 0,1 s au sol déclenche une dégringolade (décollage un peu lent → retombe dans une montée →
   « Boum » → saut suivant plus court…).
+- **Élan après une glisse parfaite** (11/12, mêmes niveaux ; `parfaitPlein`, `garderDescente`, `monteeElan` de
+  `niveau.indulgence`). Retour du propriétaire : après une glisse parfaite venue de haut, « on est comme
+  ralenti », alors qu'un rebond sur un sommet repart bien. Mesuré (robot `bon`, 1-1 à 1-6) : une glisse parfaite
+  partait de la vitesse le long de la pente, un « dur » ou un « Boum » de 90 % de toute la vitesse du vol : venu
+  de haut, rater rapportait autant que réussir ; l'élan au-delà de la vitesse maximale s'estompait même en
+  pleine descente ; surtout, retombé en bas d'une descente, le pingouin attaquait la montée raide suivante et y
+  perdait 27 % de sa vitesse vers l'avant (décollage haut mais lent), alors qu'un rebond sur un sommet la garde.
+  Maintenant : la glisse parfaite part d'au moins ce que garderait un atterrissage raté, puis son bonus ; l'élan
+  est gardé dans les descentes (il s'estompe à plat et en montée) ; une montée ne freine qu'à 60 % (pesanteur).
+  Vitesse vers l'avant après une glisse parfaite : 1 875 → 1 993 juste après, 1 363 → 1 511 au plus bas,
+  1 397 → 1 556 au décollage suivant. Le creux restant vient de la forme (une montée à 45° oriente la vitesse
+  vers le haut) ; freiner encore moins (45 %, 30 %) n'y change presque rien. Essai écarté : redresser l'angle
+  de décollage (les vols devenaient de petits bonds). La vitesse reste plafonnée (vitesse maximale + 700).
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
@@ -144,19 +157,21 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
 - Le tirage du relief (`parcours.graine`) est choisi parmi 30 à 40 pour les joueurs imparfaits (note : bosses
   par vol × part des atterrissages en descente des joueurs avec 0,1 / 0,2 s de retard au sol, moins les
   « Boum »). Premier essai au 1-4 (1 980 m) validé par le propriétaire (« c'est bien mieux ») ; puis 1-1 à 1-6
-  refaits ainsi, encore 50 % plus longs (2 450 → 3 120 m) et chacun différent : bosses plus hautes et plus
+  refaits ainsi, encore 50 % plus longs (2 470 → 3 160 m) et chacun différent : bosses plus hautes et plus
   larges au fil des niveaux, tronçons, vitesse [1 500, 1 700] → [1 700, 1 900]. 1-1 à 1-3 gardent le départ
-  doux (`parcours.plateau: 450`, `vDepart: 150`). Mesures (`eventail.mjs`, 10/12) :
+  doux (`parcours.plateau: 450`, `vDepart: 150`). Graines choisies de nouveau le 11/12 avec l'élan (plus bas).
+  Mesures (`eventail.mjs`, 11/12) :
 
   | Niveau | Long. | Plume | Bon joueur | Retard 0,1 / 0,2 s au sol | Sans piqué, débutant |
   |---|---|---|---|---|---|
-  | 1-1 | 2 450 m | 30,6 s | 2,8 bosses/vol, 100 % en descente, 0 Boum | 2,0-2,1, 79-86 %, 3-4 Boum | arrivent (pas de banquise) |
-  | 1-2 | 2 620 m | 31,7 s | 2,2, 100 %, 0 | 2,1-2,3, 86-87 %, 1 | rattrapés |
-  | 1-3 | 2 810 m | 34,5 s | 2,7, 100 %, 0 | 1,9-2,5, 78-90 %, 1-5 | rattrapés |
-  | 1-4 | 2 920 m | 35,3 s (défi) | 2,6, 95 %, 0 | 1,6-2,0, 79-81 %, 2-5 (0,2 s : rattrapé) | rattrapés |
-  | 1-5 | 3 020 m | 35,7 s (défi) | 2,5, 95 %, 1 | 2,4-2,5, 87-91 %, 1 | rattrapés |
-  | 1-6 | 3 120 m | 36,0 s (défi) | 2,8, 85 %, 2 | 2,2-2,8, 84-100 %, 0-3 | rattrapés |
+  | 1-1 | 2 470 m | 29,8 s | 2,8 bosses/vol, 100 % en descente, 0 Boum | 2,8, 88-94 %, 1 Boum | arrivent (pas de banquise) |
+  | 1-2 | 2 640 m | 33,2 s | 2,7, 94 %, 1 | 2,6-2,7, 94-95 %, 1 | rattrapés |
+  | 1-3 | 2 770 m | 33,6 s | 2,8, 100 %, 0 | 2,6-2,8, 84-100 %, 0-1 | rattrapés |
+  | 1-4 | 2 920 m | 34,2 s (défi) | 3,0, 100 %, 0 | 2,5-2,8, 86-95 %, 1-3 | rattrapés |
+  | 1-5 | 3 060 m | 35,4 s (défi) | 3,3, 100 %, 0 | 2,7-3,1, 90-94 %, 0-1 | rattrapés |
+  | 1-6 | 3 160 m | 35,5 s (défi) | 2,9, 95 %, 1 | 2,6-2,8, 90-95 %, 0 | rattrapés |
 
+  (10/12, avant l'élan : 1,6 à 2,8 bosses par vol avec du retard au sol, 0 à 5 Boum, rattrapé au 1-4 à 0,2 s.)
   Point faible connu : le joueur qui pique 0,15 s trop tard fait 20 à 30 « Boum » (il arrive quand même).
 - Le parcours de référence que suit la banquise (le geste enseigné, sans prévoir) fait beaucoup de « Boum » sur
   ce relief ; la vérification porte donc sur Plume : aucun « Boum » au 1-1 et sur les niveaux « parcours ».
@@ -196,8 +211,9 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
   300 px devant, elle ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, elle
   accélère (×1,6). Prénom au-dessus d'elle, cercle bleu qui pulse quand elle appuie ; hors de l'écran :
-  « Plume +N m » au bord droit, Plume posée sur la neige visible au bord (avant le 10/12, dessinée à sa vraie
-  hauteur : elle paraissait enfoncée dans la bosse). Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
+  « Plume +N m » au bord droit, Plume sur la neige visible au bord, à la hauteur où elle vole au-dessus de sa
+  propre neige : elle saute et retombe comme elle (avant le 10/12, à sa vraie hauteur : elle paraissait
+  enfoncée dans la bosse ; du 10 au 11/12, toujours posée : elle ne sautait plus, « plaquée » au sol). Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
 - **Bandes bleues sur la neige** (mêmes niveaux) : **le parcours idéal**, là où Plume appuie au sol,
   calculées au départ en rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une
@@ -291,7 +307,7 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
-| 1-1 → 1-6 | **parcours** (voir plus haut), 2 450 → 3 120 m, vitesse [1 500, 1 700] → [1 700, 1 900] | par-dessus 2 à 3 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 5 s (après le geste enseigné) |
+| 1-1 → 1-6 | **parcours** (voir plus haut), 2 470 → 3 160 m, vitesse [1 500, 1 700] → [1 700, 1 900] | par-dessus 2 à 3 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 5 s (après le geste enseigné) |
 | 1-7 → 1-10 | 110 → 150 | tolérance 88 → 90 % | non | 9 → 7 s |
 | monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
