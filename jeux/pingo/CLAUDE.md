@@ -159,6 +159,19 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   d'avant : 1 330 de moyenne. Ailleurs (montée, creux), la chute compte toujours : essayé partout, les joueurs
   un peu en retard retombaient dans l'enchaînement raté → lent → raté (rattrapés dès le 1-3).
   Vitesses inchangées (moyenne 1 450 à 1 510, pointe 2 570).
+- **Bonus de glisse parfaite par niveau** (12/12, essai, `bonusParfait` de `niveau.indulgence`). Retour du
+  propriétaire : on a toujours « une sorte de frein » avec ce bonus ; il veut le régler lui-même, une échelle de
+  +10 % par niveau : 1-1 ×1 (le bonus d'avant), 1-2 ×1,1, 1-3 ×1,21, 1-4 ×1,331, 1-5 ×1,464, 1-6 ×1,611. Le
+  facteur multiplie le gain d'une glisse parfaite **et** la marge au-dessus de la vitesse maximale (700 × facteur) :
+  avant, le bonus était souvent coupé net par ce plafond, d'où l'impression de frein. La vitesse maximale du
+  niveau monte aussi du 1-1 au 1-6 (relief inchangé). Robot `bon`, vitesse vers l'avant moyenne / pointe :
+  1-1 1 486 / 2 395 ; 1-2 1 507 / 2 514 ; 1-3 1 633 / 2 603 ; 1-4 1 499 / 2 637 ; 1-5 1 782 / 2 870 ;
+  1-6 1 821 / 2 981. Plume sans « Boum » partout (30,3 à 33,4 s, 19 à 23 glisses parfaites).
+  Essai écarté : accélérer davantage en restant appuyé dans une descente après une glisse parfaite
+  (`elanDescente`, toujours dans le moteur, éteint) : les sauts dépassaient les bosses, espacées pour la vitesse
+  maximale, et Plume faisait 9 à 15 « Boum ». Atterrir dans une montée : un « dur » relance presque comme une
+  glisse parfaite (90 % de la vitesse gardée, `garde`) ; enlever cette aide fait dégringoler les joueurs un peu
+  en retard (déjà mesuré), on la garde ; le bonus plus fort creuse l'écart.
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
@@ -220,9 +233,11 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
   300 px devant, elle ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, elle
   accélère (×1,6). Prénom au-dessus d'elle, cercle bleu qui pulse quand elle appuie ; hors de l'écran :
-  « Plume +N m » au bord droit, Plume sur la neige visible au bord, à la hauteur où elle vole au-dessus de sa
-  propre neige : elle saute et retombe comme elle (avant le 10/12, à sa vraie hauteur : elle paraissait
-  enfoncée dans la bosse ; du 10 au 11/12, toujours posée : elle ne sautait plus, « plaquée » au sol). Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
+  « Plume +N m » au bord droit, avec une petite Plume **à hauteur fixe** sous la barre du haut, qui fait un
+  petit bond (45 px au plus, d'après ses vols calculés au départ, `plume.vols`) quand elle est en l'air ;
+  derrière : « ◀ Plume −N m », même hauteur. Historique : à sa vraie hauteur (enfoncée dans la bosse), puis
+  posée sur la neige du bord (« plaquée »), puis à sa hauteur au-dessus de sa neige (sauts de plus de 100 px
+  d'une image à l'autre, hors de l'écran : « n'importe quoi » aux 1-4 à 1-6) ; repère fixe depuis le 12/12. Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
 - **Bandes bleues sur la neige** (mêmes niveaux) : **le parcours idéal**, là où Plume appuie au sol,
   calculées au départ en rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une
