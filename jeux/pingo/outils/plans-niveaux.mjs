@@ -23,19 +23,30 @@ function melanger(A, B, t) {
 // vDepart, vagues.plateau : départ doux sur un plateau en haut de la première colline (le temps de voir la descente).
 const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { relief: [380, 600, 650] },
   saut: { vitesse: 99, decollage: 1, tolerance: 1, eau: 0, recup: 0, vol: [0, 0] } };
+// 1-1 à 1-6 (10/12) : relief « parcours » (voir outils/parcours.mjs), environ 50 % plus longs que le 1-4 d'origine.
+// Bosses de forme semblable sur un parcours dont l'altitude varie ; erreurs moins chères (indulgence). Chaque
+// niveau a ses propres bosses (hauteur, largeur), tronçons et vitesse ; la graine est choisie parmi 30 à 40
+// pour les joueurs imparfaits (outils/eventail.mjs). 1-1 à 1-3 : départ doux sur un plateau, Plume monitrice.
+const IND = { garde: 0.9, appuiMontee: 0.3, creux: 0.95 };
 const PREMIERS = {
-  "1-1": { moniteur: true, vmax: [1400, 1600], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 },
-    vDepart: 150, vagues: { plateau: 450, motifs: "N N N E1 N N N E1 N N N E1 N N" } },
-  "1-2": { moniteur: true, vmax: [1450, 1700], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
-    vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N N E1 N N E2 N N E1 N N E2 N" } },
-  "1-3": { moniteur: true, vmax: [1500, 1800], marge: 4, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 },
-    vDepart: 150, vagues: { plateau: 450, motifs: "N N E1 N E2 N N E1 N E2 N N E2 N E1 N E2 N N" } },
-  // 1-4 (10/12) : premier niveau « parcours », 50 % plus long. Bosses de forme semblable sur un parcours dont
-  // l'altitude varie (voir outils/parcours.mjs) ; erreurs moins chères (indulgence du niveau).
-  "1-4": { long: 1950, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
-    parcours: { graine: 3023, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.08, 0.14] },
-    indulgence: { garde: 0.9, appuiMontee: 0.3, creux: 0.95 } },
+  "1-1": { moniteur: true, long: 2400, vmax: [1500, 1700], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 }, vDepart: 150,
+    parcours: { graine: 1227, plateau: 450, amplitude: [120, 140], demi: [430, 500], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.02],
+      remontee: [2, 2, 0.06, 0.1] }, indulgence: IND },
+  "1-2": { moniteur: true, long: 2600, vmax: [1500, 1750], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 }, vDepart: 150,
+    parcours: { graine: 1299, plateau: 450, amplitude: [120, 145], demi: [430, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.06, 0.11] }, indulgence: IND },
+  "1-3": { moniteur: true, long: 2750, vmax: [1550, 1800], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 }, vDepart: 150,
+    parcours: { graine: 1553, plateau: 450, amplitude: [120, 145], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.04, 0.03],
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
+  "1-4": { long: 2900, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
+    parcours: { graine: 3121, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.08, 0.14] }, indulgence: IND },
+  "1-5": { long: 3000, vmax: [1650, 1850], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.12 },
+    parcours: { graine: 1564, amplitude: [125, 150], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
+  "1-6": { long: 3100, vmax: [1700, 1900], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.38, or: 0.12 },
+    parcours: { graine: 1685, amplitude: [135, 160], demi: [450, 540], descente: [3, 5, -0.3, -0.22], replat: [1, 2, -0.03, 0.03],
+      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
 };
 const MONDES = {
   1: {
