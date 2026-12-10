@@ -16,7 +16,7 @@
   --deep: #0b2340;         /* nuit polaire, fonds des panneaux */
   --sea: #0f4c81;          /* eau libre */
   --scarf: #ff5a4e;        /* écharpe du pingouin, accent */
-  --fish: #ffc93c;         /* poissons, étoiles, jauge turbo */
+  --fish: #ffc93c;         /* poissons, étoiles */
   --blue-fish: #4fc3ff;
   --frost: rgba(234, 246, 255, .72);
   --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
@@ -51,7 +51,6 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .bar i { display: block; height: 100%; width: 50%; border-radius: 6px; transition: width .15s linear; }
 #melt-bar i { background: linear-gradient(90deg, var(--scarf), #ffb26b); }
 #melt-bar.danger { animation: blink .5s infinite; }
-#turbo-bar i { background: linear-gradient(90deg, var(--fish), #fff3a6); }
 #goal-bar i { background: linear-gradient(90deg, #7fe0a6, #d8ffe6); }
 
 .toast { position: fixed; z-index: 3; left: 50%; top: 32%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
@@ -177,7 +176,6 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
   <button class="pause-btn" id="b-pause" type="button" aria-label="Pause">❚❚</button>
   <div class="meters">
     <div class="meter" id="melt-meter"><label>Banquise</label><div class="bar" id="melt-bar"><i></i></div></div>
-    <div class="meter"><label>Turbo</label><div class="bar" id="turbo-bar"><i style="width:0%"></i></div></div>
     <div class="meter" id="goal-meter" hidden><label>Igloo</label><div class="bar" id="goal-bar"><i style="width:0%"></i></div></div>
   </div>
 </div>
@@ -213,7 +211,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
       <div><b data-schema="salto"></b><span><strong>Touche brève</strong> en l'air : un salto, bonus si tu retombes sur le ventre.</span></div>
       <div><b data-schema="plume"></b><span><strong>Plume</strong>, ta monitrice, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : elle appuie ; blanc : elle lâche. En l'air, sa <strong>traînée bleue</strong> : elle pique. Ensuite, <strong>elle te défie</strong> : arrive avant elle pour la 3ᵉ étoile.</span></div>
-      <div><b data-schema="poissons"></b><span>Les poissons remplissent le <strong>turbo</strong>. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
+      <div><b data-schema="poissons"></b><span>Les poissons font <strong>reculer la banquise</strong> et donnent les étoiles. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
       <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
     </div>
     <button class="btn" id="b-comment-ok" type="button">J'ai compris</button>
@@ -343,7 +341,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 (() => {
 "use strict";
 const P = window.Pingo;
-const { PX_PER_M, FISH_FOR_TURBO } = P;
+const { PX_PER_M } = P;
 const cv = document.getElementById("game");
 const ctx = cv.getContext("2d");
 const $ = (id) => document.getElementById(id);
@@ -417,7 +415,6 @@ const Sound = (() => {
     whoosh: () => tone(300, 0.25, "sine", 0.06, 2.2),
     pique: () => tone(700, 0.22, "sine", 0.05, 0.45),
     bump: () => tone(140, 0.2, "triangle", 0.15, 0.5),
-    turbo: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.15, "square", 0.05, 0, i * 0.07)); },
     splash: () => { tone(400, 0.5, "sine", 0.15, 0.25); tone(90, 0.6, "triangle", 0.12, 0.5); },
     ploc: () => tone(260 + Math.random() * 120, 0.12, "sine", 0.03, 0.5),
     victoire: () => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i > 3 ? 0.35 : 0.16, "triangle", 0.09, 0, i * 0.11)); },
@@ -478,10 +475,9 @@ function surEvenement(type, d) {
         particles.push({ x: f.x, y: f.y + 30, vx: 0, vy: 90, life: 1.1, txt: "+" + d.valeur, c: gold ? "gold" : "blue", taille: 30 });
         toast(gold ? "Poisson d'or !" : "Poisson bleu !");
         Sound.gros(gold ? 1.25 : 1);
-      } else Sound.ding(1 + (g.turbo % FISH_FOR_TURBO) * 0.06);
+      } else Sound.ding(1 + (g.fishCount % 8) * 0.06);
       break;
     }
-    case "turbo": toast("Turbo ! 🚀"); Sound.turbo(); break;
     case "eau":
       toast("Plouf ! Trop court…"); Sound.splash();
       for (let k = 0; k < 22; k++) particles.push({ x: p.x, y: d.y, vx: (Math.random() - .5) * 420, vy: 150 + Math.random() * 360, life: .9, r: 3 + Math.random() * 4, c: "foam" });
@@ -497,7 +493,7 @@ function surEvenement(type, d) {
       if (d.saltos > 0 && d.type !== "tete") toast(d.saltos > 1 ? `Double salto ! ×${d.saltos}` : "Salto !");
       break;
     case "hautVol":
-      particles.push({ x: p.x, y: p.y + 90, vx: 0, vy: 70, life: 1.2, txt: "Haut vol ! +2 turbo", c: "gold", taille: 22 });
+      if (!peuDeTexte()) particles.push({ x: p.x, y: p.y + 90, vx: 0, vy: 70, life: 1.2, txt: "Haut vol !", c: "gold", taille: 22 });
       Sound.gros(1.5);
       break;
     case "plouf": perdu(); break;
@@ -1042,8 +1038,13 @@ function drawAide(x, y, s, t) {
 }
 
 /* ---------------- Bandeau ---------------- */
+// Peu de texte (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse parfaite ! » et
+// « Boum ! » s'affichent pendant la glisse (les fiches « Nouveau ! » et les repères de Plume restent).
+const TEXTES_GARDES = ["Glisse parfaite !", "Boum !"];
+function peuDeTexte() { const n = niveauEnCours; return !!(n && n.monde && (n.monde > 1 || n.numero >= 3)); }
 function toast(text) {
   if (!text || ecran !== "jeu") return;
+  if (peuDeTexte() && !TEXTES_GARDES.includes(text)) return;
   const el = $("toast");
   el.textContent = text;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
@@ -1072,7 +1073,6 @@ function hud() {
   const pct = g.trace ? Math.max(0, Math.min(100, -g.avance / g.niveau.marge * 100)) : Math.max(0, Math.min(100, 100 - gap / 17));
   $("melt-bar").firstElementChild.style.width = pct + "%";
   $("melt-bar").classList.toggle("danger", pct > 75);
-  $("turbo-bar").firstElementChild.style.width = (g.turboT > 0 ? 100 : (g.turbo / FISH_FOR_TURBO) * 100) + "%";
 }
 
 /* ---------------- Écrans ---------------- */
@@ -1767,7 +1767,7 @@ function perdu() {
   } else {
     const record = m > save.best;
     if (record) { save.best = m; persist(); try { localStorage.setItem("pingo.best", String(m)); } catch (e) { /* ok */ } }
-    stats("run_end", { run: runs, m, fish: g.fishCount, score: g.score, flips: g.flips, turbos: g.turbos, record, ms: Math.round(performance.now() - runT0) });
+    stats("run_end", { run: runs, m, fish: g.fishCount, score: g.score, flips: g.flips, record, ms: Math.round(performance.now() - runT0) });
     txt = "La banquise t'a rattrapé.";
     $("s-best").innerHTML = record ? '<span class="record">Nouveau record !</span>' : `Record : ${nf(save.best)} m`;
     $("again").textContent = "Rejouer";

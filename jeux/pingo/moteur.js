@@ -33,19 +33,17 @@ const INDULGENCE = {
   //     parfaite. Ailleurs (montée, creux), la chute compte toujours : sans elle, les joueurs un peu en retard
   //     retombaient dans l'enchaînement raté → lent → raté (essayé : rattrapés par la banquise dès le 1-3).
 };
-const FISH_FOR_TURBO = 8;
 const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
-const BONUS_TURBO = 300;   // vitesse maximale en plus pendant le turbo
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
 const PAS_ENTREE = 0.05;    // le pingouin parfait décide d'appuyer ou non toutes les 0,05 s
 const PAS_TRACE = 0.25;     // position du pingouin parfait gardée toutes les 0,25 s
 const RETARD_FONTE = 300;   // la banquise est 300 px derrière la position (retardée) du pingouin parfait
-const ETAT = ["time", "etat", "fishCount", "score", "flips", "turbo", "turboT", "turbos", "boums", "parfaits", "hautsVols"];
+const ETAT = ["time", "etat", "fishCount", "score", "flips", "boums", "parfaits", "hautsVols"];
 const SOUS_PAS = 1 / 240;   // pas de calcul des robots et du rejeu (comme le jeu : 4 sous-pas à 60 images/s)   // frottement de la neige par seconde, sans appuyer / en plongeant
 
-/** Poissons : valeur (compte pour le turbo et les étoiles), rayon de ramassage, fonte repoussée. */
+/** Poissons : valeur (compte pour les étoiles), rayon de ramassage, fonte repoussée. */
 const POISSONS = {
   normal: { valeur: 1, rayon: 42, recul: 30 },
   bleu: { valeur: 3, rayon: 50, recul: 120 },
@@ -202,11 +200,11 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
    creerPartie({ niveau, graine, fonte: false (démonstration), calcul, rejeu, on(type, données) })
    - calcul : partie de calcul (robots) : ni poissons, ni banquise, ni événements ;
    - rejeu : partie qui rejoue un parcours enregistré (pas de banquise, pas de rejeu du parcours parfait).
-   Événements : poisson, turbo, decollage, pique, salto, saltoReussi, atterrissage, hautVol, eau, plouf, gagne.
+   Événements : poisson, decollage, pique, salto, saltoReussi, atterrissage, hautVol, eau, plouf, gagne.
 
    Banquise d'un niveau : elle suit le parcours du pingouin parfait (niveau.entrees, rejoué au départ)
    avec niveau.marge secondes de retard. Pour arriver au bout, il faut donc rester à moins de « marge »
-   secondes du parcours parfait. Les poissons et le turbo la font reculer.
+   secondes du parcours parfait. Les poissons la font reculer.
    Sans fin (ou niveau sans parcours) : elle accélère avec le temps. */
 function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
@@ -219,11 +217,9 @@ function creerPartie(opts = {}) {
   const on = calcul ? () => {} : (opts.on || (() => {}));
   const fishes = [];
   const finX = niveau ? niveau.long * PX_PER_M : null;
-  // Niveau construit : terrain et poissons calculés à l'avance ; le turbo n'y donne pas de vitesse
-  // (les bosses cibles sont placées pour la vitesse du pingouin parfait), il repousse seulement la banquise.
+  // Niveau construit : terrain et poissons calculés à l'avance.
   const construit = !!(niveau && niveau.points);
   if (construit && !calcul) for (const [x, y, type] of niveau.poissonsFixes || []) fishes.push({ x, y, type, got: false, wob: (x * 7) % 6 });
-  const bonusTurbo = construit ? 0 : BONUS_TURBO;
   const eaux = (niveau && niveau.eaux) || [];   // crevasses : [x début, x fin, niveau de l'eau]
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
@@ -254,7 +250,7 @@ function creerPartie(opts = {}) {
     fonte: opts.fonte !== false && !calcul && !opts.rejeu && !essai && !(niveau && niveau.sansBanquise),
     meltX: trace ? -RETARD_FONTE : F.debut, meltV: F.v0, recul: 0, time: 0,
     hold: false,
-    fishCount: 0, score: 0, flips: 0, turbo: 0, turboT: 0, turbos: 0, boums: 0, parfaits: 0, hautsVols: 0,
+    fishCount: 0, score: 0, flips: 0, boums: 0, parfaits: 0, hautsVols: 0,
     get m() { return Math.floor(Math.max(0, p.x) / PX_PER_M); },
     /** Position du pingouin parfait au temps t (secondes). */
     parfaitX(t) {
@@ -340,26 +336,18 @@ function creerPartie(opts = {}) {
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
     // au-delà de la vitesse maximale (bonus) : jusqu'à SURVITESSE de plus, qui s'estompe ensuite
-    s = Math.min(VMAX + (g.turboT > 0 ? bonusTurbo : 0) + SURVITESSE * BONUS_P, Math.max(MIN_SPEED, s));
+    s = Math.min(VMAX + SURVITESSE * BONUS_P, Math.max(MIN_SPEED, s));
     p.elan = !!(niveau && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
     p.vx = s * tx; p.vy = s * ty; p.flipsAir = 0;
     on("atterrissage", { type, saltos, haut, x: p.x, y: p.y });
-    if (type !== "tete" && haut > 420 && g.etat === "jeu") {   // grand saut réussi : bonus de turbo
+    if (type !== "tete" && haut > 420 && g.etat === "jeu") {   // grand saut réussi
       g.hautsVols++;
       on("hautVol", { haut });
-      ajouterTurbo(2);
     }
   }
 
   function reculer(n) { if (trace) g.recul += n; else g.meltX -= n; }
 
-  function ajouterTurbo(n) {
-    g.turbo += n;
-    if (g.turbo >= FISH_FOR_TURBO) {
-      g.turbos++; g.turbo = 0; g.turboT = 2.6; reculer(450);
-      on("turbo", {});
-    }
-  }
 
   function step(dt) {
     g.time += dt;
@@ -372,7 +360,6 @@ function creerPartie(opts = {}) {
     const pique = hold && !p.ground && !p.flipping;
     if (pique && !p.pique && enJeu) on("pique", {});
     p.pique = pique;
-    if (g.turboT > 0) g.turboT -= dt;
     // Crevasse remplie d'eau (niveaux construits) : on y perd sa vitesse, et on ne peut pas en décoller.
     const eau = eaux.length ? eaux.find((e) => p.x > e[0] && p.x < e[1] && p.y < e[2] + 2) : null;
     const dansEau = !!eau;
@@ -388,12 +375,11 @@ function creerPartie(opts = {}) {
       let grSol = hold && ty > 0 && niveau && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
       if (ty > 0 && niveau && IND.monteeElan != null) grSol -= G * (1 - IND.monteeElan);   // la montée freine moins
       s += -grSol * ty * dt;
-      if (g.turboT > 0 && !construit) s += 1500 * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
       s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
-      const lim = VMAX + (g.turboT > 0 ? bonusTurbo : 0);
+      const lim = VMAX;
       if (s > lim) {
         const b = Math.min(s, Math.max(avant, lim));
         // garderDescente : dans une descente, l'élan est gardé (la pente n'ajoute rien au-delà, mais ne freine pas)
@@ -417,8 +403,7 @@ function creerPartie(opts = {}) {
       p.rot = Math.atan(d);
     } else {
       p.vy -= gr * dt;
-      if (g.turboT > 0 && !construit) p.vx += 500 * dt;
-      const lim = VMAX + (g.turboT > 0 ? bonusTurbo : 0);
+      const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
@@ -454,7 +439,6 @@ function creerPartie(opts = {}) {
       if (Math.hypot(f.x - p.x, f.y - (p.y + 18)) < P.rayon) {
         f.got = true; g.fishCount++; g.score += P.valeur; reculer(P.recul);
         on("poisson", { f, valeur: P.valeur });
-        ajouterTurbo(P.valeur);
       }
     }
     if (!niveau && fishes.length > 300) {
@@ -509,7 +493,7 @@ const MONDES = [
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
 const EXTRAS = {
-  "1-1": { tuto: true, sansBanquise: true }, "1-2": { aide: "rythme", nouveau: "banquise" }, "1-3": { aide: "salto", nouveau: "bleu" },
+  "1-1": { tuto: true, sansBanquise: true }, "1-2": { nouveau: "banquise" }, "1-3": { nouveau: "bleu" },   // plus d'aides « Appuie ! / Lâche ! » ni « salto » (12/12)
   "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: "eau" },
 };
 
@@ -610,7 +594,7 @@ function etoiles(score, total, defi) {
 }
 
 const Pingo = {
-  PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, FISH_FOR_TURBO, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
+  PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
   PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
