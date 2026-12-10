@@ -29,7 +29,8 @@ const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { reli
 // pour les joueurs imparfaits (outils/eventail.mjs), de nouveau le 11/12 avec la physique de l'élan. 1-1 à 1-3 : départ doux sur un plateau, Plume monitrice.
 // 11/12 : parfaitPlein, garderDescente, monteeElan (moteur, INDULGENCE) : après une glisse parfaite, on repart
 // plus vite qu'avant de toucher la neige (le propriétaire se sentait ralenti, plus qu'après un rebond raté).
-const IND = { garde: 0.9, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6 };
+// sansGain (11/12) : un rebond sur un sommet ne rapporte plus plus d'élan qu'une glisse parfaite.
+const IND = { garde: 0.9, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6, sansGain: true };
 const PREMIERS = {
   "1-1": { moniteur: true, long: 2400, vmax: [1500, 1700], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 }, vDepart: 150,
     parcours: { graine: 1500, plateau: 450, amplitude: [110, 130], demi: [440, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.02],
