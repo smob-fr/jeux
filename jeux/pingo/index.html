@@ -1399,13 +1399,15 @@ function drawPlume(t) {
     ctx.globalAlpha = 1;
   }
   if (x > W - 24) {          // devant, hors de l'écran : Plume en petit au bord, avec son avance en mètres
-    const yb = Math.max(60, Math.min(H - 60, y));
+    // posée sur la neige visible au bord (pas à sa vraie hauteur, qui ne correspond pas à la bosse du bord)
+    const xe = camera.x + (W - 34) / camera.scale, T = g.terrain;
+    const yb = Math.max(60, Math.min(H - 60, sy(T.h(xe))));
     ctx.globalAlpha = 0.75;
-    drawPenguin(W - 34, yb, s * 0.7, t, q, ECHARPE_PLUME, true);
+    drawPenguin(W - 34, yb, s * 0.7, t, { ...q, ground: true, flipping: false, rot: Math.atan(T.pente(xe)) }, ECHARPE_PLUME, true);
     ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
     ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, yb - 26);
   } else if (x < 10) {       // défi : derrière, hors de l'écran, son retard au bord gauche
-    const yb = Math.max(60, Math.min(H - 60, y));
+    const yb = Math.max(60, Math.min(H - 60, sy(g.terrain.h(camera.x + 10 / camera.scale))));
     ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
     ctx.fillText(`◀ Plume −${nf(Math.round((g.p.x - q.x) / P.PX_PER_M))} m`, 10, yb - 26);
   } else {

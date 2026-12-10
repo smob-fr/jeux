@@ -71,7 +71,7 @@ function noter(g, prevoir) {
   return n;
 }
 /** Avance un faisceau d'une tranche. Renvoie { faisceau, gagne } (gagne : la liste d'appuis gagnante). */
-function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, geste = false } = {}) {
+function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, geste = false, boum = 0 } = {}) {
   const suivants = [], vus = new Set();
   for (const n of faisceau) {
     g.restaurer(n.e);
@@ -99,17 +99,18 @@ function etape(g, faisceau, { largeur = 150, prevoir = false, auSol = false, ges
       if (vus.has(cle)) continue;
       vus.add(cle);
       const e = g.sauver();
-      suivants.push({ e, bits, note: noter(g, prevoir), pq: npq, pl: npl });
+      // boum : pénalité par « Boum » déjà fait (pour un parcours propre, qui ne cogne pas)
+      suivants.push({ e, bits, note: noter(g, prevoir) - boum * g.boums, pq: npq, pl: npl });
     }
   }
   suivants.sort((a, b) => b.note - a.note);
   return { faisceau: suivants.slice(0, largeur) };
 }
-function parfait(niveau, { largeur = 150, prevoir = false, auSol = !!niveau.points, geste = false } = {}) {
+function parfait(niveau, { largeur = 150, prevoir = false, auSol = !!niveau.points, geste = false, boum = 0 } = {}) {
   const g = Pingo.creerPartie({ niveau, rejeu: true });
   let faisceau = [{ e: g.sauver(), bits: null }];
   for (let tranche = 0; tranche < 200 / PAS_ENTREE; tranche++) {
-    const r = etape(g, faisceau, { largeur, prevoir, auSol, geste });
+    const r = etape(g, faisceau, { largeur, prevoir, auSol, geste, boum });
     if (r.gagne) return { bits: r.gagne, entrees: Pingo.encoder(r.gagne), etat: "gagne", temps: r.temps };
     faisceau = r.faisceau;
   }

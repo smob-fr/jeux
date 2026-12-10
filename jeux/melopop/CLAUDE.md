@@ -69,6 +69,8 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.2.2 (décembre 2026) : jeu bloqué après « +5 coups » quand la vidéo était fermée avant la fin
+  (retour testeur, niveau 17). Le plugin AdMob ne répondait jamais : le kit écoute maintenant la fermeture.
 - Version 2.2 (décembre 2026) : les cases givrées deviennent des notes gelées (retour testeur : on
   pouvait déplacer les notes sur le givre, l'obstacle ne gênait pas).
 - Version 2.1 : jeu complet et jouable dans le navigateur (60 niveaux, tutoriels, boutique, rappels).
