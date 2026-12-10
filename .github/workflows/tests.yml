@@ -1,6 +1,7 @@
-# Tests à chaque envoi : seulement les jeux modifiés (tous si le code commun change), un jeu par machine, en
-# parallèle. La publication (pages.yml) reteste tout avant de mettre en ligne.
-#   - choix : outils/jeux-modifies.mjs compare la branche à main (sur main : à l'envoi précédent) ;
+# Tests à chaque envoi sur une branche (pas sur main : la publication, pages.yml, s'en charge) : seulement les
+# jeux modifiés (tous si le code commun change), un jeu par machine, en parallèle.
+#   - choix : outils/jeux-modifies.mjs compare la branche à main ; il vérifie aussi la règle des prototypes
+#     (une branche qui modifie un jeu prototype ne touche qu'à lui : ni code commun, ni autre jeu) ;
 #   - jeu : « node outils/tester-tout.mjs <jeu> » (kit, conventions, puis npm test du jeu), un par jeu ;
 #   - bilan : un seul résultat à regarder (vert si tous les jeux testés passent, ou si rien n'est à tester).
 # Un seul déclencheur (l'envoi) : les résultats s'affichent aussi dans la demande de fusion, sans tout relancer
@@ -9,6 +10,7 @@
 name: Tests
 on:
   push:
+    branches-ignore: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,14 +32,12 @@ jobs:
           node-version: 22
       - id: choix
         env:
-          AVANT: ${{ github.event.before }}
           EVENEMENT: ${{ github.event_name }}
         run: |
           if [ "$EVENEMENT" = "workflow_dispatch" ]; then base=""
-          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then base="$AVANT"
           else base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
           fi
-          jeux="$(node outils/jeux-modifies.mjs "$base")"
+          jeux="$(node outils/jeux-modifies.mjs --frontiere "$base")"
           echo "Jeux à tester : $jeux"
           echo "jeux=$jeux" >> "$GITHUB_OUTPUT"
   jeu:

@@ -16,7 +16,7 @@ outils/                   outils du dépôt (tester tous les jeux, vérifier les
 kit/                      code partagé par tous les jeux, extrait de Mélo Pop (voir kit/README.md)
 jeux/<nom>/               un dossier par jeu, autonome
   CLAUDE.md               règles du jeu, état d'avancement, commandes (repris de son ancien NOTES.md)
-  jeu.json                identité et monétisation : id, nom, AdMob, RevenueCat, catalogue
+  jeu.json                identité et monétisation : id, nom, statut, AdMob, RevenueCat, catalogue
   capacitor.config.json   appId (fr.smob.<id>), nom, webDir
   package.json            ses propres commandes : construction, niveaux, tests
 docs/                     monetisation.md, statistiques.md, publication.md, idees.md
@@ -24,6 +24,22 @@ docs/                     monetisation.md, statistiques.md, publication.md, idee
 ```
 
 Jeux présents : voir le tableau de `README.md`.
+
+## Jeux en production et prototypes
+
+Chaque `jeu.json` a un `statut` (vérifié par `npm run verifier`) :
+
+- **`production`** (Mélo Pop, Ça Roule, Max) : jeu en ligne ou en voie de publication. Tout changement du code
+  commun est testé sur lui avant d'être fusionné et publié.
+- **`prototype`** (Pingo) : jeu en développement. **Une branche qui modifie un prototype ne touche qu'à lui**
+  (son dossier `jeux/<nom>/`, et la documentation) : jamais au code commun (`kit/`, `outils/`, `.github/`,
+  `package.json` de la racine…), ni à un autre jeu. Ses tests et sa publication ne concernent que lui (environ
+  2 minutes). Si un prototype a besoin d'un changement commun (une fonction du kit, par exemple), ce
+  changement passe par **sa propre demande de fusion**, testée sur tous les jeux ; le prototype s'en sert
+  ensuite. Le contrôle est automatique : `node outils/jeux-modifies.mjs --frontiere`, lancé par `tests.yml`,
+  fait échouer la branche qui mélange les deux. Les règles de monétisation ne sont que des avertissements pour
+  un prototype.
+- Un prototype qui passe en production : `statut` à `production` dans sa propre demande de fusion.
 
 ## Stack commune
 
@@ -178,13 +194,16 @@ sur **https://smob-fr.github.io/jeux/** :
 
 - **Quand** : à chaque envoi sur `main` (ou à la main : onglet *Actions* › « Publier les jeux » ›
   *Run workflow*). Les autres branches ne publient rien ; elles lancent seulement les tests (`tests.yml`).
-- **Tests à chaque envoi** (`tests.yml`) : seulement les jeux modifiés (`outils/jeux-modifies.mjs` : un fichier
-  dans `jeux/<nom>/` → ce jeu ; un fichier commun, `kit/`, `outils/`, `.github/`… → tous ; seulement de la
-  documentation → aucun), un jeu par machine en parallèle, puis un « bilan ». Un envoi suivant sur la même
-  branche annule les tests en cours. Avant (jusqu'au 10/12), tous les jeux l'un après l'autre et deux fois par
-  envoi (~9 min 30, dont 5 min 30 pour Max).
-- **Comment** (`.github/workflows/pages.yml`) : `npm install`, Playwright, **`npm test`** (si un test
-  échoue, rien n'est publié et l'ancienne version reste en ligne), puis **`npm run site`**
+- **Tests à chaque envoi sur une branche** (`tests.yml`, pas sur `main`) : seulement les jeux modifiés par
+  rapport à `main` (`outils/jeux-modifies.mjs` : un fichier dans `jeux/<nom>/` → ce jeu ; un fichier commun,
+  `kit/`, `outils/`, `.github/`… → tous ; seulement de la documentation → aucun), un jeu par machine en
+  parallèle, puis un « bilan ». Contrôle de la règle des prototypes (plus haut). Un envoi suivant sur la même
+  branche annule les tests en cours. Avant (jusqu'au 11/12), tous les jeux l'un après l'autre, deux fois par
+  envoi, puis encore une fois à la publication (~9 min 30 chaque fois, dont 5 min 30 pour Max).
+- **Comment** (`.github/workflows/pages.yml`) : tests des jeux modifiés **depuis la dernière publication
+  réussie** (tous si le code commun a changé, ou au lancement à la main), un jeu par machine ; si un test
+  échoue, rien n'est publié et l'ancienne version reste en ligne (la publication suivante reteste depuis la
+  dernière réussie). Puis **`npm run site`**
   (`outils/construire-site.mjs`) : pour chaque dossier de `jeux/`, `npm run build`, puis copie de son
   `webDir` (lu dans `capacitor.config.json`) dans `_site/<dossier>/`, plus une page d'accueil qui liste
   les jeux (nom et `description` de `jeu.json`). Enfin `_site/` est envoyé à GitHub Pages.
