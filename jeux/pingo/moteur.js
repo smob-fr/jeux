@@ -212,6 +212,7 @@ function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
   // indulgence de ce niveau : celle de tous les niveaux, plus ses propres réglages (niveau.indulgence)
   const IND = niveau && niveau.indulgence ? { ...INDULGENCE, ...niveau.indulgence } : INDULGENCE;
+  const BONUS_P = niveau && IND.bonusParfait != null ? IND.bonusParfait : 1;   // facteur du bonus de glisse parfaite
   const graine = opts.graine != null ? opts.graine : (niveau ? niveau.graine : Math.floor(Math.random() * 1e9));
   const rand = aleatoire(graine);
   const calcul = !!opts.calcul;
@@ -316,7 +317,8 @@ function creerPartie(opts = {}) {
       type = "tete"; g.boums++;
     } else if (align > (niveau ? IND.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
       if (niveau && IND.parfaitPlein) s = Math.max(s, v * IND.garde);   // jamais moins qu'un atterrissage raté
-      s = s * (1.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100;   // +12 %, jusqu'à +20 % après un long vol
+      // +12 %, jusqu'à +20 % après un long vol, +100 ; × bonusParfait du niveau (échelle d'essai 1-1 à 1-6)
+      s += (s * (0.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100) * BONUS_P;
       type = "parfait"; g.parfaits++;
     } else {
       // atterrissage ordinaire : on garde la vitesse le long de la pente (on perd seulement ce qui « tape »
@@ -336,7 +338,8 @@ function creerPartie(opts = {}) {
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
     // au-delà de la vitesse maximale (bonus) : jusqu'à SURVITESSE de plus, qui s'estompe ensuite
-    s = Math.min(VMAX + (g.turboT > 0 ? bonusTurbo : 0) + SURVITESSE, Math.max(MIN_SPEED, s));
+    s = Math.min(VMAX + (g.turboT > 0 ? bonusTurbo : 0) + SURVITESSE * BONUS_P, Math.max(MIN_SPEED, s));
+    p.elan = !!(niveau && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
     p.vx = s * tx; p.vy = s * ty; p.flipsAir = 0;
     on("atterrissage", { type, saltos, haut, x: p.x, y: p.y });
     if (type !== "tete" && haut > 420 && g.etat === "jeu") {   // grand saut réussi : bonus de turbo
@@ -392,7 +395,10 @@ function creerPartie(opts = {}) {
       if (s > lim) {
         const b = Math.min(s, Math.max(avant, lim));
         // garderDescente : dans une descente, l'élan est gardé (la pente n'ajoute rien au-delà, mais ne freine pas)
-        s = niveau && IND.garderDescente && ty < -0.05 ? b : Math.max(lim, b - (b - lim) * ESTOMPE * dt);
+        // élan d'une glisse parfaite (bonusParfait) : en appuyant dans la descente, la pente accélère encore,
+        // jusqu'à la vitesse maximale + SURVITESSE × bonusParfait
+        if (p.elan && IND.elanDescente && hold && ty < -0.05) s = Math.min(s, lim + SURVITESSE * BONUS_P);
+        else s = niveau && IND.garderDescente && ty < -0.05 ? b : Math.max(lim, b - (b - lim) * ESTOMPE * dt);
       }
       s = Math.max(enJeu ? (niveau ? IND.minSol : MIN_SPEED) : 0, s);
       if (dansEau) s = Math.min(s, VITESSE_EAU);

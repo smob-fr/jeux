@@ -1340,11 +1340,15 @@ function finCourse() {
 function creerPlume(n, defi = false) {
   const bits = P.decoder(defi ? n.d : n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
   // Parcours rejoué d'avance : bandes bleues là où Plume appuie au sol (le parcours idéal), et temps d'arrivée.
-  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
-  let debut = null;
+  // vols : [x, y du décollage, x, y de l'atterrissage], pour la dessiner au bord de l'écran (drawPlume)
+  const bandes = [], vols = [], q = P.creerPartie({ niveau: n, calcul: true });
+  let debut = null, envol = null;
   for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
     q.hold = !!bits[Math.floor(k / parTranche)];
+    const x0 = q.p.x, y0 = q.p.y, sol = q.p.ground;
     q.step(P.SOUS_PAS);
+    if (sol && !q.p.ground) envol = [x0, y0];
+    if (!sol && q.p.ground && envol) { vols.push([envol[0], envol[1], q.p.x, q.p.y]); envol = null; }
     const appuie = q.hold && q.p.ground;
     if (appuie && debut === null) debut = q.p.x;
     if (!appuie && debut !== null) {
@@ -1355,7 +1359,7 @@ function creerPlume(n, defi = false) {
     }
   }
   return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true,
-    bandes: defi ? [] : bandes, trace: [], defi, tFin: q.etat === "gagne" ? q.time : Infinity };
+    bandes: defi ? [] : bandes, vols, trace: [], defi, tFin: q.etat === "gagne" ? q.time : Infinity };
 }
 function pasPlume(o) {
   o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
@@ -1399,18 +1403,24 @@ function drawPlume(t) {
     ctx.globalAlpha = 1;
   }
   if (x > W - 24) {          // devant, hors de l'écran : Plume en petit au bord, avec son avance en mètres
-    // sur la neige visible au bord, à la hauteur où elle est au-dessus de sa propre neige : elle saute et
-    // retombe comme elle (11/12 : avant, toujours posée, elle ne sautait plus ; et à sa vraie hauteur, avant le
-    // 10/12, elle paraissait enfoncée dans la bosse du bord)
-    const xe = camera.x + (W - 34) / camera.scale, T = g.terrain;
-    const auDessus = q.ground ? 0 : Math.max(0, q.y - T.h(q.x));
-    const yb = Math.max(60, Math.min(H - 60, sy(T.h(xe) + auDessus)));
-    ctx.globalAlpha = 0.75;
-    drawPenguin(W - 34, yb, s * 0.7, t, q.ground ? { ...q, rot: Math.atan(T.pente(xe)) } : q, ECHARPE_PLUME, true);
+    // repère fixe au bord droit, sous le bandeau : elle glisse ou vole comme sur son vrai parcours ; en l'air, un
+    // petit saut à l'échelle de son vol (hauteur au-dessus de la droite décollage → atterrissage, calculée d'avance).
+    // (Historique : posée sur la neige du bord, puis à sa hauteur au-dessus de sa neige, elle paraissait enfoncée,
+    //  plaquée au sol, ou montait et descendait au passage de chaque bosse, au gré du relief qui défile.)
+    const v = q.ground ? null : plume.vols.find((a) => q.x >= a[0] - 2 && q.x <= a[2] + 2);
+    let haut = 0, rot = 0;
+    if (v) {
+      const k = (v[3] - v[1]) / Math.max(1, v[2] - v[0]);
+      haut = Math.max(0, q.y - (v[1] + k * (q.x - v[0])));
+      rot = (Math.atan2(q.vy, q.vx) - Math.atan(k)) * 0.6;
+    }
+    const yb = 165 - Math.min(45, haut * 0.12);
+    ctx.globalAlpha = 0.8;
+    drawPenguin(W - 34, yb, s * 0.7, t, { ...q, ground: !v, flipping: false, flip: 0, rot }, ECHARPE_PLUME, true);
     ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
     ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, yb - 26);
   } else if (x < 10) {       // défi : derrière, hors de l'écran, son retard au bord gauche
-    const yb = Math.max(60, Math.min(H - 60, sy(g.terrain.h(camera.x + 10 / camera.scale))));
+    const yb = 165;   // même hauteur que le repère de droite (pas la neige du bord, qui change sans cesse)
     ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
     ctx.fillText(`◀ Plume −${nf(Math.round((g.p.x - q.x) / P.PX_PER_M))} m`, 10, yb - 26);
   } else {
