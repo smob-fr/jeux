@@ -39,6 +39,35 @@ async function preload() {
   try { await AdMob().prepareRewardVideoAd({ adId: ids().recompensee, isTesting: testing() }); } catch (e) { /* idem */ }
 }
 
+/**
+ * Vidéo récompensée dans l'appli. Résout true si le joueur a gagné la récompense.
+ * Selon la version du plugin AdMob, showRewardVideoAd() ne répond jamais quand le joueur ferme la vidéo
+ * avant la fin ou quand elle ne s'affiche pas (jusqu'à la 8.4, la promesse n'est tenue qu'à la récompense).
+ * Le jeu qui l'attend restait alors bloqué (retour testeur, Mélo Pop : « +5 coups » au niveau 17, il
+ * fallait fermer l'appli). On écoute donc aussi les événements de fermeture et d'échec.
+ */
+function montrerRecompensee() {
+  const A = AdMob();
+  return new Promise((resolve) => {
+    let fini = false, recompense = false;
+    const ecoutes = [];
+    const finir = (v) => {
+      if (fini) return;
+      fini = true;
+      for (const e of ecoutes) Promise.resolve(e).then((h) => h?.remove?.()).catch(() => {});
+      resolve(v);
+    };
+    const ecouter = (nom, f) => { try { ecoutes.push(A.addListener(nom, f)); } catch (e) { /* plugin sans événements */ } };
+    ecouter("onRewardedVideoAdReward", () => { recompense = true; });
+    // La récompense arrive normalement avant la fermeture ; petit délai au cas où les messages se croisent.
+    ecouter("onRewardedVideoAdDismissed", () => setTimeout(() => finir(recompense), 400));
+    ecouter("onRewardedVideoAdFailedToShow", () => finir(recompense));
+    let montre;
+    try { montre = Promise.resolve(A.showRewardVideoAd()); } catch (e) { montre = Promise.reject(e); }
+    montre.then(() => { recompense = true; finir(true); }, () => finir(recompense));
+  });
+}
+
 /* ---------- Autopromotion : les jeux se font de la pub les uns pour les autres ---------- */
 function lireAutopromo() {
   try { return JSON.parse(globalThis.localStorage?.getItem(CLE_AUTOPROMO) || "{}") || {}; } catch (e) { return {}; }
@@ -246,7 +275,7 @@ export const Ads = {
     let ok = false;
     if (!estNatif()) ok = await this.simulateur.pub({ title: "Pub récompensée", seconds: 5, closable: true });
     else if (canRequestAds) {
-      try { ok = !!(await AdMob().showRewardVideoAd()); } catch (e) { ok = false; }
+      ok = await montrerRecompensee();
       preload();
     }
     lastAdAt = Date.now(); // évite d'enchaîner avec une interstitielle
