@@ -209,7 +209,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b data-schema="envol"></b><span>Doigt levé au <strong>sommet</strong> : Pingo s'envole !</span></div>
       <div><b data-schema="parfait"></b><span>Retombe dans une <strong>descente</strong> : glisse parfaite et vitesse en plus.</span></div>
       <div><b data-schema="pique"></b><span>Trop loin ? <strong>Appuie en l'air</strong> : Pingo pique vers la neige.</span></div>
-      <div><b data-schema="salto"></b><span>Glisse parfaite après un <strong>grand vol</strong> : Pingo fait un <strong>salto</strong> de joie !</span></div>
+      <div><b data-schema="salto"></b><span>Un <strong>grand vol</strong> qui retombe dans une descente : Pingo fait un <strong>salto</strong> de joie en l'air !</span></div>
       <div><b data-schema="plume"></b><span><strong>Plume</strong>, ta monitrice, glisse devant toi aux premiers niveaux. Sur la neige, <strong>bleu</strong> : elle appuie ; blanc : elle lâche. En l'air, sa <strong>traînée bleue</strong> : elle pique. Ensuite, <strong>elle te défie</strong> : arrive avant elle pour la 3ᵉ étoile.</span></div>
       <div><b data-schema="poissons"></b><span>Les poissons font <strong>reculer la banquise</strong> et donnent les étoiles. Les <strong>bleus</strong> (×3) et les <strong>dorés</strong> (×5) sont tout là-haut.</span></div>
       <div><b data-schema="banquise"></b><span>La <strong>banquise</strong> fond derrière toi. Enchaîne les glisses parfaites pour rester devant.</span></div>
@@ -432,8 +432,24 @@ let hold = false, pressT = 0;
 let particles = [], chunks = [], floes = [], seaY = -200, chunkT = 0;
 let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
-let saltoJoie = 0;            // début du salto de joie (glisse parfaite après un grand vol), 0 sinon
-const SALTO_JOIE = 520;       // sa durée (ms)
+// Salto de joie (12/12) : en l'air, à la fin d'un grand vol qui va retomber dans une descente, Pingo fait tout seul
+// un salto, fini avant de toucher la neige (dessin seulement : la physique ne change pas). Le propriétaire : « les
+// saltos doivent se faire en l'air, pas par terre » (avant, il le faisait en retombant).
+let saltoJoie = null;         // { t0, duree } en temps de jeu, ou null
+let saltoVol = false;         // déjà un salto pendant ce vol
+function majSaltoJoie() {
+  const p = g.p;
+  if (p.ground) { saltoJoie = null; saltoVol = false; return; }
+  if (saltoJoie || saltoVol || reduit || hold || p.maxH < 300) return;
+  const a = g.atterrissagePrevu();
+  if (a && a.pente < -0.15 && a.t >= 0.45 && a.t <= 0.7) { saltoJoie = { t0: g.time, duree: a.t - 0.1 }; saltoVol = true; }
+}
+function angleSaltoJoie() {
+  if (!saltoJoie) return 0;
+  const a = (g.time - saltoJoie.t0) / saltoJoie.duree;
+  if (a >= 1) { saltoJoie = null; return 0; }
+  return Math.PI * 2 * (1 - (1 - a) * (1 - a));
+}
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
 // Plume, la monitrice de glisse (premiers niveaux, niveau.f) : écharpe bleue et sifflet. Elle rejoue la glisse
@@ -493,8 +509,6 @@ function surEvenement(type, d) {
       if (d.type === "tete") { toast("Aïe, sur la tête !"); Sound.bump(); splash(p.x, p.y, 16, "snow"); }
       else if (d.type === "parfait") {
         toast("Glisse parfaite !"); Sound.ding(1.5);
-        // salto de joie (12/12) : après un grand vol, Pingo fait tout seul un salto en retombant (pour le spectacle)
-        if (d.haut > 300 && !reduit) saltoJoie = performance.now();
       }
       else if (d.type === "boum") { toast("Boum !"); Sound.bump(); splash(p.x, p.y, 10, "snow"); }
       if (d.saltos > 0 && d.type !== "tete") toast(d.saltos > 1 ? `Double salto ! ×${d.saltos}` : "Salto !");
@@ -841,9 +855,8 @@ function draw(t) {
   drawPlume(t);
   if (course) drawCourseBord(t);
   if (!(chute && chute.dansLeau) && !dansIgloo) {
-    const a = saltoJoie ? (performance.now() - saltoJoie) / SALTO_JOIE : 1;
-    if (a >= 1) saltoJoie = 0;
-    const flip = a < 1 ? Math.PI * 2 * (1 - (1 - a) * (1 - a)) : 0;
+    if (ecran === "jeu" && g.etat === "jeu") majSaltoJoie();
+    const flip = angleSaltoJoie();
     drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t, flip ? { ...p, flip } : p);
   }
   drawArrivee(t, true);
@@ -1350,15 +1363,11 @@ function finCourse() {
 function creerPlume(n, defi = false) {
   const bits = P.decoder(defi ? n.d : n.f), parTranche = Math.round(P.PAS_ENTREE / P.SOUS_PAS);
   // Parcours rejoué d'avance : bandes bleues là où Plume appuie au sol (le parcours idéal), et temps d'arrivée.
-  // vols : [x, y du décollage, x, y de l'atterrissage], pour la dessiner au bord de l'écran (drawPlume)
-  const bandes = [], vols = [], q = P.creerPartie({ niveau: n, calcul: true });
-  let debut = null, envol = null;
+  const bandes = [], q = P.creerPartie({ niveau: n, calcul: true });
+  let debut = null;
   for (let k = 0; q.etat === "jeu" && q.time < 200; k++) {
     q.hold = !!bits[Math.floor(k / parTranche)];
-    const x0 = q.p.x, y0 = q.p.y, sol = q.p.ground;
     q.step(P.SOUS_PAS);
-    if (sol && !q.p.ground) envol = [x0, y0];
-    if (!sol && q.p.ground && envol) { vols.push([envol[0], envol[1], q.p.x, q.p.y]); envol = null; }
     const appuie = q.hold && q.p.ground;
     if (appuie && debut === null) debut = q.p.x;
     if (!appuie && debut !== null) {
@@ -1370,7 +1379,7 @@ function creerPlume(n, defi = false) {
   }
   return { g: P.creerPartie({ niveau: n, calcul: true }), bits, pas: 0, acc: 0, fini: false, present: true,
     // défi : Plume rejoue le parcours parfait à n.dv de sa vitesse (× 0,86 à 0,92), pour qu'on puisse la battre
-    bandes: defi ? [] : bandes, vols, trace: [], defi, dv: defi ? n.dv || 1 : 1, tFin: q.etat === "gagne" ? q.time / (defi ? n.dv || 1 : 1) : Infinity };
+    bandes: defi ? [] : bandes, trace: [], defi, dv: defi ? n.dv || 1 : 1, tFin: q.etat === "gagne" ? q.time / (defi ? n.dv || 1 : 1) : Infinity };
 }
 function pasPlume(o) {
   o.g.hold = !!o.bits[Math.floor(o.pas / Math.round(P.PAS_ENTREE / P.SOUS_PAS))];
@@ -1413,23 +1422,10 @@ function drawPlume(t) {
     }
     ctx.globalAlpha = 1;
   }
-  if (x > W - 24) {          // devant, hors de l'écran : Plume en petit au bord, avec son avance en mètres
-    // repère fixe au bord droit, sous le bandeau : elle glisse ou vole comme sur son vrai parcours ; en l'air, un
-    // petit saut à l'échelle de son vol (hauteur au-dessus de la droite décollage → atterrissage, calculée d'avance).
-    // (Historique : posée sur la neige du bord, puis à sa hauteur au-dessus de sa neige, elle paraissait enfoncée,
-    //  plaquée au sol, ou montait et descendait au passage de chaque bosse, au gré du relief qui défile.)
-    const v = q.ground ? null : plume.vols.find((a) => q.x >= a[0] - 2 && q.x <= a[2] + 2);
-    let haut = 0, rot = 0;
-    if (v) {
-      const k = (v[3] - v[1]) / Math.max(1, v[2] - v[0]);
-      haut = Math.max(0, q.y - (v[1] + k * (q.x - v[0])));
-      rot = (Math.atan2(q.vy, q.vx) - Math.atan(k)) * 0.6;
-    }
-    const yb = 165 - Math.min(45, haut * 0.12);
-    ctx.globalAlpha = 0.8;
-    drawPenguin(W - 34, yb, s * 0.7, t, { ...q, ground: !v, flipping: false, flip: 0, rot }, ECHARPE_PLUME, true);
-    ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
-    ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m`, W - 10, yb - 26);
+  if (x > W - 24) {          // devant, hors de l'écran : son avance en mètres au bord droit, sous le bandeau
+    // (12/12 : plus de petite Plume dessinée au bord : collée en haut de l'écran, elle semblait « péter un plomb ».)
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "right";
+    ctx.fillText(`Plume +${nf(Math.round((q.x - g.p.x) / P.PX_PER_M))} m ▶`, W - 10, 165 - 26);
   } else if (x < 10) {       // défi : derrière, hors de l'écran, son retard au bord gauche
     const yb = 165;   // même hauteur que le repère de droite (pas la neige du bord, qui change sans cesse)
     ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";

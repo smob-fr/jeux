@@ -273,7 +273,7 @@ function creerPartie(opts = {}) {
       let x = p.x, y = p.y, vx = p.vx, vy = p.vy;
       for (let k = 0; k < 120; k++) {
         vy -= G / 30; x += vx / 30; y += vy / 30;
-        if (y <= terrain.h(x)) return { x, pente: terrain.pente(x) };
+        if (y <= terrain.h(x)) return { x, pente: terrain.pente(x), t: (k + 1) / 30 };   // t : dans combien de secondes
       }
       return null;
     },
