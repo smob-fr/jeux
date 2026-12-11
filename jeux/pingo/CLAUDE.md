@@ -250,11 +250,11 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
   300 px devant, elle ralentit (jusqu'à ×0,12, même trajectoire rejouée plus lentement) ; derrière, elle
   accélère (×1,6). Prénom au-dessus d'elle, cercle bleu qui pulse quand elle appuie ; hors de l'écran :
-  « Plume +N m » au bord droit, avec une petite Plume **à hauteur fixe** sous la barre du haut, qui fait un
-  petit bond (45 px au plus, d'après ses vols calculés au départ, `plume.vols`) quand elle est en l'air ;
-  derrière : « ◀ Plume −N m », même hauteur. Historique : à sa vraie hauteur (enfoncée dans la bosse), puis
-  posée sur la neige du bord (« plaquée »), puis à sa hauteur au-dessus de sa neige (sauts de plus de 100 px
-  d'une image à l'autre, hors de l'écran : « n'importe quoi » aux 1-4 à 1-6) ; repère fixe depuis le 12/12. Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
+  seulement « Plume +N m ▶ » au bord droit, sous la barre du haut ; derrière : « ◀ Plume −N m », même hauteur.
+  Historique d'une petite Plume dessinée au bord : à sa vraie hauteur (enfoncée dans la bosse), posée sur la neige
+  du bord (« plaquée »), à sa hauteur au-dessus de sa neige (sauts de plus de 100 px : « n'importe quoi »), puis à
+  hauteur fixe avec un petit bond (0.19.0 : « collée en haut de l'écran », elle semblait « péter un plomb ») ;
+  retirée en 0.24.0, il ne reste que le texte. Elle disparaît à l'arrivée. Au 1-1, elle n'arrive qu'à la fin du tutoriel
   (`placerPlume` rejoue son parcours jusqu'un peu devant le joueur) ; sinon message « Fais comme Plume ! ».
 - **Bandes bleues sur la neige** (mêmes niveaux) : **le parcours idéal**, là où Plume appuie au sol,
   calculées au départ en rejouant son parcours (`plume.bandes`, un trou de moins de 60 px ne coupe pas une
@@ -384,7 +384,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.22.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.24.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -431,8 +431,11 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - **Appui long** : plonger dans les descentes pour prendre de la vitesse.
 - **Relâcher** : se laisser décoller en haut des bosses.
 - **Toucher en l'air** : piquer vers la neige. Plus de salto au doigt (12/12 : ils partaient « tout seuls » quand on
-  voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, après une glisse
-  parfaite qui suit un vol de plus de 300 px (`saltoJoie`, pas avec `prefers-reduced-motion`).
+  voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, **en l'air** :
+  à la fin d'un vol de plus de 300 px de haut, quand Pingo va retomber dans une descente dans 0,45 à 0,7 s (sans
+  appuyer), il fait un tour complet, fini avant de toucher la neige (`majSaltoJoie`, `g.atterrissagePrevu().t` ;
+  dessin seulement, la physique ne change pas ; pas avec `prefers-reduced-motion`). En 0.23.0, il le faisait après
+  l'atterrissage, au sol : refusé par le propriétaire (« les saltos doivent se faire en l'air, pas par terre »).
 - **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; la fonte recule.
 - Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; record.
 - Aventure : arriver à l'igloo avant que la banquise (qui suit le parcours parfait) ne rattrape le
