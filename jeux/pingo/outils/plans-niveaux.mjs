@@ -36,26 +36,35 @@ const SANS_SAUT = { elan: { bosses: 0, relief: [380, 600, 650] }, glisse: { reli
 // gardeMontee (12/12) : retomber dans une montée garde 87 % de la vitesse au lieu de 90 % (on avait l'impression de
 // rebondir). Essai (0.21.0) : −10 % par niveau, 87 % au 1-1 … 51 % au 1-6 ; le propriétaire a choisi celui du 1-5 :
 // 57 % partout (0.22.0).
+const GRAINES = { "1-1": 1549, "1-2": 1614, "1-3": 1749, "1-4": 3247, "1-5": 1774, "1-6": 1916, "1-7": 1812, "1-8": 1912, "1-9": 1949, "1-10": 2147 };
 const IND = { garde: 0.9, gardeMontee: 0.571, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6, sansGain: true, bonusParfait: 1.27 };
+// Monde 1 entier en relief « parcours » (12/12, demande du propriétaire : « respecte bien la régularité des bosses
+// pour avoir un maximum de chemin parfait ») : bosses presque identiques (hauteur ± 5, demi-largeur ± 15), tronçons
+// réguliers, un peu plus hautes, larges, longues et rapides d'un niveau à l'autre. Graines choisies pour les joueurs
+// imparfaits (eventail.mjs). 1-1 à 1-3 : départ doux et Plume monitrice ; ensuite, son défi (defi : vitesse de Plume,
+// qui rejoue le parcours parfait, × 0,86 au 1-4 jusqu'à × 0,92 au 1-10, pour qu'on puisse la battre).
+const TRONCONS = { descente: [3, 4, -0.27, -0.23], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1] };
 const PREMIERS = {
   "1-1": { moniteur: true, long: 2400, vmax: [1500, 1700], marge: 9, ...SANS_SAUT, poissons: { bleu: 0.3, or: 0 }, vDepart: 150,
-    parcours: { graine: 1612, plateau: 450, amplitude: [110, 130], demi: [440, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.02],
-      remontee: [2, 2, 0.06, 0.1] }, indulgence: IND },
+    parcours: { graine: GRAINES["1-1"], plateau: 450, amplitude: [115, 125], demi: [460, 490], ...TRONCONS }, indulgence: IND },
   "1-2": { moniteur: true, long: 2600, vmax: [1500, 1750], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 }, vDepart: 150,
-    parcours: { graine: 1684, plateau: 450, amplitude: [120, 145], demi: [430, 510], descente: [3, 4, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.06, 0.11] }, indulgence: IND },
+    parcours: { graine: GRAINES["1-2"], plateau: 450, amplitude: [124, 134], demi: [460, 490], ...TRONCONS }, indulgence: IND },
   "1-3": { moniteur: true, long: 2750, vmax: [1550, 1800], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.15 }, vDepart: 150,
-    parcours: { graine: 1735, plateau: 450, amplitude: [120, 145], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.04, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
-  "1-4": { long: 2900, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
-    parcours: { graine: 3268, amplitude: [120, 150], demi: [430, 520], descente: [3, 5, -0.3, -0.2], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.08, 0.14] }, indulgence: IND },
-  "1-5": { long: 3000, vmax: [1650, 1850], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.12 },
-    parcours: { graine: 1690, amplitude: [125, 150], demi: [450, 530], descente: [3, 5, -0.3, -0.22], replat: [2, 3, -0.03, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
-  "1-6": { long: 3100, vmax: [1700, 1900], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.38, or: 0.12 },
-    parcours: { graine: 2021, amplitude: [135, 160], demi: [450, 540], descente: [3, 5, -0.3, -0.22], replat: [1, 2, -0.03, 0.03],
-      remontee: [2, 3, 0.07, 0.12] }, indulgence: IND },
+    parcours: { graine: GRAINES["1-3"], plateau: 450, amplitude: [128, 138], demi: [470, 500], ...TRONCONS }, indulgence: IND },
+  "1-4": { defi: 0.86, long: 2900, vmax: [1600, 1800], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.1 },
+    parcours: { graine: GRAINES["1-4"], amplitude: [130, 140], demi: [470, 500], ...TRONCONS }, indulgence: IND },
+  "1-5": { defi: 0.87, long: 3000, vmax: [1650, 1850], marge: 5.5, ...SANS_SAUT, poissons: { bleu: 0.35, or: 0.12 },
+    parcours: { graine: GRAINES["1-5"], amplitude: [133, 143], demi: [480, 510], ...TRONCONS }, indulgence: IND },
+  "1-6": { defi: 0.88, long: 3100, vmax: [1700, 1900], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.38, or: 0.12 },
+    parcours: { graine: GRAINES["1-6"], amplitude: [138, 148], demi: [480, 510], ...TRONCONS }, indulgence: IND },
+  "1-7": { defi: 0.89, long: 3200, vmax: [1700, 1950], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.13 },
+    parcours: { graine: GRAINES["1-7"], amplitude: [142, 152], demi: [490, 520], ...TRONCONS }, indulgence: IND },
+  "1-8": { defi: 0.9, long: 3300, vmax: [1750, 1950], marge: 5, ...SANS_SAUT, poissons: { bleu: 0.4, or: 0.14 },
+    parcours: { graine: GRAINES["1-8"], amplitude: [146, 156], demi: [490, 520], ...TRONCONS }, indulgence: IND },
+  "1-9": { defi: 0.91, long: 3400, vmax: [1750, 2000], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.42, or: 0.15 },
+    parcours: { graine: GRAINES["1-9"], amplitude: [150, 160], demi: [500, 530], ...TRONCONS }, indulgence: IND },
+  "1-10": { defi: 0.92, long: 3500, vmax: [1800, 2000], marge: 4.5, ...SANS_SAUT, poissons: { bleu: 0.45, or: 0.15 },
+    parcours: { graine: GRAINES["1-10"], amplitude: [152, 162], demi: [500, 530], ...TRONCONS }, indulgence: IND },
 };
 const MONDES = {
   1: {
