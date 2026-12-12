@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Billes complices</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 20%, #6b452c, #2a180f 80%); }
+  [hidden] { display: none !important; }
+  .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+  button { font: inherit; font-weight: bold; color: #3b2417; background: linear-gradient(#ffe2ad, #e7ac5c); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; box-shadow: 0 4px 0 #8a5a2b; cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a2b; }
+  button:disabled { filter: grayscale(.8) brightness(.75); }
+  button.petit { min-height: 44px; font-size: 14px; padding: 6px 12px; }
+  h1 { font-size: 36px; margin: 8vh 0 0; text-align: center; }
+  #accueil p { margin: 0; text-align: center; max-width: 320px; }
+  #niveaux { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0; }
+  #niveaux button { width: 56px; height: 56px; padding: 0; font-size: 22px; }
+  .bas { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .barre { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #titre { text-align: center; font-weight: bold; }
+  #zone { flex: 1; width: 100%; max-width: 420px; min-height: 0; position: relative; }
+  #plateau { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #stock { display: flex; gap: 12px; justify-content: center; }
+  .piece { display: flex; align-items: center; gap: 6px; background: #5a3822; color: #fff4e0; box-shadow: 0 4px 0 #2a180f; border: 3px solid transparent; padding: 4px 12px; touch-action: none; }
+  .piece.choisie { border-color: #ffd257; }
+  .piece canvas { width: 40px; height: 40px; }
+  #lacher { width: 100%; max-width: 420px; font-size: 22px; }
+  .voile { position: fixed; inset: 0; background: rgba(20, 10, 5, .65); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 5; }
+  .carte { background: #fff4e0; color: #3b2417; border-radius: 20px; padding: 20px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+  .carte h2 { margin: 0; } .carte p { margin: 0; line-height: 1.35; }
+  #resultat { background: rgba(20, 10, 5, .35); align-items: flex-end; }
+  #bulle { position: fixed; left: 50%; transform: translateX(-50%); width: min(300px, 90vw); background: #fff4e0; color: #3b2417; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: bold; z-index: 3; pointer-events: none; }
+  #main { position: fixed; font-size: 44px; z-index: 4; pointer-events: none; animation: tape .9s ease-in-out infinite; }
+  @keyframes tape { 50% { transform: translate(5px, 10px); } }
+  @media (prefers-reduced-motion: reduce) { #main { animation: none; } }
+</style>
+</head>
+<body>
+<main id="accueil" class="ecran">
+  <h1>Billes complices</h1>
+  <p>Place les pièces, puis lâche les billes : chacune doit tomber dans le trou de sa couleur.</p>
+  <button id="jouer">Jouer</button>
+  <div id="niveaux"></div>
+  <div class="bas">
+    <button class="petit" id="son"></button>
+    <button class="petit" id="stats-btn" hidden></button>
+  </div>
+  <small id="version">Prototype</small>
+</main>
+
+<main id="jeu" class="ecran" hidden>
+  <div class="barre">
+    <button class="petit" id="retour" aria-label="Retour à l'accueil">‹ Accueil</button>
+    <div id="titre"></div>
+    <button class="petit" id="vider">Vider</button>
+  </div>
+  <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
+  <div id="stock"></div>
+  <button id="lacher">Lâcher !</button>
+</main>
+
+<div id="fiche" class="voile" hidden><div class="carte">
+  <h2>Nouveau !</h2><p><b id="f-titre"></b></p><p id="f-texte"></p><button id="f-ok">Compris</button>
+</div></div>
+<div id="resultat" class="voile" hidden><div class="carte">
+  <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-accueil">Accueil</button>
+</div></div>
+<div id="bulle" hidden></div>
+<div id="main" hidden aria-hidden="true">👆</div>
+
+<script src="kit/kit.js"></script>
+<script src="moteur.js"></script>
+<script src="niveaux.js"></script>
+<script>
+(() => {
+"use strict";
+const B = window.Billes, N = window.NIVEAUX, K = window.Kit;
+const $ = (id) => document.getElementById(id);
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"] };
+
+/* ---------- sauvegarde (billes.v1) et statistiques ---------- */
+const sauvegarde = K.creerSauvegarde({
+  cle: "billes.v1",
+  defauts: () => ({ uid: "", stats: true, son: true, reussis: {}, vus: {} }),
+  completer: (d) => { if (!d.reussis || typeof d.reussis !== "object") d.reussis = {}; if (!d.vus || typeof d.vus !== "object") d.vus = {}; },
+});
+const save = sauvegarde.data, persist = () => sauvegarde.enregistrer();
+K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
+K.Stats.track("session_start", { reussis: Object.keys(save.reussis).length });
+$("version").textContent = "Prototype · version " + K.config().version;
+
+/* ---------- sons (Web Audio) ---------- */
+let audio = null;
+function note(f, duree = .12, vol = .15, type = "sine", retard = 0) {
+  if (!save.son || document.hidden) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime + retard, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + duree);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + duree);
+  } catch (e) { /* pas de son */ }
+}
+document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
+
+/* ---------- état ---------- */
+let etat = "accueil";            // accueil | pose | chute | fin
+let num = 0, niveau = N[0], pieces = [], choisie = "rampe", tuto = 0;
+let chute = null, glisse = null; // animation en cours, pièce tenue au doigt
+const cv = $("plateau"), ctx = cv.getContext("2d");
+let C = 60, OX = 0, OY = 0;      // taille d'une case et coin du plateau
+
+const reste = (type) => (niveau.stock[type] || 0) - pieces.filter((p) => p.type === type).length;
+const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
+const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)] && !pieceEn(x, y);
+
+/* ---------- écrans ---------- */
+const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à 5
+function accueil() {
+  if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
+  etat = "accueil"; chute = null; tuto = 0; guide();
+  $("accueil").hidden = false; $("jeu").hidden = $("resultat").hidden = $("fiche").hidden = true;
+  $("niveaux").replaceChildren(...N.map((n, i) => {
+    const b = document.createElement("button");
+    b.textContent = save.reussis[i + 1] ? "✓" : String(i + 1);
+    b.setAttribute("aria-label", `Niveau ${i + 1}${save.reussis[i + 1] ? ", réussi" : ""}`);
+    b.disabled = !ouvert(i); b.dataset.n = i + 1; b.onclick = () => ouvrir(i);
+    return b;
+  }));
+  $("son").textContent = "Sons : " + (save.son ? "activés" : "coupés");
+  const s = $("stats-btn");
+  s.hidden = !K.Stats.disponible; s.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées");
+}
+function ouvrir(i) {
+  num = i; niveau = N[i]; pieces = []; chute = null; etat = "pose";
+  choisie = niveau.stock.rampe ? "rampe" : "bascule";
+  $("accueil").hidden = $("resultat").hidden = true; $("jeu").hidden = false;
+  $("titre").textContent = `Niveau ${i + 1} · ${niveau.nom}`;
+  tuto = i === 0 && !save.vus.tuto ? 1 : 0;
+  K.Stats.debut("aventure", String(i + 1));
+  if (niveau.fiche && !save.vus[niveau.fiche.piece]) {
+    $("f-titre").textContent = niveau.fiche.titre; $("f-texte").textContent = niveau.fiche.texte; $("fiche").hidden = false;
+  }
+  majStock(); taille(); guide();
+}
+function majStock() {
+  if (reste(choisie) <= 0) choisie = ["rampe", "bascule"].find((t) => reste(t) > 0) || choisie;
+  for (const b of $("stock").children) {
+    const t = b.dataset.type;
+    b.classList.toggle("choisie", t === choisie && reste(t) > 0);
+    b.disabled = reste(t) <= 0;
+    b.hidden = !niveau.stock[t];
+    b.querySelector("span").textContent = `${t === "rampe" ? "Rampe" : "Bascule"} × ${reste(t)}`;
+  }
+  $("lacher").disabled = etat !== "pose";
+  $("vider").disabled = etat !== "pose" || !!tuto;
+}
+for (const type of ["rampe", "bascule"]) {
+  const b = document.createElement("button");
+  b.className = "piece"; b.dataset.type = type;
+  const c = document.createElement("canvas"); c.width = c.height = 80;
+  dessinerPiece(c.getContext("2d"), { type, d: 1 }, 40, 40, 80);
+  b.append(c, document.createElement("span"));
+  b.addEventListener("pointerdown", (e) => {
+    if (etat !== "pose" || tuto || reste(type) <= 0) return;
+    choisie = type; majStock(); note(500, .05);
+    glisse = { piece: { type, d: 1 }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: null, bouge: false };
+  });
+  $("stock").append(b);
+}
+
+/* ---------- tutoriel guidé (niveau 1) ---------- */
+function guide() {
+  const montrer = tuto && etat === "pose";
+  $("bulle").hidden = $("main").hidden = !montrer;
+  if (!montrer) return;
+  let x, y;
+  if (tuto === 1) {
+    const s = niveau.solution[0], r = cv.getBoundingClientRect();
+    x = r.left + OX + (s.x + .5) * C; y = r.top + OY + (s.y + .5) * C;
+    $("bulle").textContent = "Touche la case éclairée pour poser une rampe.";
+  } else {
+    const r = $("lacher").getBoundingClientRect();
+    x = r.left + r.width / 2; y = r.top + r.height / 2;
+    $("bulle").textContent = "Appuie sur « Lâcher ! » pour voir les billes rouler.";
+  }
+  $("main").style.left = x - 10 + "px"; $("main").style.top = y + "px";
+  $("bulle").style.top = Math.max(60, y - (tuto === 1 ? C * 2 : 110)) + "px";
+}
+
+/* ---------- gestes sur le plateau ---------- */
+function caseDe(cx, cy) {
+  const r = cv.getBoundingClientRect();
+  return [Math.floor((cx - r.left - OX) / C), Math.floor((cy - r.top - OY) / C)];
+}
+cv.addEventListener("pointerdown", (e) => {
+  if (etat !== "pose") return;
+  const [x, y] = caseDe(e.clientX, e.clientY);
+  if (tuto) {
+    const s = niveau.solution[0];
+    if (tuto === 1 && x === s.x && y === s.y) { pieces.push({ ...s }); tuto = 2; note(660); majStock(); guide(); }
+    return;
+  }
+  const p = pieceEn(x, y);
+  if (p) {
+    pieces.splice(pieces.indexOf(p), 1);
+    glisse = { piece: { type: p.type, d: p.d }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false };
+  } else if (libre(x, y) && reste(choisie) > 0) {
+    pieces.push({ x, y, type: choisie, d: 1 }); note(660);
+  }
+  majStock();
+});
+addEventListener("pointermove", (e) => {
+  if (!glisse) return;
+  glisse.x = e.clientX; glisse.y = e.clientY;
+  if (Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) > 10) glisse.bouge = true;
+});
+function lacherDoigt(e) {
+  if (!glisse) return;
+  const g = glisse; glisse = null;
+  if (etat !== "pose") return;
+  const [x, y] = caseDe(e.clientX, e.clientY);
+  if (g.origine && !g.bouge) {          // simple toucher : droite → gauche → retirée
+    if (g.piece.d === 1) pieces.push({ x: g.origine[0], y: g.origine[1], type: g.piece.type, d: -1 });
+    note(520, .07);
+  } else if (g.bouge && libre(x, y) && reste(g.piece.type) > 0) {
+    pieces.push({ x, y, ...g.piece }); note(660);
+  }
+  majStock();
+}
+addEventListener("pointerup", lacherDoigt);
+addEventListener("pointercancel", () => {
+  if (glisse && glisse.origine) pieces.push({ x: glisse.origine[0], y: glisse.origine[1], ...glisse.piece });
+  glisse = null; majStock();
+});
+
+/* ---------- la chute ---------- */
+const DUREE = reduit ? 140 : 330;
+function lacher() {
+  if (etat !== "pose" || tuto === 1) return;
+  const r = B.simuler(niveau, pieces);
+  etat = "chute"; glisse = null; chute = { r, t0: performance.now(), pas: -1 };
+  if (tuto) { tuto = 0; save.vus.tuto = true; persist(); }
+  majStock(); guide(); note(300, .2, .2, "triangle");
+}
+function finChute() {
+  const { r } = chute; etat = "fin";
+  const dernier = num === N.length - 1;
+  if (r.gagne) {
+    save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
+    [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
+    $("r-titre").textContent = "Bravo !";
+    $("r-texte").textContent = dernier ? "Tu as réussi les 5 niveaux du prototype." : "Les deux billes sont arrivées.";
+    $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
+    $("r-suite").onclick = () => (dernier ? accueil() : ouvrir(num + 1));
+  } else {
+    K.Stats.echec({ rouge: r.raisons.rouge, bleue: r.raisons.bleue });
+    note(160, .3, .2, "triangle");
+    const dire = (nom, raison) => (raison === "trou" ? `La ${nom} est tombée au mauvais endroit.` : raison === "coincee" ? `La ${nom} est coincée.` : "");
+    $("r-titre").textContent = "Presque !";
+    $("r-texte").textContent = [dire("rouge", r.raisons.rouge), dire("bleue", r.raisons.bleue)].filter(Boolean).join(" ");
+    $("r-suite").textContent = "Réessayer";
+    $("r-suite").onclick = () => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut("aventure", String(num + 1)); majStock(); };
+  }
+  setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, 350);
+}
+
+/* ---------- dessin ---------- */
+function taille() {
+  const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  C = Math.min(w / (niveau.l + .4), h / (niveau.h + 2.2), 84);
+  OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + 2)) / 2 + C;
+}
+addEventListener("resize", () => { taille(); guide(); });
+
+function rond(c, x, y, r, style) { c.fillStyle = style; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function boite(c, x, y, w, h, r, style) { c.fillStyle = style; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function degrade(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+
+function dessinerPiece(c, p, x, y, s, fixe) {
+  c.save(); c.translate(x, y);
+  c.rotate(p.d * .66);                  // la planche penche vers le côté où part la bille
+  c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = s * .08; c.shadowOffsetY = s * .06;
+  const teinte = fixe ? ["#9b8b7c", "#5d5048"] : p.type === "bascule" ? ["#9fe0b4", "#2f8a5b"] : ["#ffdc9c", "#c98535"];
+  boite(c, -s * .44, -s * .08, s * .88, s * .17, s * .08, degrade(c, -s * .08, s * .09, teinte[0], teinte[1]));
+  c.shadowColor = "transparent";
+  if (p.type === "bascule") { rond(c, 0, 0, s * .15, "#eef2f4"); rond(c, 0, 0, s * .06, "#54616b"); }
+  else { rond(c, -s * .3, 0, s * .035, "#6b4019"); rond(c, s * .3, 0, s * .035, "#6b4019"); }
+  c.restore();
+}
+function dessinerBille(x, y, couleur, r) {
+  const [clair, moyen, fonce] = COUL[couleur];
+  rond(ctx, x + r * .15, y + r * .25, r, "rgba(0,0,0,.35)");
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, clair); g.addColorStop(.55, moyen); g.addColorStop(1, fonce);
+  rond(ctx, x, y, r, g);
+  // un signe par couleur, pour qui distingue mal le rouge du bleu
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath();
+  if (couleur === "rouge") ctx.arc(x, y + r * .12, r * .2, 0, 7);
+  else { ctx.moveTo(x, y - r * .18); ctx.lineTo(x + r * .3, y + r * .12); ctx.lineTo(x, y + r * .42); ctx.lineTo(x - r * .3, y + r * .12); }
+  ctx.fill();
+  rond(ctx, x - r * .38, y - r * .42, r * .18, "rgba(255,255,255,.9)");
+}
+const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
+
+function dessiner(maintenant) {
+  requestAnimationFrame(dessiner);
+  if ($("jeu").hidden) return;
+  ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+  let etape = null, suivante = null, f = 0;
+  if (chute) {
+    const e = chute.r.etapes, t = (maintenant - chute.t0) / DUREE, i = Math.min(Math.floor(t), e.length - 1);
+    etape = e[i]; suivante = e[Math.min(i + 1, e.length - 1)]; f = i >= e.length - 1 ? 0 : t - i;
+    if (i > chute.pas) { chute.pas = i; if (i) note(200 + i * 22, .06, .12, "square"); }
+    if (etat === "chute" && t >= e.length) finChute();
+  }
+  // cadre en bois
+  const L = C * niveau.l, H = C * niveau.h;
+  boite(ctx, OX - C * .16, OY - C * .12, L + C * .32, H + C * .24, C * .25, "#3f2614");
+  boite(ctx, OX, OY, L, H, C * .15, degrade(ctx, OY, OY + H, "#b9804a", "#8d5a30"));
+  ctx.strokeStyle = "rgba(60,30,10,.18)"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < niveau.h * 4; i++) {
+    const y = OY + (i + .5) * C / 4;
+    ctx.beginPath(); ctx.moveTo(OX, y); ctx.bezierCurveTo(OX + L * .3, y + C * .08 * Math.sin(i), OX + L * .7, y - C * .08 * Math.sin(i * 2), OX + L, y); ctx.stroke();
+  }
+  for (let y = 0; y < niveau.h; y++) for (let x = 0; x < niveau.l; x++) rond(ctx, cx(x), cy(y), C * .05, "rgba(60,30,10,.4)");
+  // trous
+  for (const c of B.COULEURS) {
+    const x = cx(niveau[c].arrivee), y = OY + H + C * .55;
+    rond(ctx, x, y, C * .42, COUL[c][1]); rond(ctx, x, y, C * .31, "#1c0f08");
+  }
+  // éléments fixes
+  const ouverte = etape ? etape.ouverte : false;
+  for (const [k, v] of Object.entries(niveau.fixes)) {
+    const [x, y] = k.split(",").map(Number), px = cx(x), py = cy(y);
+    if (v === "#") boite(ctx, px - C * .4, py - C * .4, C * .8, C * .8, C * .12, degrade(ctx, py - C * .4, py + C * .4, "#6e4728", "#3b2412"));
+    else if (v === "O") { rond(ctx, px, py, C * .3, "#4a5258"); rond(ctx, px, py - (ouverte ? 0 : C * .05), C * .2, ouverte ? "#7ee07a" : "#ffd257"); }
+    else if (v === "T") {
+      boite(ctx, px - C * .46, py - C * .46, C * .92, C * .92, C * .08, "rgba(28,15,8,.55)");
+      const w = ouverte ? C * .14 : C * .46;
+      for (const s of [-1, 1]) boite(ctx, s < 0 ? px - C * .46 : px + C * .46 - w, py - C * .44, w, C * .24, C * .04, "#dfe5e8");
+    } else dessinerPiece(ctx, { type: "rampe", d: v === "D" ? 1 : -1 }, px, py, C, true);
+  }
+  // case éclairée du tutoriel
+  if (tuto === 1) {
+    const s = niveau.solution[0];
+    ctx.strokeStyle = "#fff3a8"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
+  }
+  // pièces du joueur
+  for (const p of pieces) {
+    const d = etape && p.type === "bascule" ? etape.bascules[B.cle(p.x, p.y)] : p.d;
+    dessinerPiece(ctx, { type: p.type, d }, cx(p.x), cy(p.y), C);
+  }
+  // billes
+  B.COULEURS.forEach((c, i) => {
+    let px = cx(niveau[c].depart), py = OY - C * .55;
+    boite(ctx, px - C * .4, OY - C * .98, C * .8, C * .16, C * .08, COUL[c][1]);
+    if (etape) {
+      const a = etape.billes[i], z = suivante.billes[i];
+      const Y = (b) => (b.y < 0 ? OY - C * .55 : b.fini ? OY + H + C * .55 : cy(b.y));
+      px = cx(a.x + (z.x - a.x) * f); py = Y(a) + (Y(z) - Y(a)) * f;
+    }
+    dessinerBille(px, py, c, C * .27);
+  });
+  // pièce tenue au doigt
+  if (glisse && glisse.bouge) {
+    const r = cv.getBoundingClientRect();
+    ctx.globalAlpha = .8; dessinerPiece(ctx, glisse.piece, glisse.x - r.left, glisse.y - r.top, C); ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- boutons ---------- */
+$("jouer").onclick = () => { const i = N.findIndex((n, k) => !save.reussis[k + 1]); ouvrir(i < 0 ? 0 : i); };
+$("retour").onclick = accueil; $("r-accueil").onclick = accueil;
+$("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
+$("lacher").onclick = lacher;
+$("f-ok").onclick = () => { save.vus[niveau.fiche.piece] = true; persist(); $("fiche").hidden = true; };
+$("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
+$("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
+
+window.__billes = {
+  get etat() { return etat; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
+  centre: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
+};
+accueil();
+requestAnimationFrame(dessiner);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "billes-complices",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Billes complices : casse-tête à deux billes (kit commun : sauvegarde, statistiques)",
+  "scripts": {
+    "build": "node ../../kit/outils/installer.mjs . kit --global && node -e \"const f=require('fs');f.rmSync('www',{recursive:true,force:true});f.mkdirSync('www');for(const n of ['index.html','moteur.js','niveaux.js'])f.copyFileSync(n,'www/'+n);f.cpSync('kit','www/kit',{recursive:true});console.log('www/ prêt')\"",
+    "serve": "npm run build && npx --yes http-server www -p 8080 -c-1",
+    "test": "npm run build && node outils/verifier-niveaux.cjs && node tests/e2e.mjs",
+    "niveaux": "node outils/verifier-niveaux.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
