@@ -187,8 +187,10 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
   [1 500, 1 700] → [1 800, 2 000]. Graines (`GRAINES`) : le bon joueur sans « Boum », puis la meilleure note.
   Mesuré (`eventail.mjs`) : bon joueur 30,8 → 40,5 s, 3,5 à 3,9 bosses par vol, 94 à 100 % des atterrissages dans
   une descente, 0 « Boum » sur les 10 niveaux. Joueurs avec 0,1 / 0,2 s de retard au sol : 1,1 à 3,3 bosses par vol,
-  parfois rattrapés (la montée à 57 % les punit). La banquise suit un parcours lent (41 à 59 s) : le propriétaire
-  n'est « jamais inquiété par la banquise » (pour info, 12/12).
+  parfois rattrapés (la montée à 57 % les punit). Jusqu'en 0.24.0, la banquise suivait un parcours lent (41 à 59 s) :
+  le propriétaire n'était « jamais inquiété par la banquise » et ne la voyait plus. **Depuis 0.25.0**, sur ces niveaux,
+  elle suit le parcours parfait propre de Plume (28 à 38 s, 0 « Boum ») avec une marge de 10 s au 1-2 à 6 s au 1-10
+  (Médium) : le bon joueur la distance facilement mais la voit ; un joueur trop lent se fait rattraper.
 - **Mesure : `node outils/eventail.mjs 1-4 --svg dossier`** : un éventail de joueurs imparfaits (bon joueur ;
   bon joueur avec 0,1 / 0,2 s de retard au sol ; piqué en retard de 0,15 s ; sans piqué ; débutant) ; par
   joueur : temps, vols, vols par-dessus 2 bosses ou plus, bosses par vol, atterrissages dans une descente,
@@ -212,8 +214,9 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
 
   (10/12, avant l'élan : 1,6 à 2,8 bosses par vol avec du retard au sol, 0 à 5 Boum, rattrapé au 1-4 à 0,2 s.)
   Point faible connu : le joueur qui pique 0,15 s trop tard fait 28 à 38 « Boum » (il arrive quand même).
-- Le parcours de référence que suit la banquise (le geste enseigné, sans prévoir) fait beaucoup de « Boum » sur
-  ce relief ; la vérification porte donc sur Plume : aucun « Boum » au 1-1 et sur les niveaux « parcours ».
+- Le geste enseigné (robot `bon` enregistré par tranches de 1/60 s) fait beaucoup de « Boum » sur ce relief ;
+  depuis 0.25.0, sur les niveaux « parcours », la référence de la banquise est donc le parcours parfait propre
+  (`construire-niveaux.mjs` : `pf = pfPoissons`). Vérification : aucun « Boum » au 1-1 et sur ces niveaux.
 - Plume (monitrice ou défi) rejoue le parcours parfait **sans « Boum »** (faisceau avec pénalité `boum` de
   `robots.cjs`), qui place aussi les poissons. (Les Boum coûtant peu, le faisceau sans pénalité cognait partout.)
 - Premier essai écarté : `outils/vols.mjs` (relief dessiné sous l'enveloppe des vols de l'éventail, petites
@@ -295,8 +298,8 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   Plume (`Pingo.etoiles(score, total, defi)`) ; dans le bandeau, la 2ᵉ petite étoile s'allume tant qu'on est
   devant elle. « Bravo ! » : ton temps et celui de Plume.
   **Monde 1 (relief « parcours », 12/12)** : elle rejoue le parcours parfait sans « Boum », **plus lentement**
-  (`plan.defi` → `niveau.dv`, × 0,86 au 1-4 jusqu'à × 0,92 au 1-10 : 38 à 41 s, contre 35 à 40 s pour le bon
-  joueur). Retour du propriétaire : à pleine vitesse, elle « fait n'importe quoi » et elle est impossible à
+  (`plan.defi` → `niveau.dv`). 0.24.0 : × 0,86 → × 0,92, battue trop facilement dès le 1-4. 0.25.0 (Médium) :
+  × 0,92 au 1-4 jusqu'à × 0,98 au 1-10, soit 36 à 39 s, contre 35 à 40 s pour le bon joueur : elle nous suit de près. Retour du propriétaire : à pleine vitesse, elle « fait n'importe quoi » et elle est impossible à
   rattraper. Le robot `bon` ne convient pas : enregistré par tranches de 1/60 s, il cogne (1-4 : 45 s, 6 « Boum »).
   **De plus en plus forte** (autres mondes, constructeur) : on essaie, à partir du profil du monde, le robot `bon` (monde 1),
   puis les profils `moyen` (monde 2), `joueur` (monde 3) et `expert`, et on garde le premier qui arrive au
@@ -305,6 +308,14 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   suit la banquise (2-8, 3-3 à 3-9 : les robots y sont trop lents). Mesure du 10/12 : monde 1 robot `bon`,
   18,6 à 27,3 s ; monde 2 `moyen` à `expert`, 20,2 à 30,4 s ; monde 3 `expert` ou référence, 26,0 à 32,8 s
   (détail dans la sortie de `npm run construire`).
+- **Difficulté** (0.25.0, choix B du propriétaire : « débutant, médium, expert, où battre Plume devient de plus en
+  plus dur ») : choisie au premier « Aventure » (fenêtre `#difficulte`, Médium présélectionné), modifiable depuis
+  l'accueil (« Difficulté : … »), `save.difficulte`. `DIFFICULTES` dans `index.html`, appliquée au démarrage du
+  niveau par `avecDifficulte(n)` (aventure seulement) : vitesse de Plume en défi (`dv` × 0,91 / × 1 / × 1,06, au plus
+  1) et marge de la banquise (× 1,5 / × 1 / × 0,75). La physique ne change pas (Plume et la banquise rejouent des
+  appuis : une physique différente les ferait diverger). Mesures (`eventail`) : en Médium, les joueurs avec 0,1 /
+  0,2 s de retard au sol arrivent au 1-4 mais sont rattrapés aux 1-2, 1-8, 1-10 ; marge × 1,5 ou × 2 ne suffit pas à
+  les sauver aux 1-6 et 1-10 (il faudrait adoucir la montée, `gardeMontee`, écarté pour la raison ci-dessus).
 - `__pingo.plume` (`defi`, `tFin` : son temps d'arrivée), `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
 
 ### Course (essai, terrain d'essai › « Jouer la course »)
@@ -384,7 +395,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.24.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.25.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -432,9 +443,10 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - **Relâcher** : se laisser décoller en haut des bosses.
 - **Toucher en l'air** : piquer vers la neige. Plus de salto au doigt (12/12 : ils partaient « tout seuls » quand on
   voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, **en l'air** :
-  à la fin d'un vol de plus de 300 px de haut, quand Pingo va retomber dans une descente dans 0,45 à 0,7 s (sans
-  appuyer), il fait un tour complet, fini avant de toucher la neige (`majSaltoJoie`, `g.atterrissagePrevu().t` ;
-  dessin seulement, la physique ne change pas ; pas avec `prefers-reduced-motion`). En 0.23.0, il le faisait après
+  **à l'apogée** (0.25.0, demande du propriétaire : en fin de vol, il gênait le piqué) d'un vol de plus de 250 px de
+  haut, sans appuyer, s'il reste au moins 0,75 s avant l'atterrissage, il fait un tour complet en 0,5 s
+  (`majSaltoJoie`, `g.atterrissagePrevu().t` ; un par vol ; dessin seulement, la physique ne change pas ; pas avec
+  `prefers-reduced-motion`). En 0.24.0, il le faisait à la fin du vol. En 0.23.0, il le faisait après
   l'atterrissage, au sol : refusé par le propriétaire (« les saltos doivent se faire en l'air, pas par terre »).
 - **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; la fonte recule.
 - Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; record.

@@ -82,6 +82,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .btn:focus-visible { outline: 3px solid var(--fish); outline-offset: 3px; }
 .btn.bleu { background: linear-gradient(180deg, #5fc0ff, #2a86d6); box-shadow: 0 5px 0 #1a5a9a; }
 .btn.bleu:active { box-shadow: 0 2px 0 #1a5a9a; }
+.btn.choisi { outline: 3px solid #ffffff; outline-offset: 3px; }
 .btn.sobre { background: rgba(234, 246, 255, .12); box-shadow: inset 0 0 0 2px rgba(234, 246, 255, .4); font-size: 18px; padding: 10px 16px; }
 .btn.sobre:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px rgba(234, 246, 255, .4); }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -189,12 +190,24 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
     <button class="btn" id="b-aventure" type="button">Aventure<small id="aventure-info">3 mondes, 30 niveaux</small></button>
     <button class="btn bleu" id="b-sansfin" type="button">Sans fin<small id="sansfin-info">Va le plus loin possible</small></button>
     <div class="rangee">
+      <button class="lien" id="b-difficulte" type="button">Difficulté : Médium</button>
       <button class="lien" id="b-comment" type="button">Comment jouer</button>
       <button class="lien" id="b-son" type="button">Son : oui</button>
       <button class="lien" id="b-essai" type="button">Terrain d'essai</button>
     </div>
     <button class="lien stats-btn" id="stats-btn" type="button" hidden></button>
     <p class="proto" id="proto">Prototype</p>
+  </div>
+</div>
+
+<!-- Difficulté : choisie au premier « Aventure », modifiable depuis l'accueil (DIFFICULTES) -->
+<div class="panel clair" id="difficulte" hidden>
+  <div class="card">
+    <h2>Choisis ta difficulté</h2>
+    <p class="sous-titre">Elle règle la vitesse de Plume quand elle te défie et la distance de la banquise. Tu pourras la changer depuis l'accueil.</p>
+    <button class="btn bleu" data-diff="debutant" type="button">Débutant<small>Plume plus lente, banquise loin derrière</small></button>
+    <button class="btn bleu" data-diff="medium" type="button">Médium<small>Plume te suit de près</small></button>
+    <button class="btn bleu" data-diff="expert" type="button">Expert<small>Plume presque parfaite, banquise proche</small></button>
   </div>
 </div>
 
@@ -377,6 +390,22 @@ const sauvegarde = K ? K.creerSauvegarde({ cle: CLE, defauts, completer }) : (()
   return { data, enregistrer() { try { localStorage.setItem(CLE, JSON.stringify(data)); } catch (e) { /* ok */ } } };
 })();
 const save = sauvegarde.data;
+
+/* ---------------- Difficulté (0.25.0) ----------------
+   Choisie au premier « Aventure » (Médium proposé), modifiable depuis l'accueil (save.difficulte).
+   plume : vitesse de Plume en défi (× niveau.dv, au plus 1 : le parcours parfait) ; marge : retard de la banquise. */
+const DIFFICULTES = {
+  debutant: { nom: "Débutant", plume: 0.91, marge: 1.5 },
+  medium: { nom: "Médium", plume: 1, marge: 1 },
+  expert: { nom: "Expert", plume: 1.06, marge: 0.75 },
+};
+const difficulte = () => DIFFICULTES[save.difficulte] || DIFFICULTES.medium;
+function avecDifficulte(n) {
+  if (!n.monde) return n;   // terrain d'essai, niveau test, course : sans difficulté
+  const d = difficulte(), nd = { ...n, marge: n.marge * d.marge };
+  if (n.d) nd.dv = Math.min(1, (n.dv || 1) * d.plume);
+  return nd;
+}
 const persist = () => sauvegarde.enregistrer();
 
 /* ---------------- Statistiques anonymes (kit commun, PostHog) ---------------- */
@@ -432,17 +461,20 @@ let hold = false, pressT = 0;
 let particles = [], chunks = [], floes = [], seaY = -200, chunkT = 0;
 let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
-// Salto de joie (12/12) : en l'air, à la fin d'un grand vol qui va retomber dans une descente, Pingo fait tout seul
-// un salto, fini avant de toucher la neige (dessin seulement : la physique ne change pas). Le propriétaire : « les
-// saltos doivent se faire en l'air, pas par terre » (avant, il le faisait en retombant).
+// Salto de joie : au sommet d'un grand vol, Pingo fait tout seul un salto (dessin seulement : la physique ne change
+// pas). Le propriétaire : « les saltos doivent se faire en l'air, pas par terre », puis « à l'apogée » : en fin de vol,
+// il gênait au moment de piquer ou de viser la descente.
+const SALTO_JOIE = 0.5;       // sa durée (s de jeu)
 let saltoJoie = null;         // { t0, duree } en temps de jeu, ou null
 let saltoVol = false;         // déjà un salto pendant ce vol
 function majSaltoJoie() {
   const p = g.p;
   if (p.ground) { saltoJoie = null; saltoVol = false; return; }
-  if (saltoJoie || saltoVol || reduit || hold || p.maxH < 300) return;
+  if (saltoJoie || saltoVol || reduit || hold || p.vy > 0 || p.maxH < 250) return;
+  // au sommet du vol (il vient de cesser de monter) : le salto est fini bien avant la fin du vol, quand il faut viser
   const a = g.atterrissagePrevu();
-  if (a && a.pente < -0.15 && a.t >= 0.45 && a.t <= 0.7) { saltoJoie = { t0: g.time, duree: a.t - 0.1 }; saltoVol = true; }
+  saltoVol = true;
+  if (a && a.t >= SALTO_JOIE + 0.25) saltoJoie = { t0: g.time, duree: SALTO_JOIE };
 }
 function angleSaltoJoie() {
   if (!saltoJoie) return 0;
@@ -1099,7 +1131,7 @@ function hud() {
 }
 
 /* ---------------- Écrans ---------------- */
-const PANNEAUX = ["accueil", "comment", "carte", "nouveau", "essai", "pause", "over", "win"];
+const PANNEAUX = ["accueil", "difficulte", "comment", "carte", "nouveau", "essai", "pause", "over", "win"];
 function montrer(id) {
   for (const k of PANNEAUX) $(k).hidden = k !== id;
   $("hud").hidden = !(ecran === "jeu" || ecran === "pause");
@@ -1123,8 +1155,22 @@ function allerAccueil() {
   $("aventure-info").textContent = tot ? `★ ${tot} sur ${max}` : "3 mondes, 30 niveaux";
   $("sansfin-info").textContent = save.best ? `Record : ${nf(save.best)} m` : "Va le plus loin possible";
   $("b-son").textContent = "Son : " + (save.son ? "oui" : "non");
+  majDifficulte();
   montrer("accueil");
 }
+function majDifficulte() {
+  $("b-difficulte").textContent = "Difficulté : " + difficulte().nom;
+  for (const b of document.querySelectorAll("[data-diff]")) b.classList.toggle("choisi", b.dataset.diff === (save.difficulte || "medium"));
+}
+function choisirDifficulte(suite) {
+  majDifficulte();
+  montrer("difficulte");
+  for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => {
+    Sound.clic(); save.difficulte = b.dataset.diff; persist(); majDifficulte();
+    if (suite) suite(); else montrer("accueil");
+  };
+}
+
 function allerCarte() {
   if (ecran === "jeu" || ecran === "pause") quitterNiveau("menu");
   ecran = "carte";
@@ -1261,10 +1307,11 @@ function lancerNiveau(monde, i) {
 }
 function demarrerNiveau(n) {
   finTuto(false);
-  niveauEnCours = n;
-  demarrerMoteur({ niveau: n });
-  if (n.f) plume = creerPlume(n);
-  else if (n.d) plume = creerPlume(n, true);
+  niveauEnCours = n;   // le niveau d'origine (« Rejouer » repart de lui) ; la difficulté règle une copie
+  const nd = avecDifficulte(n);
+  demarrerMoteur({ niveau: nd });
+  if (n.f) plume = creerPlume(nd);
+  else if (n.d) plume = creerPlume(nd, true);
   aide = n.aide === "rythme" ? { type: "rythme", jusqua: n.numero === 1 ? null : 500 } : n.aide === "salto" ? { type: "salto" } : null;
   if (aide && aide.type === "rythme") { save.vus.rythme = true; persist(); }
   $("goal-meter").hidden = false;
@@ -1815,7 +1862,8 @@ function gagne() {
   setTimeout(() => { if (ecran === "fin") { montrer("win"); (suivant ? $("b-suivant") : $("b-carte")).focus(); } }, 1400);
 }
 
-$("b-aventure").onclick = () => { Sound.unlock(); Sound.clic(); allerCarte(); };
+$("b-aventure").onclick = () => { Sound.unlock(); Sound.clic(); if (save.difficulte) allerCarte(); else choisirDifficulte(allerCarte); };
+$("b-difficulte").onclick = () => { Sound.unlock(); Sound.clic(); choisirDifficulte(null); };
 $("b-sansfin").onclick = () => { Sound.unlock(); Sound.clic(); lancerSansFin(); };
 $("b-comment").onclick = () => { Sound.clic(); montrer("comment"); };
 $("b-comment-ok").onclick = () => { Sound.clic(); montrer("accueil"); };
