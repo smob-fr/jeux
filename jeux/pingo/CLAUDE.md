@@ -230,8 +230,13 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
 10/12, à la demande du propriétaire).
 
 - **Tutoriel** (`tuto` dans `index.html`, 1-1 seulement : `EXTRAS` › `tuto`, et le 1-1 n'a **pas de banquise**,
-  `sansBanquise`). Au premier lancement (`save.vus.tuto`), ou par « Revoir le tutoriel » (fiche « Comment
-  jouer »). Le joueur fait lui-même chaque geste. Chaque étape attend son moment, **ralentit le jeu**
+  `sansBanquise`). **À chaque départ du 1-1** (carte, « Rejouer », « Réessayer » ; 0.26.0, demande du
+  propriétaire), une fenêtre propose **« Voir le tuto »** ou **« Passer le tuto »** (`#tuto-choix`, `jouerNiveau`,
+  `choisirTuto`) : tant que le tutoriel n'a jamais été fini (`save.vus.tuto`), « Voir le tuto » est entouré
+  (« Conseillé la première fois »), ensuite « Revoir les gestes ». Passer : le 1-1 part tout de suite avec Plume et
+  ses bandes bleues (statistique `tutorial_skip`). « Revoir le tutoriel » (fiche « Comment jouer ») lance le
+  tutoriel directement, sans la fenêtre. Le joueur fait lui-même chaque geste. Chaque étape attend son
+  moment, **ralentit le jeu**
   (`tuto.vitesse`, ×0,18 en attendant un geste) et montre la bulle ; geste fait, le jeu repart ; moment
   passé sans le geste, le jeu repart et l'étape attend le moment suivant :
 
@@ -247,7 +252,7 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
 
   Pause : les bulles se cachent et reviennent à la reprise. Quitter ou perdre : tutoriel abandonné (pas
   marqué vu). Arriver à l'igloo : tutoriel marqué vu, même s'il restait des étapes. Statistiques
-  `tutorial_start`, `tutorial_done`. Sans le kit (fichier ouvert directement), pas de tutoriel.
+  `tutorial_start`, `tutorial_done`, `tutorial_skip`. Sans le kit (fichier ouvert directement), pas de tutoriel.
 - **Plume** (`plume`, niveaux avec `niveau.f` : `plan.moniteur`, 1-1 à 1-3 et niveau test). Le
   constructeur enregistre les appuis du pingouin parfait dans `niveau.f` ; Plume les rejoue au pas exact du
   moteur (1/240 s), donc sa trajectoire est exactement la glisse parfaite. **Elle attend le joueur** : plus de
@@ -395,7 +400,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.25.1 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.26.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
