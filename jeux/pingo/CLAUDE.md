@@ -235,20 +235,27 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   `choisirTuto`) : tant que le tutoriel n'a jamais été fini (`save.vus.tuto`), « Voir le tuto » est entouré
   (« Conseillé la première fois »), ensuite « Revoir les gestes ». Passer : le 1-1 part tout de suite avec Plume et
   ses bandes bleues (statistique `tutorial_skip`). « Revoir le tutoriel » (fiche « Comment jouer ») lance le
-  tutoriel directement, sans la fenêtre. Le joueur fait lui-même chaque geste. Chaque étape attend son
-  moment, **ralentit le jeu**
-  (`tuto.vitesse`, ×0,18 en attendant un geste) et montre la bulle ; geste fait, le jeu repart ; moment
-  passé sans le geste, le jeu repart et l'étape attend le moment suivant :
+  tutoriel directement, sans la fenêtre. Le joueur fait lui-même chaque geste. **Chaque étape arrête le jeu**
+  (0.27.0, demande du propriétaire : « les écrans du tuto vont trop vite » ; avant, le jeu ralentissait à ×0,18 et
+  repartait seul) : pastille « ⏸ Le jeu t'attend », bulle en haut, et une **main dessinée** (`MAIN_SVG`,
+  `mainTuto`, `#tuto-main`, dans le calque du kit) mime le geste en boucle au milieu de l'écran, avec une étiquette
+  jaune. Le jeu repart quand le joueur fait le geste ; quand il n'y a rien à faire, bouton « Compris ! ».
+  La main (validée sur maquettes) reprend les proportions de l'icône « pointer » de Lucide, comparée aussi à
+  Tabler et Font Awesome : doigts de même largeur, doigts repliés presque aussi hauts que l'index (qui ne les
+  dépasse que d'une largeur de doigt), pouce de la largeur d'un doigt en biais, bord droit droit jusqu'aux trois
+  quarts puis arrondi serré. Écartés : un index long avec des doigts repliés minuscules et un petit pouce ; le
+  rond blanc du kit (celui de Mélo Pop), le propriétaire voulait une vraie main.
 
-  | Étape | Moment | Bulle | Geste attendu |
-  |---|---|---|---|
-  | `depart` | jeu arrêté, projecteur sur Pingo | « Pingo glisse tout seul. Ton doigt sert à aller plus vite. » | bouton « C'est parti ! » |
-  | `appuie` | une descente | « Appuie et garde le doigt : Pingo se couche et accélère. » | appuyer |
-  | `lache` | le début de la montée | « Lâche ! Pingo garde son élan pour monter. » | lâcher (s'il a déjà lâché : simple info) |
-  | `sommet` | le premier envol | « Doigt levé au sommet : Pingo s'envole ! » | rien (×0,3 pendant 1,1 s) |
-  | `air` | même vol | « Retombe dans une descente : glisse parfaite ! » | rien (×0,5 jusqu'à la neige) |
-  | `pique` | vol qui retomberait à plat ou en montée | « Trop loin ? Appuie en l'air : Pingo pique vers la neige. » | appuyer en l'air (sinon, simple info après 3 atterrissages ou 8 s) |
-  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ta monitrice de glisse. Je glisse devant toi : fais comme moi ! Sur la neige, bleu : j'appuie ; blanc : je lâche. En l'air, ma traînée bleue : je pique. » | bouton « D'accord ! » |
+  | Étape | Moment (jeu arrêté) | Bulle | Main | Pour repartir |
+  |---|---|---|---|---|
+  | `depart` | départ, projecteur sur Pingo | « Pingo glisse tout seul. Ton doigt sert à aller plus vite. » | — | « C'est parti ! » |
+  | `appuie` | une descente | « Une descente ! Appuie et garde le doigt : Pingo se couche et accélère. » | se pose et reste appuyée, rond bleu (« Appuie et garde ») | poser le doigt |
+  | `lache` | le début de la montée, doigt posé | « Une montée : lâche ! Pingo garde son élan pour monter. » | se lève, flèche ↑ (« Lâche ») | lever le doigt |
+  | (`lacheInfo`) | même moment, doigt déjà levé | « Dans les montées, doigt levé : Pingo garde son élan pour monter. » | levée | « Compris ! » |
+  | `envol` (étape `sommet`) | le premier envol, doigt levé | « Doigt levé au sommet : Pingo s'envole ! Retombe dans une descente : glisse parfaite ! » | levée (« Doigt levé ») | « Compris ! » (toucher l'écran ferait piquer) |
+  | `pique` | vol qui retomberait à plat ou en montée | « Trop loin ? Appuie en l'air : Pingo pique vers la neige. » | appuie, flèche ↘ (« Appuie en l'air ») | poser le doigt |
+  | (`piqueInfo`) | aucun vol trop long après 3 atterrissages ou 8 s | « En l'air, si Pingo va trop loin : appuie, il pique vers la neige. » | appuie | « Compris ! » |
+  | `fin` | posé, Plume arrive 260 px devant | « Je suis Plume, ta monitrice de glisse… » | — | « D'accord ! » |
 
   Pause : les bulles se cachent et reviennent à la reprise. Quitter ou perdre : tutoriel abandonné (pas
   marqué vu). Arriver à l'igloo : tutoriel marqué vu, même s'il restait des étapes. Statistiques
@@ -321,7 +328,7 @@ pingouin exemple s'appelle **Plume, ta monitrice de glisse** (écharpe bleue, si
   appuis : une physique différente les ferait diverger). Mesures (`eventail`) : en Médium, les joueurs avec 0,1 /
   0,2 s de retard au sol arrivent au 1-4 mais sont rattrapés aux 1-2, 1-8, 1-10 ; marge × 1,5 ou × 2 ne suffit pas à
   les sauver aux 1-6 et 1-10 (il faudrait adoucir la montée, `gardeMontee`, écarté pour la raison ci-dessus).
-- `__pingo.plume` (`defi`, `tFin` : son temps d'arrivée), `__pingo.tuto` (étape en cours, ou `null`) pour les tests.
+- `__pingo.plume` (`defi`, `tFin` : son temps d'arrivée), `__pingo.tuto` (étape en cours, ou `null`), `__pingo.tutoArret` (bulle de l'arrêt en cours, ou `false`) pour les tests.
 
 ### Course (essai, terrain d'essai › « Jouer la course »)
 
@@ -400,7 +407,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.26.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.27.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et

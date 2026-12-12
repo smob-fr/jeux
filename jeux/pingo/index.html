@@ -157,7 +157,34 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 @keyframes blink { 50% { opacity: .45; } }
 @keyframes appel { 50% { transform: scale(1.07); } }
 @keyframes pop { 0% { transform: scale(0) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+/* Tutoriel (0.27.0) : le jeu s'arrête, une main dessinée mime le geste, « Le jeu t'attend » */
+#kit-tuto-bulle small { display: block; margin-top: 8px; font-size: 14px; color: #4a6a8a; }
+#tuto-attend { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 92px); transform: translateX(-50%); padding: 4px 12px; border-radius: 999px;
+  background: rgba(11, 35, 64, .85); color: var(--ice); font-size: 14px; font-weight: 700; white-space: nowrap; }
+#tuto-main { position: fixed; width: 0; height: 0; }
+#tuto-main, #tuto-main *, #tuto-attend { pointer-events: none; }   /* le doigt du joueur passe à travers, jusqu'au jeu */
+#tuto-main .main { position: absolute; left: -30px; top: -6px; width: 96px; height: 96px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+#tuto-main .main svg { width: 100%; height: 100%; display: block; }
+#tuto-main .onde { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 4px solid #5fc0ff;
+  background: rgba(95, 192, 255, .28); box-shadow: 0 0 0 10px rgba(95, 192, 255, .18); opacity: 0; }
+#tuto-main .etiq { position: absolute; left: 0; top: 100px; transform: translateX(-50%); padding: 4px 14px; border-radius: 999px; background: var(--fish);
+  color: var(--deep); font-weight: 800; font-size: 16px; white-space: nowrap; }
+#tuto-main .fleche { position: absolute; left: 66px; top: -50px; color: #fff; font-size: 34px; font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
+#tuto-main.appui .main { animation: main-appui 1.8s ease-in-out infinite; }
+#tuto-main.appui .onde { animation: onde-appui 1.8s ease-out infinite; }
+#tuto-main.lache .main { animation: main-lache 1.8s ease-in-out infinite; }
+#tuto-main.lache .onde { animation: onde-lache 1.8s ease-out infinite; }
+#tuto-main.leve .main { transform: translateY(-70px); animation: main-leve 1.6s ease-in-out infinite; }
+#tuto-main.leve .etiq, #tuto-main.lache .etiq { top: 36px; }
+@keyframes main-appui { 0%, 10% { transform: translateY(-70px); opacity: 0; } 25% { transform: translateY(-70px); opacity: 1; } 45%, 100% { transform: translateY(0); opacity: 1; } }
+@keyframes onde-appui { 0%, 42% { opacity: 0; transform: scale(.5); } 55% { opacity: 1; transform: scale(1.1); } 75%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes main-lache { 0%, 30% { transform: translateY(0); opacity: 1; } 60%, 85% { transform: translateY(-70px); opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
+@keyframes onde-lache { 0%, 30% { opacity: 1; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes main-leve { 50% { transform: translateY(-78px); } }
 @media (prefers-reduced-motion: reduce) {
+  #tuto-main .main, #tuto-main .onde { animation: none !important; }
+  #tuto-main.appui .onde { opacity: 1; }
+  #tuto-main.lache .main { transform: translateY(-70px); }
   .toast.show { animation-duration: .6s; }
   #melt-bar.danger, .niv.actuel { animation: none; }
   .etoiles span.on { animation: none; }
@@ -1545,23 +1572,49 @@ function drawBandes(x0) {
 }
 /* ---------------- Tutoriel guidé du 1-1 ----------------
    Le joueur fait lui-même chaque geste. Chaque étape attend son moment (une descente, une montée, un
-   envol…), ralentit le jeu et montre la bulle ; le geste fait, le jeu repart. Si le moment passe sans
-   le geste, le jeu repart et l'étape attend le moment suivant. */
-const TUTO_LENT = 0.18;
+   envol…), **arrête le jeu** (« Le jeu t'attend »), montre la bulle et une main dessinée qui mime le geste ;
+   le geste fait (ou « Compris ! » quand il n'y a rien à faire), le jeu repart. */
 const TUTO_TEXTES = {
   depart: "Pingo glisse <b>tout seul</b>. Ton doigt sert à aller <b>plus vite</b>.",
-  appuie: "Appuie et <b>garde le doigt</b> : Pingo se couche et accélère.",
-  lache: "<b>Lâche !</b> Pingo garde son élan pour monter.",
-  sommet: "Doigt levé au sommet : Pingo <b>s'envole</b> !",
-  air: "Retombe dans une <b>descente</b> : glisse parfaite !",
-  pique: "Trop loin ? <b>Appuie en l'air</b> : Pingo pique vers la neige.",
+  appuie: "Une <b>descente</b> ! Appuie et <b>garde le doigt</b> : Pingo se couche et accélère.<small>Pose ton doigt sur l'écran pour continuer</small>",
+  lache: "Une <b>montée</b> : <b>lâche !</b> Pingo garde son élan pour monter.<small>Lève ton doigt pour continuer</small>",
+  lacheInfo: "Dans les <b>montées</b>, doigt levé : Pingo garde son élan pour monter.",
+  envol: "Doigt levé au sommet : Pingo <b>s'envole</b> !<br>Retombe dans une <b>descente</b> : glisse parfaite !",
+  pique: "Trop loin ? <b>Appuie en l'air</b> : Pingo pique vers la neige.<small>Pose ton doigt sur l'écran pour continuer</small>",
+  piqueInfo: "En l'air, si Pingo va trop loin : <b>appuie</b>, il pique vers la neige.",
   fin: "Je suis <b>Plume</b>, ta monitrice de glisse. Je glisse devant toi : <b>fais comme moi !</b><br>Sur la neige, <b>bleu</b> : j'appuie ; blanc : je lâche. En l'air, ma <b>traînée bleue</b> : je pique.",
 };
 function rectEcran(wx, wy) {
   const s = grossir(camera.scale), r = 46 * s, b = cv.getBoundingClientRect();
   return { left: b.left + sx(wx) - r, top: b.top + sy(wy) - 15 * s - r, width: 2 * r, height: 2 * r };
 }
-const doigt = (dy = 0) => ({ x: innerWidth / 2, y: innerHeight * 0.78 + dy });
+// Main dessinée (0.27.0), validée par le propriétaire : proportions de l'icône « pointer » de Lucide (grille × 4,
+// doigts de 16 de large, doigts repliés presque aussi hauts que l'index, pouce de la largeur d'un doigt), bord
+// droit droit jusqu'aux trois quarts puis arrondi de rayon 18. L'index pointe vers le haut ; son bout est en
+// (0, 0) du calque #tuto-main.
+const MAIN_SVG = `<svg viewBox="4 2 90 90" aria-hidden="true"><g stroke="#0b2340" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M24 16 A8 8 0 0 1 40 16 L40 36 A8 8 0 0 1 56 36 L56 40 A8 8 0 0 1 72 40 L72 44 A8 8 0 0 1 88 44 L88 70 A18 18 0 0 1 70 88 L48 88 C36.8 88 30 84.6 24 78.6 L9.6 64.2 A8 8 0 0 1 21 53 L28 60 L24 56 Z" fill="#fff5ea"/>
+<path d="M40 36 L40 47 M56 40 L56 49 M72 44 L72 51" fill="none"/></g></svg>`;
+function elementsTuto() {
+  const c = K.Tutoriel.calque;
+  if (!document.getElementById("tuto-main")) {
+    c.insertAdjacentHTML("beforeend", `<div id="tuto-attend" hidden>⏸ Le jeu t'attend</div>
+      <div id="tuto-main" hidden><div class="onde"></div><div class="main">${MAIN_SVG}</div><span class="fleche"></span><span class="etiq"></span></div>`);
+  }
+  return { attend: $("tuto-attend"), main: $("tuto-main") };
+}
+// geste : "appui" (la main se pose et reste appuyée), "lache" (elle se lève), "leve" (doigt levé) ; null : rien
+function mainTuto(geste, etiq = "", fleche = "") {
+  const { main } = elementsTuto();
+  main.hidden = !geste;
+  if (!geste) return;
+  main.className = geste;
+  main.style.left = innerWidth / 2 + "px";
+  main.style.top = Math.min(innerHeight * 0.72, innerHeight - 190) + "px";
+  main.querySelector(".etiq").textContent = etiq;
+  main.querySelector(".etiq").hidden = !etiq;
+  main.querySelector(".fleche").textContent = fleche;
+}
 function lancerTuto() {
   tuto = { etape: "depart", vitesse: 0, actif: false, t: 0, sols: 0, b: null };
   K.Tutoriel.ouvrir();
@@ -1570,8 +1623,8 @@ function lancerTuto() {
   K.Stats.track("tutorial_start", { level: "1-1" });
 }
 // Montre la bulle de l'étape `cle`. `geste` : "appui" (main qui appuie) ou "lache" (main qui se lève).
-function bulleTuto(cle, { bouton, ok, geste, projecteur, pres } = {}) {
-  const b = (tuto.b = { cle, bouton, ok, geste, projecteur, pres, id: (tuto.b ? tuto.b.id : 0) + 1 });
+function bulleTuto(cle, { bouton, ok, geste, etiq, fleche, projecteur, pres } = {}) {
+  const b = (tuto.b = { cle, bouton, ok, geste, etiq, fleche, projecteur, pres, id: (tuto.b ? tuto.b.id : 0) + 1 });
   remontrerTuto();
   return b;
 }
@@ -1581,16 +1634,20 @@ function remontrerTuto() {
   if (!b) return;
   const zone = b.pres || rectEcran(g.p.x, g.p.y);
   K.Tutoriel.projecteur(b.projecteur ? zone : null, true);
-  // sans projecteur, la bulle se tient plus haut, au-dessus des bosses qui arrivent
-  const place = b.projecteur ? zone : { ...zone, top: Math.max(innerHeight * 0.46, zone.top - 150) };
-  K.Tutoriel.main(b.geste === "appui" ? doigt() : b.geste === "lache" ? doigt(30) : null, b.geste === "lache" ? doigt(-50) : undefined);
+  // sans projecteur (le jeu arrêté, la main en bas), la bulle se tient en haut, sous le bandeau
+  const place = b.projecteur ? zone : { left: 0, width: innerWidth, top: 0, height: Math.min(230, innerHeight * 0.28) };
+  K.Tutoriel.main(null);
+  mainTuto(b.geste, b.etiq, b.fleche);
+  elementsTuto().attend.hidden = tuto.vitesse !== 0 || !!b.projecteur;
   const promesse = K.Tutoriel.bulle(TUTO_TEXTES[b.cle], { pres: place, bouton: b.bouton });
   if (b.bouton) promesse.then(() => { if (tuto && tuto.b === b && ecran === "jeu") b.ok(); });
 }
-function activer(cle, opts = {}, vitesse = TUTO_LENT) { tuto.actif = true; tuto.vitesse = vitesse; tuto.t = 0; bulleTuto(cle, opts); }
+// 0.27.0 (demande du propriétaire : « les écrans du tuto vont trop vite ») : chaque étape arrête le jeu
+function activer(cle, opts = {}) { tuto.actif = true; tuto.cle = cle; tuto.vitesse = 0; tuto.t = 0; hold = hold && !opts.bouton; bulleTuto(cle, opts); }
 function desactiver() {
-  tuto.actif = false; tuto.info = false; tuto.vitesse = 1; tuto.b = null;
+  tuto.actif = false; tuto.cle = null; tuto.vitesse = 1; tuto.b = null;
   K.Tutoriel.cacherBulle(); K.Tutoriel.main(null); K.Tutoriel.projecteur(null);
+  mainTuto(null); elementsTuto().attend.hidden = true;
 }
 function passer(etape) { desactiver(); tuto.etape = etape; tuto.t = 0; tuto.sols = 0; }
 function majTuto(dt) {
@@ -1603,32 +1660,30 @@ function majTuto(dt) {
   if (p.ground && !tuto.auSol) tuto.sols++;
   tuto.auSol = p.ground;
   switch (tuto.etape) {
-    case "appuie":   // une descente : appuyer
-      if (!tuto.actif) { if (p.ground && pente < -0.12) { if (hold) passer("lache"); else activer("appuie", { geste: "appui" }); } }
+    case "appuie":   // une descente : le jeu s'arrête, on reprend en posant le doigt
+      if (!tuto.actif) { if (p.ground && pente < -0.12) { if (hold) passer("lache"); else activer("appuie", { geste: "appui", etiq: "Appuie et garde" }); } }
       else if (hold) passer("lache");
-      else if (!p.ground || pente > 0) desactiver();
       break;
-    case "lache":    // le creux, avant la montée : lâcher
+    case "lache":    // le début de la montée : doigt posé, on reprend en le levant ; déjà levé, simple info
       if (!tuto.actif) {
-        if (p.ground && pente > 0.04) { if (hold) activer("lache", { geste: "lache" }); else { activer("lache", {}, 1); tuto.info = true; } }
-      } else if (tuto.info ? tuto.t > 1.6 : !hold) { tuto.info = false; passer("sommet"); }
-      else if (!p.ground || pente < 0) desactiver();
+        if (p.ground && pente > 0.04) {
+          if (hold) activer("lache", { geste: "lache", etiq: "Lâche", fleche: "↑" });
+          else activer("lacheInfo", { geste: "leve", etiq: "Doigt levé", bouton: "Compris !", ok: () => passer("sommet") });
+        }
+      } else if (tuto.cle === "lache" && !hold) passer("sommet");
       break;
-    case "sommet":   // premier envol
-      if (!tuto.actif) { if (!p.ground && haut > 25) activer("sommet", {}, 0.3); }
-      else if (tuto.t > 1.1) { passer("air"); if (!p.ground) activer("air", {}, 0.5); }
+    case "sommet":   // premier envol, doigt levé : on explique le vol (bouton : toucher l'écran ferait piquer)
+      if (!tuto.actif && !p.ground && haut > 25 && !hold) activer("envol", { geste: "leve", etiq: "Doigt levé", bouton: "Compris !", ok: () => passer("air") });
       break;
     case "air":      // le même vol, jusqu'à la neige
-      if (!tuto.actif) { if (!p.ground && haut > 60) activer("air", {}, 0.5); }
-      else if (p.ground) passer("pique");
+      if (p.ground) passer("pique");
       break;
-    case "pique": {  // vol trop long : piquer
+    case "pique": {  // vol trop long : on reprend en posant le doigt (en l'air, il pique)
       const prevu = !p.ground && haut > 90 && g.atterrissagePrevu();
       if (!tuto.actif) {
-        if (prevu && !hold && prevu.pente > -0.15) activer("pique", { geste: "appui" });
-        else if ((tuto.sols >= 3 || tuto.t > 8) && p.ground) { activer("pique", {}, 1); tuto.info = true; }   // jamais trop loin : on le dit quand même
-      } else if (tuto.info ? tuto.t > 2.6 : hold) { tuto.info = false; passer("finAttente"); }
-      else if (p.ground && !tuto.info) desactiver();
+        if (prevu && !hold && prevu.pente > -0.15) activer("pique", { geste: "appui", etiq: "Appuie en l'air", fleche: "↘" });
+        else if ((tuto.sols >= 3 || tuto.t > 8) && p.ground) activer("piqueInfo", { geste: "appui", etiq: "En l'air : appuie", bouton: "Compris !", ok: () => passer("finAttente") });   // jamais trop loin : on le dit quand même
+      } else if (tuto.cle === "pique" && hold) passer("finAttente");
       break;
     }
     case "finAttente":   // on attend d'être bien posé, puis Plume arrive
@@ -2002,7 +2057,7 @@ requestAnimationFrame(frame);
 window.__pingo = {
   get p() { return g.p; }, get g() { return g; },
   get state() { return ecran === "jeu" ? "play" : ecran === "pause" ? "pause" : ecran === "fin" ? (g.etat === "gagne" ? "win" : "over") : "menu"; },
-  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get plume() { return plume; }, get tuto() { return tuto && tuto.etape; }, get course() { return course; },
+  get ecran() { return ecran; }, get fish() { return g.fishCount; }, get save() { return save; }, get plume() { return plume; }, get tuto() { return tuto && tuto.etape; }, get tutoArret() { return !!(tuto && tuto.actif && tuto.vitesse === 0) && tuto.cle; }, get course() { return course; },
 };
 })();
 </script>
