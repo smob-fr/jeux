@@ -1,0 +1,8 @@
+{
+  "appId": "fr.smob.billes",
+  "appName": "Billes complices",
+  "webDir": "www",
+  "backgroundColor": "#3b2417",
+  "android": { "allowMixedContent": false, "backgroundColor": "#3b2417" },
+  "ios": { "contentInset": "never" }
+}

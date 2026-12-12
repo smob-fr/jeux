@@ -9,6 +9,7 @@ publicité et d'achats (`kit/`), mêmes conventions.
 | Ça Roule | `jeux/ca-roule` | casse-tête de parking : Course, Casse-tête, défi du jour | production : version web en test, pubs et achats en mode test |
 | Max et l'Œil de Jade | `jeux/max` | plateforme en paysage, 5 mondes, 100 niveaux | production : jouable de bout en bout, mondes 4 et 5 en test, pubs et achats en mode test |
 | Pingo Glisse | `jeux/pingo` | glisse sur la banquise : mode sans fin et aventure (3 mondes, 30 niveaux) | **prototype** (ne touche jamais au code commun, voir `CLAUDE.md`), kit pour la sauvegarde et les statistiques, pas encore de pubs ni d'achats |
+| Billes complices | `jeux/billes` | casse-tête : deux billes à amener dans leur trou (5 niveaux) | **prototype**, kit pour la sauvegarde et les statistiques, pas encore de pubs ni d'achats |
 
 - Notes pour le développement avec Claude Code : `CLAUDE.md`, puis `jeux/<nom>/CLAUDE.md`.
 - Monétisation : `docs/monetisation.md`. Publication : `docs/publication.md`. Idées : `docs/idees.md`.

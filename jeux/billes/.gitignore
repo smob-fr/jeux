@@ -1,0 +1,4 @@
+node_modules/
+# générés par npm run build : kit commun installé, dossier web
+kit/
+www/
