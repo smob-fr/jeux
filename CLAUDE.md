@@ -7,6 +7,14 @@ monétisation et les mêmes conventions. Le propriétaire parle français : rép
 **Avant de toucher à un jeu, lis aussi son `jeux/<nom>/CLAUDE.md`** : règles du jeu, architecture,
 commandes, état d'avancement et points d'attention propres à ce jeu.
 
+## Façon de travailler
+
+Règle du propriétaire, pour tous les jeux :
+
+- **Avant de développer** : reformuler la demande du propriétaire, puis lui montrer une maquette (capture ou
+  image, ou un exemple concret si ce n'est pas visuel) et **attendre son accord explicite** avant d'écrire du
+  code. Une remarque sur une maquette appelle une nouvelle maquette, pas un développement.
+
 ## Structure
 
 ```

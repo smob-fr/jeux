@@ -101,6 +101,14 @@ ok(tu0.e === "depart" && (await p.evaluate(() => __pingo.g.time)) === 0 && !tu0.
 await p.click("#kit-tuto-ok", { force: true });
 await p.waitForFunction(() => __pingo.tuto === "appuie" && __pingo.g.time > 0.2, null, { timeout: 5000 });
 ok(true, "« C'est parti ! » lance le jeu, étape « appuie »");
+// 0.27.0 : dans la descente, le jeu s'arrête, la main dessinée montre le geste ; on reprend en posant le doigt
+await p.waitForFunction(() => __pingo.tutoArret === "appuie", null, { timeout: 15000 });
+const ta = await p.evaluate(() => __pingo.g.time); await p.waitForTimeout(500);
+ok((await p.evaluate(() => __pingo.g.time)) === ta && (await p.isVisible("#tuto-main svg")) && (await p.isVisible("#tuto-attend")), "tutoriel : le jeu s'arrête, la main montre le geste, « Le jeu t'attend »");
+await p.mouse.move(195, 560); await p.mouse.down();
+await p.waitForFunction(() => __pingo.tuto === "lache" && !__pingo.tutoArret, null, { timeout: 3000 });
+ok(await p.evaluate(() => document.getElementById("tuto-main").hidden), "poser le doigt fait repartir le jeu (étape « lâche »)");
+await p.mouse.up();
 // on amène le pingouin juste avant le drapeau : il arrive à l'igloo
 await p.evaluate(() => { const g = __pingo.g; g.meltX = g.finX - 2500; g.p.x = g.finX - 200; g.p.y = g.terrain.h(g.p.x); g.p.ground = true; g.score = Math.ceil(g.total * 0.65); });
 await p.waitForFunction(() => __pingo.state === "win", null, { timeout: 10000 });
