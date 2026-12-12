@@ -338,6 +338,10 @@ function construire(id, plan) {
     // (relief « parcours » : les Boum y coûtent peu et le faisceau en ferait beaucoup ; on les pénalise pour un
     //  parcours propre, que Plume rejoue)
     if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours ? 2000 : 0 });
+    // relief « parcours » (0.25.0) : la banquise suit aussi ce parcours parfait sans « Boum » (celui de Plume). Le geste
+    // enseigné, enregistré par tranches de 1/60 s, était devenu lent (41 à 59 s contre 31 à 40 s pour un bon joueur) :
+    // la banquise restait hors de l'écran (« tu l'as complètement effacée du jeu », propriétaire).
+    if (plan.parcours && pfPoissons && pfPoissons.etat === "gagne") pf = pfPoissons;
   } else pf = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { auSol: !plan.regulier });
   if (plan.regulier || fait) {
     // poissons le long des vols du pingouin parfait (ou du joueur de référence) (ils montrent la trajectoire), gros poissons au sommet
