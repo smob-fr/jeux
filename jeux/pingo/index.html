@@ -465,12 +465,15 @@ let dansIgloo = false;
 // pas). Le propriétaire : « les saltos doivent se faire en l'air, pas par terre », puis « à l'apogée » : en fin de vol,
 // il gênait au moment de piquer ou de viser la descente.
 const SALTO_JOIE = 0.5;       // sa durée (s de jeu)
+// seulement sur un grand saut (0.25.1, demande du propriétaire : « pas tout le temps ») : au monde 1, le bon
+// joueur vole à 500-1 100 px de haut presque à chaque bosse ; au-delà de 1 250 px, 1 à 3 sauts par niveau.
+const SALTO_HAUT = 1250;
 let saltoJoie = null;         // { t0, duree } en temps de jeu, ou null
 let saltoVol = false;         // déjà un salto pendant ce vol
 function majSaltoJoie() {
   const p = g.p;
   if (p.ground) { saltoJoie = null; saltoVol = false; return; }
-  if (saltoJoie || saltoVol || reduit || hold || p.vy > 0 || p.maxH < 250) return;
+  if (saltoJoie || saltoVol || reduit || hold || p.vy > 0 || p.maxH < SALTO_HAUT) return;
   // au sommet du vol (il vient de cesser de monter) : le salto est fini bien avant la fin du vol, quand il faut viser
   const a = g.atterrissagePrevu();
   saltoVol = true;

@@ -395,7 +395,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.25.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.25.1 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -443,8 +443,9 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - **Relâcher** : se laisser décoller en haut des bosses.
 - **Toucher en l'air** : piquer vers la neige. Plus de salto au doigt (12/12 : ils partaient « tout seuls » quand on
   voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, **en l'air** :
-  **à l'apogée** (0.25.0, demande du propriétaire : en fin de vol, il gênait le piqué) d'un vol de plus de 250 px de
-  haut, sans appuyer, s'il reste au moins 0,75 s avant l'atterrissage, il fait un tour complet en 0,5 s
+  **à l'apogée** (0.25.0, demande du propriétaire : en fin de vol, il gênait le piqué) d'un **grand saut** seulement
+  (plus de 1 250 px de haut, `SALTO_HAUT`, 0.25.1 : « pas tout le temps » ; le bon joueur vole à 500-1 100 px
+  presque à chaque bosse, au-delà de 1 250 px c'est 1 à 3 sauts par niveau), sans appuyer, s'il reste au moins 0,75 s avant l'atterrissage, il fait un tour complet en 0,5 s
   (`majSaltoJoie`, `g.atterrissagePrevu().t` ; un par vol ; dessin seulement, la physique ne change pas ; pas avec
   `prefers-reduced-motion`). En 0.24.0, il le faisait à la fin du vol. En 0.23.0, il le faisait après
   l'atterrissage, au sol : refusé par le propriétaire (« les saltos doivent se faire en l'air, pas par terre »).
