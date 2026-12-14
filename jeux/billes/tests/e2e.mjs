@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Test de bout en bout (Chromium piloté par Playwright) : tutoriel, les 5 niveaux joués au doigt avec leur
+// Test de bout en bout (Chromium piloté par Playwright) : tutoriel, les 8 niveaux joués au doigt avec leur
 // solution, un échec, les pièces tournées et retirées, la sauvegarde. Code de sortie 1 en cas d'échec.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -37,13 +37,27 @@ const resultat = async () => { await p.waitForSelector("#resultat:not([hidden])"
 ok((await p.locator("#niveaux button:not([disabled])").count()) === 1, "accueil : seul le niveau 1 est ouvert");
 await p.click("#jouer");
 ok(await p.isVisible("#fiche") && !(await p.isVisible("#bulle")), "niveau 1 : la rampe est expliquée avant le guidage");
+const session = await p.context().newCDPSession(p);
+const glisser = async (a, z) => {
+  const envoyer = (type, pts) => session.send("Input.dispatchTouchEvent", { type, touchPoints: pts });
+  await envoyer("touchStart", [a]);
+  for (let k = 1; k <= 8; k++) await envoyer("touchMove", [{ x: a.x + (z.x - a.x) * k / 8, y: a.y + (z.y - a.y) * k / 8 }]);
+  await envoyer("touchEnd", []);
+};
+// glisse la rampe de la réserve : le doigt reste sous la case visée, la pièce se tient au-dessus
+const glisserRampe = async (x, y) => {
+  const r = await p.locator('.piece[data-type="rampe"]').boundingBox();
+  const c = await p.evaluate(([x, y]) => [__billes.centre(x, y), __billes.centre(x, y + 1)], [x, y]);
+  await glisser({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: c[0].x, y: c[0].y + (c[1].y - c[0].y) * .8 });
+  await p.waitForTimeout(150);
+};
 for (let i = 0; i < NIVEAUX.length; i++) {
   const n = NIVEAUX[i];
   let vues = 0;
   while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
   ok(vues === n.fiches.length, `niveau ${i + 1} : ${vues} élément(s) expliqué(s)`);
   if (i < 2) ok(await p.isVisible("#bulle"), `niveau ${i + 1} : guidage à la main`);
-  if (i === 2) {
+  if (i === 5) {
     await p.click("#lacher");
     ok((await resultat()) === "Presque !", "sans pièce, on rate : « " + (await p.textContent("#r-texte")) + " »");
     await p.click("#r-suite");
@@ -56,7 +70,8 @@ for (let i = 0; i < NIVEAUX.length; i++) {
     while (await p.isVisible("#fiche")) await p.click("#f-ok");
   }
   for (const s of n.solution) {
-    if (i > 0) await p.click(`.piece[data-type="${s.type}"]`);
+    if (i === 0) { await glisserRampe(s.x, s.y); continue; }          // geste 1 : glisser
+    await p.click(`.piece[data-type="${s.type}"]`);                    // geste 2 : toucher la pièce, puis la case
     await toucher(s.x, s.y);
     if (i > 0 && s.d === -1) await toucher(s.x, s.y);
   }
@@ -66,7 +81,12 @@ for (let i = 0; i < NIVEAUX.length; i++) {
   if (i < NIVEAUX.length - 1) await p.click("#r-suite");
 }
 await p.reload();
-ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 5, "la progression est gardée après rechargement");
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 8, "la progression est gardée après rechargement");
+// une sauvegarde de la version 0.3 (5 niveaux réussis) garde sa progression
+await p.evaluate(() => localStorage.setItem("billes.v1", JSON.stringify({ reussis: { 1: true, 2: true }, vus: {} })));
+await p.addInitScript(() => {});
+await p.reload();
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).join() === "1,2,3,4,5", "ancienne sauvegarde : niveaux 1 et 2 devenus 4 et 5");
 ok(!errs.length, "aucune erreur JavaScript" + (errs.length ? " : " + errs.join(" | ") : ""));
 await b.close(); srv.close();
 process.exit(echecs ? 1 : 0);

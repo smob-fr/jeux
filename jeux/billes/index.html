@@ -36,7 +36,7 @@
   .outils { display: flex; gap: 6px; }
   #confettis { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
   #resultat { background: rgba(20, 10, 5, .35); align-items: flex-end; }
-  #bulle { position: fixed; left: 50%; transform: translateX(-50%); width: min(300px, 90vw); background: #fff4e0; color: #3b2417; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: bold; z-index: 3; pointer-events: none; }
+  #bulle { position: fixed; left: 50%; transform: translate(-50%, -100%); width: min(300px, 90vw); background: #fff4e0; color: #3b2417; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: bold; z-index: 3; pointer-events: none; }
   #main { position: fixed; font-size: 44px; z-index: 4; pointer-events: none; animation: tape .9s ease-in-out infinite; }
   @keyframes tape { 50% { transform: translate(5px, 10px); } }
   @media (prefers-reduced-motion: reduce) { #main { animation: none; } }
@@ -92,7 +92,15 @@ const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#16
 const sauvegarde = K.creerSauvegarde({
   cle: "billes.v1",
   defauts: () => ({ uid: "", stats: true, son: true, reussis: {}, vus: {} }),
-  completer: (d) => { if (!d.reussis || typeof d.reussis !== "object") d.reussis = {}; if (!d.vus || typeof d.vus !== "object") d.vus = {}; },
+  completer: (d) => {
+    if (!d.reussis || typeof d.reussis !== "object") d.reussis = {};
+    if (!d.vus || typeof d.vus !== "object") d.vus = {};
+    if (d.schema !== 2) {          // les 5 niveaux de la version 0.3 sont devenus les niveaux 4 à 8
+      const anciens = Object.keys(d.reussis).map(Number);
+      if (anciens.length) d.reussis = Object.fromEntries([1, 2, 3, ...anciens.map((k) => k + 3)].map((k) => [k, true]));
+      d.schema = 2;
+    }
+  },
 });
 const save = sauvegarde.data, persist = () => sauvegarde.enregistrer();
 K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
@@ -126,7 +134,7 @@ const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
 const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)] && !pieceEn(x, y);
 
 /* ---------- écrans ---------- */
-const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à 5
+const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à 8
 function accueil() {
   if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
   etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; guide();
@@ -148,7 +156,7 @@ function ouvrir(i) {
   $("accueil").hidden = $("resultat").hidden = true; $("jeu").hidden = false;
   $("titre").textContent = `Niveau ${i + 1} · ${niveau.nom}`;
   // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
-  tuto = i === 0 && !save.vus.tuto ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
+  tuto = i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
   K.Stats.debut("aventure", String(i + 1));
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
@@ -170,7 +178,7 @@ const FICHES = {
     niveau: demoNiveau({ rouge: { depart: 2, arrivee: 1 }, fixes: { "2,1": "G" } }), pieces: [] },
   bascule: { titre: "La bascule", texte: "Elle envoie la bille 1 d'un côté, puis pivote : la bille 2 part de l'autre côté.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 2, type: "bascule", d: 1 }] },
-  bouton: { titre: "Le bouton et la trappe", texte: "La trappe violette fermée arrête les billes. La bille qui passe sur le bouton l'ouvre, pour elle ou pour la suivante.",
+  bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre, pour elle ou pour la suivante.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
 let file = [], rang = 0, demo = null;
@@ -208,9 +216,9 @@ for (const type of ["rampe", "bascule"]) {
   dessinerPiece(c.getContext("2d"), { type, d: 1 }, 40, 40, 80);
   b.append(c, document.createElement("span"));
   b.addEventListener("pointerdown", (e) => {
-    if (etat !== "pose" || tuto || reste(type) <= 0) return;
+    if (etat !== "pose" || (tuto && tuto !== 1) || reste(type) <= 0) return;
     choisie = type; majStock(); note(500, .05);
-    glisse = { piece: { type, d: 1 }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: null, bouge: false };
+    glisse = { piece: { type, d: 1 }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: null, bouge: false, dy: ecart(e) };
   });
   $("stock").append(b);
 }
@@ -224,17 +232,20 @@ function guide() {
   if (tuto < 3) {
     const s = niveau.solution[0], r = cv.getBoundingClientRect();
     x = r.left + OX + (s.x + .5) * C; y = r.top + OY + (s.y + .5) * C;
-    $("bulle").textContent = tuto === 1 ? "Touche la case éclairée pour poser une rampe." : "Elle penche du mauvais côté : touche-la pour la retourner.";
+    $("bulle").textContent = tuto === 1 ? (num === 0 ? "Glisse la rampe sur la case éclairée. Tu peux aussi toucher la rampe, puis la case." : "Touche la rampe, puis la case éclairée.") : "Elle penche du mauvais côté : touche-la pour la retourner.";
   } else {
     const r = $("lacher").getBoundingClientRect();
     x = r.left + r.width / 2; y = r.top + r.height / 2;
-    $("bulle").textContent = "Appuie sur « Lâcher ! » pour voir les billes rouler.";
+    $("bulle").textContent = niveau.bleue ? "Appuie sur « Lâcher ! » pour voir les billes rouler." : "Appuie sur « Lâcher ! » pour voir la bille rouler.";
   }
   $("main").style.left = x - 10 + "px"; $("main").style.top = y + "px";
-  $("bulle").style.top = Math.max(60, y - (tuto < 3 ? C * 1.7 : 110)) + "px";
+  // la bulle finit au-dessus de la cible, sans la cacher
+  $("bulle").style.top = y - (tuto < 3 ? C * .6 : 40) + "px";
 }
 
 /* ---------- gestes sur le plateau ---------- */
+// Deux façons de poser : glisser la pièce, ou toucher la réserve puis la case.
+const ecart = (e) => (e.pointerType === "mouse" ? 0 : C * .8);   // au doigt, la pièce se tient au-dessus
 function caseDe(cx, cy) {
   const r = cv.getBoundingClientRect();
   return [Math.floor((cx - r.left - OX) / C), Math.floor((cy - r.top - OY) / C)];
@@ -245,10 +256,8 @@ cv.addEventListener("pointerdown", (e) => {
   if (tuto) {
     const s = niveau.solution[0];
     if (x !== s.x || y !== s.y || tuto > 2) return;
-    if (tuto === 1) {
-      pieces.push({ x, y, type: s.type, d: 1 });
-      tuto = s.d === 1 ? 3 : 2;
-    } else {
+    if (tuto === 1) return poserGuide();
+    else {
       pieceEn(x, y).d = s.d;
       tuto = num === 1 ? 0 : 3;                       // niveau 2 : la suite est libre
       if (num === 1) { save.vus.retourner = true; persist(); }
@@ -259,7 +268,7 @@ cv.addEventListener("pointerdown", (e) => {
   const p = pieceEn(x, y);
   if (p) {
     pieces.splice(pieces.indexOf(p), 1);
-    glisse = { piece: { type: p.type, d: p.d }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false };
+    glisse = { piece: { type: p.type, d: p.d }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false, dy: ecart(e) };
   } else if (libre(x, y) && reste(choisie) > 0) {
     pieces.push({ x, y, type: choisie, d: 1 }); note(660);
   }
@@ -274,7 +283,12 @@ function lacherDoigt(e) {
   if (!glisse) return;
   const g = glisse; glisse = null;
   if (etat !== "pose") return;
-  const [x, y] = caseDe(e.clientX, e.clientY);
+  const [x, y] = caseDe(e.clientX, e.clientY - (g.bouge ? g.dy : 0));
+  if (tuto) {                            // pendant le guidage, seule la case éclairée accepte la pièce
+    const s = niveau.solution[0];
+    if (g.bouge && x === s.x && y === s.y) poserGuide();
+    return;
+  }
   if (g.origine && !g.bouge) {          // simple toucher : droite → gauche → retirée
     if (g.piece.d === 1) pieces.push({ x: g.origine[0], y: g.origine[1], type: g.piece.type, d: -1 });
     note(520, .07);
@@ -289,13 +303,20 @@ addEventListener("pointercancel", () => {
   glisse = null; majStock();
 });
 
+function poserGuide() {
+  const s = niveau.solution[0];
+  pieces.push({ x: s.x, y: s.y, type: s.type, d: 1 });
+  tuto = s.d === 1 ? 3 : 2;
+  note(660); majStock(); guide();
+}
+
 /* ---------- la chute ---------- */
 const DUREE = reduit ? 140 : 280;
 function lacher() {
   if (etat !== "pose" || (tuto && tuto < 3)) return;
   const r = B.simuler(niveau, pieces);
   etat = "chute"; glisse = null; chute = { r, t0: performance.now(), pas: -1 };
-  if (tuto) { tuto = 0; save.vus.tuto = true; persist(); }
+  if (tuto) { tuto = 0; save.vus.gestes = true; persist(); }
   majStock(); guide(); note(300, .2, .2, "triangle");
 }
 function finChute() {
@@ -305,13 +326,13 @@ function finChute() {
     save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
     [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
     $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
-    $("r-texte").textContent = dernier ? "Tu as réussi les 5 niveaux du prototype." : "Les deux billes sont arrivées.";
+    $("r-texte").textContent = dernier ? `Tu as réussi les ${N.length} niveaux du prototype.` : niveau.bleue ? "Les deux billes sont arrivées." : "La bille est arrivée.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
     $("r-suite").onclick = () => (dernier ? accueil() : ouvrir(num + 1));
   } else {
     K.Stats.echec({ rouge: r.raisons.rouge, bleue: r.raisons.bleue });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", creux: "coincée entre deux rampes", trappe: "bloquée par la trappe fermée", bille: "bloquée par l'autre bille" };
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", creux: "coincée entre deux rampes", trappe: "bloquée par la porte fermée", bille: "bloquée par l'autre bille" };
     const dire = (c) => (r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
@@ -378,8 +399,8 @@ function dessinerTrappe(c, x, y, s, ouverte) {
 }
 function dessinerBouton(c, x, y, s, appuye) {
   c.save(); ombre(c, s);
-  boite(c, x - s * .34, y + s * .24, s * .68, s * .16, s * .06, degrade(c, y + s * .24, y + s * .4, "#f4d27a", "#8f6418"));
-  boite(c, x - s * .22, y + s * (appuye ? .2 : .12), s * .44, s * (appuye ? .07 : .15), s * .04, appuye ? "#7ee07a" : "#a25ee0");
+  boite(c, x - s * .34, y + s * .24, s * .68, s * .16, s * .06, degrade(c, y + s * .24, y + s * .4, "#7b46b8", "#4f2682"));
+  boite(c, x - s * .22, y + s * (appuye ? .2 : .12), s * .44, s * (appuye ? .07 : .15), s * .04, degrade(c, y + s * .12, y + s * .27, "#d9b4fb", "#8f55cc"));
   c.restore();
 }
 function dessinerBille(c, x, y, couleur, r, angle) {
@@ -425,14 +446,9 @@ function scene(c, n, v) {
   for (const k of B.COULEURS) if (n[k]) {
     c.fillStyle = "#1c0f08"; c.beginPath(); c.ellipse(cx(n[k].arrivee), bord, s * .38, s * .12, 0, 0, 7); c.fill();
   }
-  // éléments fixes ; un fil violet relie le bouton à sa trappe
+  // éléments fixes (le bouton a la couleur de sa porte)
   const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
   const ouverte = etape ? etape.ouverte || z.ouverte && f > .9 : false;
-  const bouton = fixes.find((e) => e[2] === "O");
-  if (bouton) for (const [x, y, t] of fixes) if (t === "T") {
-    c.strokeStyle = ouverte ? "#3fbf5c" : "#8a4fc4"; c.lineWidth = s * .05; c.setLineDash([s * .1, s * .08]);
-    c.beginPath(); c.moveTo(cx(bouton[0]), cy(bouton[1]) + s * .34); c.lineTo(cx(x), cy(bouton[1]) + s * .34); c.lineTo(cx(x), cy(y)); c.stroke(); c.setLineDash([]);
-  }
   for (const [x, y, t] of fixes) {
     if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
     else if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
@@ -530,10 +546,29 @@ function dessiner(maintenant) {
     const s = niveau.solution[0];
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
   }
-  // pièce tenue au doigt
+  // pièce en cours de glissement : la case visée s'éclaire et la pièce s'y montre
   if (glisse && glisse.bouge) {
-    const r = cv.getBoundingClientRect();
-    ctx.globalAlpha = .8; dessinerPiece(ctx, glisse.piece, glisse.x - r.left, glisse.y - r.top, C); ctx.globalAlpha = 1;
+    const r = cv.getBoundingClientRect(), [x, y] = caseDe(glisse.x, glisse.y - glisse.dy);
+    const vise = libre(x, y) && (!tuto || (x === niveau.solution[0].x && y === niveau.solution[0].y));
+    ctx.save();
+    if (vise) {
+      ctx.shadowColor = "#fff"; ctx.shadowBlur = C * .25;
+      boite(ctx, OX + x * C + 3, OY + y * C + 3, C - 6, C - 6, C * .15, "rgba(255,255,255,.5)");
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = .85;
+    dessinerPiece(ctx, glisse.piece, vise ? cx(x) : glisse.x - r.left, vise ? cy(y) - C * .3 : glisse.y - glisse.dy - r.top - C * .3, C);
+    ctx.restore();
+  }
+  // niveau 1 : la main montre tour à tour le glissement, puis les deux touchers
+  if (tuto === 1 && num === 0 && !$("main").hidden) {
+    const s = niveau.solution[0], r = cv.getBoundingClientRect();
+    const a = $("stock").querySelector('[data-type="rampe"]').getBoundingClientRect();
+    const d = { x: a.left + a.width / 2, y: a.top + a.height / 2 }, z = { x: r.left + cx(s.x), y: r.top + cy(s.y) };
+    const t = reduit ? 0 : (maintenant / 1000) % 4.4;
+    const g = Math.min(1, Math.max(0, (t - .4) / 1.4));
+    const p = t < 2.4 ? { x: d.x + (z.x - d.x) * g, y: d.y + (z.y - d.y) * g } : t < 3.4 ? d : z;
+    $("main").style.left = p.x - 14 + "px"; $("main").style.top = p.y + "px";
   }
 }
 const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
@@ -544,7 +579,7 @@ $("retour").onclick = accueil; $("r-accueil").onclick = accueil;
 $("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
 $("lacher").onclick = lacher;
 $("f-ok").onclick = fermerFiche;
-$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : ["ordre", "bascule"]); };
+$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : niveau.bleue ? ["ordre", "rampe", "bloc"] : ["rampe", "bloc"]); };
 $("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
 $("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
 
