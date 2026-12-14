@@ -19,4 +19,12 @@ NIVEAUX.forEach((n, i) => {
   console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « ${n.nom} » : ${sols.length} solution(s)${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 });
+// Rien ne se traverse : une bille poussée contre un bloc ou contre le bord s'arrête.
+const essai = (x, fixes, d) => B.simuler({ l: 3, h: 3, fixes, rouge: { depart: x, arrivee: 0 } }, [{ x, y: 1, type: "rampe", d }]).arrets.rouge;
+for (const [nom, cause, attendu] of [["bloc sur le côté", essai(0, { "1,1": "#" }, 1), "bloc"], ["bord", essai(0, {}, -1), "mur"],
+  ["rampes face à face", essai(0, { "1,1": "G" }, 1), "creux"], ["trappe sur le côté", essai(0, { "1,1": "T" }, 1), "trappe"]]) {
+  const bon = cause === attendu;
+  console.log(`${bon ? "✓" : "✗"} ${nom} : la bille s'arrête`);
+  if (!bon) echecs++;
+}
 process.exit(echecs ? 1 : 0);

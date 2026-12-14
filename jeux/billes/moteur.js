@@ -9,49 +9,55 @@
   const COULEURS = ["rouge", "bleue"];
   const cle = (x, y) => x + "," + y;
 
-  /** Lâche les billes. → { gagne, raisons: {rouge, bleue}, etapes: [{ billes, ouverte, bascules }] } */
+  /** Lâche les billes. → { gagne, raisons, arrets: {couleur: cause}, etapes: [{ billes, ouverte, bascules }] }
+   *  Une rampe pousse la bille d'UNE case sur le côté ; de là, elle tombe (ou suit la pièce qui s'y trouve).
+   *  Rien ne se traverse : un bord ("mur"), un bloc ("bloc") ou une rampe qui penche en sens inverse
+   *  ("creux") arrêtent la bille ; une trappe fermée ou l'autre bille la font attendre. */
   function simuler(niveau, pieces) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
     const posees = new Map();
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
-    const billes = COULEURS.map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, bloquee: null }));
+    const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null }));
     let ouverte = false;
     const etapes = [];
     const photo = () => etapes.push({
-      billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, attend: !!b.bloquee })),
+      billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret })),
       ouverte,
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
     });
     photo();
-    for (let t = 0; t < 4 * h + 8; t++) {
+    for (let t = 0; t < 3 * l * h + 8; t++) {
       let bouge = false;
-      billes.forEach((b, i) => {
-        if (b.fini) return;
+      for (const b of billes) {
+        if (b.fini) continue;
         const piece = b.y >= 0 ? posees.get(cle(b.x, b.y)) : null;
-        let nx = b.x + (piece ? piece.d : 0);
-        if (nx < 0 || nx >= l) nx = b.x;           // contre le bord, la bille tombe tout droit
-        const ny = b.y + 1;
-        const autre = billes[1 - i];
-        if (ny < h) {
-          const fixe = fixes[cle(nx, ny)];
-          if (fixe === "#") { b.bloquee = "bloc"; return; }
-          if (fixe === "T" && !ouverte) { b.bloquee = "trappe"; return; }
-          if (!autre.fini && autre.x === nx && autre.y === ny) { b.bloquee = "bille"; return; }
+        const nx = piece ? b.x + piece.d : b.x, ny = piece ? b.y : b.y + 1;
+        let arret = null;
+        if (nx < 0 || nx >= l) arret = "mur";
+        else if (ny < h) {
+          const fixe = fixes[cle(nx, ny)], suite = piece && posees.get(cle(nx, ny));
+          if (fixe === "#") arret = "bloc";
+          else if (fixe === "T" && !ouverte) arret = "trappe";
+          else if (suite && suite.d === -piece.d) arret = "creux";
+          else if (billes.some((a) => a !== b && !a.fini && a.x === nx && a.y === ny)) arret = "bille";
         }
+        b.arret = arret;
+        if (arret) continue;
         if (piece && piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
-        b.x = nx; b.y = ny; b.bloquee = null; bouge = true;
+        b.x = nx; b.y = ny; bouge = true;
         if (ny === h) b.fini = true;
         else if (fixes[cle(nx, ny)] === "O") ouverte = true;
-      });
-      if (!bouge) break;
+      }
       photo();
+      if (!bouge) break;
     }
-    const raisons = {};
-    billes.forEach((b) => {
+    const raisons = {}, arrets = {};
+    for (const b of billes) {
       raisons[b.couleur] = !b.fini ? "coincee" : b.x === niveau[b.couleur].arrivee ? "ok" : "trou";
-    });
-    return { gagne: raisons.rouge === "ok" && raisons.bleue === "ok", raisons, etapes };
+      arrets[b.couleur] = b.fini ? null : b.arret;
+    }
+    return { gagne: Object.values(raisons).every((r) => r === "ok"), raisons, arrets, etapes };
   }
 
   /** Cases où le joueur peut poser une pièce. */
