@@ -520,6 +520,9 @@ function scene(c, n, v) {
     c.beginPath(); c.moveTo(ox, y); c.bezierCurveTo(ox + L * .3, y + s * .09 * Math.sin(i), ox + L * .7, y - s * .09 * Math.sin(i * 2), ox + L, y); c.stroke();
   }
   for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) rond(c, cx(x), cy(y), s * .035, "rgba(110,65,25,.35)");
+  // étagère sous le plateau : une bille sortie hors d'un godet s'y pose
+  boite(c, ox - s * .2, oy + H + s * .71, L + s * .4, s * .2, s * .08, degrade(c, oy + H + s * .71, oy + H + s * .91, "#b57a43", "#5e3517"));
+  boite(c, ox - s * .14, oy + H + s * .73, L + s * .28, s * .035, s * .015, "rgba(255,255,255,.3)");
   // fond des godets (leur avant est dessiné après les billes, pour qu'elles tombent dedans)
   const bord = oy + H + s * .3;
   for (const k of B.COULEURS) if (n[k]) {
