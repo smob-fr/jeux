@@ -7,9 +7,10 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 ## Règles du jeu
 
 - Les billes descendent d'une ligne par temps ; la rouge bouge toujours en premier.
-- **Rampe** : la bille descend en diagonale (droite ou gauche). Contre un bord, elle tombe tout droit.
+- **Rampe** : elle pousse la bille d'une case sur le côté ; de là, la bille tombe (ou suit la pièce qui s'y trouve).
+- **Rien ne se traverse** : un bord, un bloc ou une rampe en sens inverse arrêtent la bille.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
-- **Bloc** : la bille reste coincée. **Trappe** : la bille attend dessus. **Bouton** : ouvre la trappe.
+- **Trappe** : fermée, la bille attend (dessus ou à côté). **Bouton** : ouvre la trappe.
 - Deux billes n'occupent jamais la même case : la seconde attend.
 - Toucher une pièce posée : droite, puis gauche, puis retirée. On peut aussi la faire glisser.
 
@@ -27,6 +28,6 @@ le même chemin. Le partage passe par la bascule (ou l'attente).
 
 ## État et suite
 
-- Fait : 5 niveaux, tutoriel du niveau 1, sons, sauvegarde et statistiques du kit.
+- Fait : 5 niveaux, une fiche animée par élément (`FICHES`), guidage à la main aux niveaux 1 et 2, sons, sauvegarde et statistiques du kit.
 - Volontairement absent : carte, étoiles, vies, pubs, achats, générateur de niveaux.
 - À décider après essai sur téléphone : le jeu est-il amusant ? Si oui, générateur et 100 à 200 niveaux.

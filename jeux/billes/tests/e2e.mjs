@@ -36,18 +36,24 @@ const resultat = async () => { await p.waitForSelector("#resultat:not([hidden])"
 
 ok((await p.locator("#niveaux button:not([disabled])").count()) === 1, "accueil : seul le niveau 1 est ouvert");
 await p.click("#jouer");
-ok(await p.isVisible("#bulle"), "tutoriel guidé au premier niveau");
+ok(await p.isVisible("#fiche") && !(await p.isVisible("#bulle")), "niveau 1 : la rampe est expliquée avant le guidage");
 for (let i = 0; i < NIVEAUX.length; i++) {
   const n = NIVEAUX[i];
-  if (await p.isVisible("#fiche")) { await p.click("#f-ok"); ok(true, `niveau ${i + 1} : fiche « Nouveau ! »`); }
-  if (i === 1) {
+  let vues = 0;
+  while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
+  ok(vues === n.fiches.length, `niveau ${i + 1} : ${vues} élément(s) expliqué(s)`);
+  if (i < 2) ok(await p.isVisible("#bulle"), `niveau ${i + 1} : guidage à la main`);
+  if (i === 2) {
     await p.click("#lacher");
     ok((await resultat()) === "Presque !", "sans pièce, on rate : « " + (await p.textContent("#r-texte")) + " »");
     await p.click("#r-suite");
     await toucher(2, 2); const a = await p.evaluate(() => __billes.pieces[0].d);
     await toucher(2, 2); const z = await p.evaluate(() => __billes.pieces[0].d);
     await toucher(2, 2);
-    ok(a === 1 && z === -1 && (await nb()) === 0, "toucher une rampe : droite, gauche, puis retirée");
+    ok(a === 1 && z === -1 && (await nb()) === 0, "toucher une pièce : droite, gauche, puis retirée");
+    await p.click("#aide");
+    ok(await p.isVisible("#fiche"), "« ? » revoit les explications");
+    while (await p.isVisible("#fiche")) await p.click("#f-ok");
   }
   for (const s of n.solution) {
     if (i > 0) await p.click(`.piece[data-type="${s.type}"]`);

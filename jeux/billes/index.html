@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 20%, #6b452c, #2a180f 80%); }
+  body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 15%, #2f5d73, #122431 85%); }
   [hidden] { display: none !important; }
   .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
   button { font: inherit; font-weight: bold; color: #3b2417; background: linear-gradient(#ffe2ad, #e7ac5c); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; box-shadow: 0 4px 0 #8a5a2b; cursor: pointer; }
@@ -31,6 +31,10 @@
   .voile { position: fixed; inset: 0; background: rgba(20, 10, 5, .65); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 5; }
   .carte { background: #fff4e0; color: #3b2417; border-radius: 20px; padding: 20px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
   .carte h2 { margin: 0; } .carte p { margin: 0; line-height: 1.35; }
+  #demo { width: 100%; height: 210px; }
+  #f-page { font-size: 13px; opacity: .6; }
+  .outils { display: flex; gap: 6px; }
+  #confettis { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
   #resultat { background: rgba(20, 10, 5, .35); align-items: flex-end; }
   #bulle { position: fixed; left: 50%; transform: translateX(-50%); width: min(300px, 90vw); background: #fff4e0; color: #3b2417; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: bold; z-index: 3; pointer-events: none; }
   #main { position: fixed; font-size: 44px; z-index: 4; pointer-events: none; animation: tape .9s ease-in-out infinite; }
@@ -55,7 +59,7 @@
   <div class="barre">
     <button class="petit" id="retour" aria-label="Retour à l'accueil">‹ Accueil</button>
     <div id="titre"></div>
-    <button class="petit" id="vider">Vider</button>
+    <div class="outils"><button class="petit" id="aide" aria-label="Revoir les explications">?</button><button class="petit" id="vider">Vider</button></div>
   </div>
   <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
   <div id="stock"></div>
@@ -63,11 +67,13 @@
 </main>
 
 <div id="fiche" class="voile" hidden><div class="carte">
-  <h2>Nouveau !</h2><p><b id="f-titre"></b></p><p id="f-texte"></p><button id="f-ok">Compris</button>
+  <h2>Nouveau !</h2><p><b id="f-titre"></b></p><canvas id="demo" aria-hidden="true"></canvas><p id="f-texte"></p>
+  <span id="f-page"></span><button id="f-ok">Compris</button>
 </div></div>
 <div id="resultat" class="voile" hidden><div class="carte">
   <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-accueil">Accueil</button>
 </div></div>
+<canvas id="confettis" aria-hidden="true"></canvas>
 <div id="bulle" hidden></div>
 <div id="main" hidden aria-hidden="true">👆</div>
 
@@ -123,7 +129,7 @@ const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niv
 const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à 5
 function accueil() {
   if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
-  etat = "accueil"; chute = null; tuto = 0; guide();
+  etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; guide();
   $("accueil").hidden = false; $("jeu").hidden = $("resultat").hidden = $("fiche").hidden = true;
   $("niveaux").replaceChildren(...N.map((n, i) => {
     const b = document.createElement("button");
@@ -141,12 +147,47 @@ function ouvrir(i) {
   choisie = niveau.stock.rampe ? "rampe" : "bascule";
   $("accueil").hidden = $("resultat").hidden = true; $("jeu").hidden = false;
   $("titre").textContent = `Niveau ${i + 1} · ${niveau.nom}`;
-  tuto = i === 0 && !save.vus.tuto ? 1 : 0;
+  // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
+  tuto = i === 0 && !save.vus.tuto ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
   K.Stats.debut("aventure", String(i + 1));
-  if (niveau.fiche && !save.vus[niveau.fiche.piece]) {
-    $("f-titre").textContent = niveau.fiche.titre; $("f-texte").textContent = niveau.fiche.texte; $("fiche").hidden = false;
-  }
-  majStock(); taille(); guide();
+  majStock(); taille();
+  const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
+  if (neuves.length) montrerFiches(neuves); else { $("fiche").hidden = true; guide(); }
+}
+
+/* ---------- une explication animée par élément (le moteur du jeu joue la démonstration) ---------- */
+const demoNiveau = (o) => ({ l: 3, h: 3, fixes: {}, ...o });
+const FICHES = {
+  rampe: { titre: "La rampe", texte: "Elle pousse la bille d'une case sur le côté. Chaque bille doit finir dans le trou de sa couleur.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
+  bloc: { titre: "Le bloc", texte: "Rien ne le traverse, ni par le dessus ni par le côté. Les bords du plateau aussi arrêtent les billes.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
+  retourner: { titre: "Retourner une rampe", texte: "Touche une rampe posée pour la faire pencher de l'autre côté. Touche-la encore pour la retirer.",
+    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 0 } }), pieces: [{ x: 1, y: 1, type: "rampe", d: -1 }] },
+  fixe: { titre: "La rampe vissée", texte: "Grise et vissée au plateau : elle marche comme ta rampe, mais tu ne peux pas la bouger.",
+    niveau: demoNiveau({ rouge: { depart: 2, arrivee: 1 }, fixes: { "2,1": "G" } }), pieces: [] },
+  bascule: { titre: "La bascule", texte: "Elle envoie la première bille d'un côté, puis pivote : la suivante part de l'autre côté.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 2, type: "bascule", d: 1 }] },
+  attente: { titre: "Chacune sa place", texte: "Deux billes ne tiennent jamais dans la même case : la seconde attend. La rouge bouge toujours en premier.",
+    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, bleue: { depart: 0, arrivee: 2 }, fixes: { "1,2": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
+  bouton: { titre: "Le bouton et la trappe", texte: "La trappe violette est fermée : la bille attend. Quand une bille passe sur le bouton, la trappe s'ouvre.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
+};
+let file = [], rang = 0, demo = null;
+function montrerFiches(liste) {
+  file = liste; rang = 0; $("bulle").hidden = $("main").hidden = true; $("fiche").hidden = false; fiche();
+}
+function fiche() {
+  const f = FICHES[file[rang]];
+  demo = { f, r: B.simuler(f.niveau, f.pieces), t0: performance.now() };
+  $("f-titre").textContent = f.titre; $("f-texte").textContent = f.texte;
+  $("f-page").textContent = file.length > 1 ? `${rang + 1} / ${file.length}` : "";
+  $("f-ok").textContent = rang < file.length - 1 ? "Suivant" : "Compris";
+}
+function fermerFiche() {
+  save.vus["f_" + file[rang]] = true; persist();
+  if (++rang < file.length) return fiche();
+  demo = null; $("fiche").hidden = true; guide();
 }
 function majStock() {
   if (reste(choisie) <= 0) choisie = ["rampe", "bascule"].find((t) => reste(t) > 0) || choisie;
@@ -176,21 +217,21 @@ for (const type of ["rampe", "bascule"]) {
 
 /* ---------- tutoriel guidé (niveau 1) ---------- */
 function guide() {
-  const montrer = tuto && etat === "pose";
+  const montrer = tuto && etat === "pose" && $("fiche").hidden;
   $("bulle").hidden = $("main").hidden = !montrer;
   if (!montrer) return;
   let x, y;
-  if (tuto === 1) {
+  if (tuto < 3) {
     const s = niveau.solution[0], r = cv.getBoundingClientRect();
     x = r.left + OX + (s.x + .5) * C; y = r.top + OY + (s.y + .5) * C;
-    $("bulle").textContent = "Touche la case éclairée pour poser une rampe.";
+    $("bulle").textContent = tuto === 1 ? "Touche la case éclairée pour poser une rampe." : "Elle penche du mauvais côté : touche-la pour la retourner.";
   } else {
     const r = $("lacher").getBoundingClientRect();
     x = r.left + r.width / 2; y = r.top + r.height / 2;
     $("bulle").textContent = "Appuie sur « Lâcher ! » pour voir les billes rouler.";
   }
   $("main").style.left = x - 10 + "px"; $("main").style.top = y + "px";
-  $("bulle").style.top = Math.max(60, y - (tuto === 1 ? C * 2 : 110)) + "px";
+  $("bulle").style.top = Math.max(60, y - (tuto < 3 ? C * 1.7 : 110)) + "px";
 }
 
 /* ---------- gestes sur le plateau ---------- */
@@ -203,7 +244,16 @@ cv.addEventListener("pointerdown", (e) => {
   const [x, y] = caseDe(e.clientX, e.clientY);
   if (tuto) {
     const s = niveau.solution[0];
-    if (tuto === 1 && x === s.x && y === s.y) { pieces.push({ ...s }); tuto = 2; note(660); majStock(); guide(); }
+    if (x !== s.x || y !== s.y || tuto > 2) return;
+    if (tuto === 1) {
+      pieces.push({ x, y, type: s.type, d: 1 });
+      tuto = s.d === 1 ? 3 : 2;
+    } else {
+      pieceEn(x, y).d = s.d;
+      tuto = num === 1 ? 0 : 3;                       // niveau 2 : la suite est libre
+      if (num === 1) { save.vus.retourner = true; persist(); }
+    }
+    note(660); majStock(); guide();
     return;
   }
   const p = pieceEn(x, y);
@@ -240,9 +290,9 @@ addEventListener("pointercancel", () => {
 });
 
 /* ---------- la chute ---------- */
-const DUREE = reduit ? 140 : 330;
+const DUREE = reduit ? 160 : 360;
 function lacher() {
-  if (etat !== "pose" || tuto === 1) return;
+  if (etat !== "pose" || (tuto && tuto < 3)) return;
   const r = B.simuler(niveau, pieces);
   etat = "chute"; glisse = null; chute = { r, t0: performance.now(), pas: -1 };
   if (tuto) { tuto = 0; save.vus.tuto = true; persist(); }
@@ -254,133 +304,234 @@ function finChute() {
   if (r.gagne) {
     save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
     [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
-    $("r-titre").textContent = "Bravo !";
+    $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
     $("r-texte").textContent = dernier ? "Tu as réussi les 5 niveaux du prototype." : "Les deux billes sont arrivées.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
     $("r-suite").onclick = () => (dernier ? accueil() : ouvrir(num + 1));
   } else {
     K.Stats.echec({ rouge: r.raisons.rouge, bleue: r.raisons.bleue });
     note(160, .3, .2, "triangle");
-    const dire = (nom, raison) => (raison === "trou" ? `La ${nom} est tombée au mauvais endroit.` : raison === "coincee" ? `La ${nom} est coincée.` : "");
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", creux: "coincée entre deux rampes", trappe: "bloquée par la trappe fermée", bille: "bloquée par l'autre bille" };
+    const dire = (c) => (r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
-    $("r-texte").textContent = [dire("rouge", r.raisons.rouge), dire("bleue", r.raisons.bleue)].filter(Boolean).join(" ");
+    $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     $("r-suite").textContent = "Réessayer";
     $("r-suite").onclick = () => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut("aventure", String(num + 1)); majStock(); };
   }
-  setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, 350);
+  setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, r.gagne ? 500 : 1400);
 }
 
 /* ---------- dessin ---------- */
 function taille() {
   const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  C = Math.min(w / (niveau.l + .4), h / (niveau.h + 2.2), 84);
+  C = Math.min(w / (niveau.l + .5), h / (niveau.h + 2.3), 84);
   OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + 2)) / 2 + C;
 }
 addEventListener("resize", () => { taille(); guide(); });
 
 function rond(c, x, y, r, style) { c.fillStyle = style; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 function boite(c, x, y, w, h, r, style) { c.fillStyle = style; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
-function degrade(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+function degrade(c, y0, y1, ...t) { const g = c.createLinearGradient(0, y0, 0, y1); t.forEach((v, i) => g.addColorStop(i / (t.length - 1), v)); return g; }
+function ombre(c, s) { c.shadowColor = "rgba(30,12,0,.45)"; c.shadowBlur = s * .1; c.shadowOffsetY = s * .08; }
+function vis(c, x, y, r) {
+  rond(c, x, y, r, "#e9eef1"); c.strokeStyle = "#56636d"; c.lineWidth = r * .4;
+  c.beginPath(); c.moveTo(x - r * .6, y + r * .6); c.lineTo(x + r * .6, y - r * .6); c.stroke();
+}
 
+/** Une rampe : une goulotte sous la bille, qui penche vers le côté où elle part. */
 function dessinerPiece(c, p, x, y, s, fixe) {
-  c.save(); c.translate(x, y);
-  c.rotate(p.d * .66);                  // la planche penche vers le côté où part la bille
-  c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = s * .08; c.shadowOffsetY = s * .06;
-  const teinte = fixe ? ["#9b8b7c", "#5d5048"] : p.type === "bascule" ? ["#9fe0b4", "#2f8a5b"] : ["#ffdc9c", "#c98535"];
-  boite(c, -s * .44, -s * .08, s * .88, s * .17, s * .08, degrade(c, -s * .08, s * .09, teinte[0], teinte[1]));
+  c.save(); c.translate(x, y + s * .3);
+  if (p.type === "bascule") {          // pivot triangulaire
+    ombre(c, s); c.fillStyle = degrade(c, 0, s * .2, "#f4d27a", "#a87a22");
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(s * .14, s * .19); c.lineTo(-s * .14, s * .19); c.fill();
+  }
+  c.rotate(p.d * .3); ombre(c, s);
+  const t = fixe ? ["#d5dde2", "#7d8a94", "#4a555e"] : p.type === "bascule" ? ["#a8f0c4", "#35a86b", "#1b6b42"] : ["#ffe3a6", "#e39a36", "#9a5c16"];
+  boite(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, degrade(c, -s * .04, s * .1, ...t));
   c.shadowColor = "transparent";
-  if (p.type === "bascule") { rond(c, 0, 0, s * .15, "#eef2f4"); rond(c, 0, 0, s * .06, "#54616b"); }
-  else { rond(c, -s * .3, 0, s * .035, "#6b4019"); rond(c, s * .3, 0, s * .035, "#6b4019"); }
+  boite(c, -p.d * s * .47 - s * .045, -s * .13, s * .09, s * .2, s * .04, degrade(c, -s * .13, s * .07, t[1], t[2]));   // butée du côté haut
+  boite(c, -s * .38, -s * .02, s * .76, s * .025, s * .012, "rgba(255,255,255,.55)");
+  if (fixe) { vis(c, -s * .25, s * .04, s * .045); vis(c, s * .25, s * .04, s * .045); }
+  else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();
 }
-function dessinerBille(x, y, couleur, r) {
-  const [clair, moyen, fonce] = COUL[couleur];
-  rond(ctx, x + r * .15, y + r * .25, r, "rgba(0,0,0,.35)");
-  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
-  g.addColorStop(0, clair); g.addColorStop(.55, moyen); g.addColorStop(1, fonce);
-  rond(ctx, x, y, r, g);
-  // un signe par couleur, pour qui distingue mal le rouge du bleu
-  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath();
-  if (couleur === "rouge") ctx.arc(x, y + r * .12, r * .2, 0, 7);
-  else { ctx.moveTo(x, y - r * .18); ctx.lineTo(x + r * .3, y + r * .12); ctx.lineTo(x, y + r * .42); ctx.lineTo(x - r * .3, y + r * .12); }
-  ctx.fill();
-  rond(ctx, x - r * .38, y - r * .42, r * .18, "rgba(255,255,255,.9)");
+function dessinerBloc(c, x, y, s) {
+  c.save(); ombre(c, s);
+  boite(c, x - s * .46, y - s * .46, s * .92, s * .92, s * .1, degrade(c, y - s * .46, y + s * .46, "#8d9ca8", "#53626e", "#34404a"));
+  c.shadowColor = "transparent";
+  boite(c, x - s * .34, y - s * .34, s * .68, s * .68, s * .06, degrade(c, y - s * .34, y + s * .34, "#5d6c78", "#74848f"));
+  for (const i of [-1, 1]) for (const j of [-1, 1]) vis(c, x + i * s * .39, y + j * s * .39, s * .045);
+  c.restore();
 }
-const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
+function dessinerTrappe(c, x, y, s, ouverte) {
+  boite(c, x - s * .46, y - s * .46, s * .92, s * .92, s * .08, "rgba(35,14,50,.55)");
+  const w = ouverte ? s * .1 : s * .45;
+  for (const i of [-1, 1]) {
+    const x0 = i < 0 ? x - s * .46 : x + s * .46 - w;
+    c.save(); ombre(c, s);
+    boite(c, x0, y - s * .46, w, s * .92, s * .05, degrade(c, y - s * .46, y + s * .46, "#c79bf0", "#7b46b8"));
+    c.restore();
+    if (!ouverte) for (let k = -1; k <= 1; k++) boite(c, x0 + s * .06, y + k * s * .24 - s * .025, w - s * .12, s * .05, s * .025, "rgba(255,255,255,.4)");
+  }
+  if (!ouverte) { rond(c, x, y, s * .1, "#f4d27a"); rond(c, x, y - s * .015, s * .032, "#5a3b0a"); boite(c, x - s * .015, y - s * .01, s * .03, s * .06, 0, "#5a3b0a"); }
+}
+function dessinerBouton(c, x, y, s, appuye) {
+  c.save(); ombre(c, s);
+  boite(c, x - s * .34, y + s * .24, s * .68, s * .16, s * .06, degrade(c, y + s * .24, y + s * .4, "#f4d27a", "#8f6418"));
+  boite(c, x - s * .22, y + s * (appuye ? .2 : .12), s * .44, s * (appuye ? .07 : .15), s * .04, appuye ? "#7ee07a" : "#a25ee0");
+  c.restore();
+}
+function dessinerBille(c, x, y, couleur, r, angle) {
+  const [clair, moyen, fonce] = COUL[couleur];
+  c.fillStyle = "rgba(30,12,0,.3)"; c.beginPath(); c.ellipse(x + r * .18, y + r * .8, r * .85, r * .3, 0, 0, 7); c.fill();
+  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, clair); g.addColorStop(.55, moyen); g.addColorStop(1, fonce);
+  rond(c, x, y, r, g);
+  c.save(); c.translate(x, y); c.rotate(angle || 0);
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = r * .16; c.lineCap = "round";      // veine de verre qui tourne avec la bille
+  for (const i of [0, Math.PI]) { c.beginPath(); c.arc(0, 0, r * .62, i + .3, i + 1.7); c.stroke(); }
+  // un signe par couleur, pour qui distingue mal le rouge du bleu
+  c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath();
+  if (couleur === "rouge") c.arc(0, 0, r * .2, 0, 7);
+  else { c.moveTo(0, -r * .3); c.lineTo(r * .3, 0); c.lineTo(0, r * .3); c.lineTo(-r * .3, 0); }
+  c.fill(); c.restore();
+  rond(c, x - r * .38, y - r * .45, r * .18, "rgba(255,255,255,.95)");
+  c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = r * .08; c.beginPath(); c.arc(x, y, r * .86, .4, 1.9); c.stroke();
+}
 
+/** Dessine un plateau (niveau ou démonstration). v : { s, ox, oy, pieces, anim: { r, t } | null } */
+function scene(c, n, v) {
+  const { s, ox, oy } = v, L = s * n.l, H = s * n.h;
+  const cx = (x) => ox + (x + .5) * s, cy = (y) => oy + (y + .5) * s;
+  let etape = null, a = null, z = null, f = 0, fin = false;
+  if (v.anim) {
+    const e = v.anim.r.etapes, i = Math.max(0, Math.min(Math.floor(v.anim.t), e.length - 1));
+    etape = a = e[i]; z = e[Math.min(i + 1, e.length - 1)]; f = i >= e.length - 1 ? 0 : v.anim.t - i; fin = i >= e.length - 1;
+  }
+  // cadre et fond en érable
+  c.save(); ombre(c, s * 2);
+  boite(c, ox - s * .2, oy - s * .14, L + s * .4, H + s * .28, s * .22, degrade(c, oy, oy + H, "#8a5328", "#4d2a11"));
+  c.restore();
+  boite(c, ox, oy, L, H, s * .1, degrade(c, oy, oy + H, "#f0d2a0", "#d5a667"));
+  c.strokeStyle = "rgba(140,85,35,.2)"; c.lineWidth = 1.2;
+  for (let i = 0; i < n.h * 5; i++) {
+    const y = oy + (i + .5) * s / 5;
+    c.beginPath(); c.moveTo(ox, y); c.bezierCurveTo(ox + L * .3, y + s * .09 * Math.sin(i), ox + L * .7, y - s * .09 * Math.sin(i * 2), ox + L, y); c.stroke();
+  }
+  for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) rond(c, cx(x), cy(y), s * .035, "rgba(110,65,25,.35)");
+  // trous : un godet par couleur, avec son signe
+  for (const k of B.COULEURS) if (n[k]) {
+    const x = cx(n[k].arrivee), y = oy + H + s * .6;
+    c.save(); ombre(c, s);
+    boite(c, x - s * .4, y - s * .34, s * .8, s * .7, s * .18, degrade(c, y - s * .34, y + s * .36, COUL[k][1], COUL[k][2]));
+    c.restore();
+    c.fillStyle = "#1c0f08"; c.beginPath(); c.ellipse(x, y - s * .24, s * .33, s * .1, 0, 0, 7); c.fill();
+    c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath();
+    if (k === "rouge") c.arc(x, y + s * .12, s * .07, 0, 7);
+    else { c.moveTo(x, y + s * .02); c.lineTo(x + s * .1, y + s * .12); c.lineTo(x, y + s * .22); c.lineTo(x - s * .1, y + s * .12); }
+    c.fill();
+  }
+  // éléments fixes ; un fil violet relie le bouton à sa trappe
+  const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
+  const ouverte = etape ? etape.ouverte || z.ouverte && f > .9 : false;
+  const bouton = fixes.find((e) => e[2] === "O");
+  if (bouton) for (const [x, y, t] of fixes) if (t === "T") {
+    c.strokeStyle = ouverte ? "#3fbf5c" : "#8a4fc4"; c.lineWidth = s * .05; c.setLineDash([s * .1, s * .08]);
+    c.beginPath(); c.moveTo(cx(bouton[0]), cy(bouton[1]) + s * .34); c.lineTo(cx(x), cy(bouton[1]) + s * .34); c.lineTo(cx(x), cy(y)); c.stroke(); c.setLineDash([]);
+  }
+  for (const [x, y, t] of fixes) {
+    if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
+    else if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
+    else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
+    else dessinerPiece(c, { type: "rampe", d: t === "D" ? 1 : -1 }, cx(x), cy(y), s, true);
+  }
+  for (const p of v.pieces) {
+    const d = etape && p.type === "bascule" ? etape.bascules[B.cle(p.x, p.y)] : p.d;
+    dessinerPiece(c, { type: p.type, d }, cx(p.x), cy(p.y), s);
+  }
+  // tubes de départ et billes
+  B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
+    const tx = cx(n[k].depart);
+    let px = tx, py = oy - s * .55, angle = 0;
+    boite(c, tx - s * .31, oy - s, s * .62, s * .8, s * .12, "rgba(210,240,255,.18)");
+    boite(c, tx - s * .36, oy - s * 1.04, s * .72, s * .14, s * .06, COUL[k][1]);
+    boite(c, tx - s * .36, oy - s * .24, s * .72, s * .12, s * .05, degrade(c, oy - s * .24, oy - s * .12, "#f4d27a", "#8f6418"));
+    if (etape) {
+      const P = a.billes[i], Q = z.billes[i];
+      const Y = (b) => (b.y < 0 ? oy - s * .55 : b.fini ? oy + H + s * .42 : cy(b.y));
+      // chute accélérée ; sur une rampe, la bille roule et suit la pente
+      const roule = P.y === Q.y && P.x !== Q.x, g = roule ? f : f * f * .5 + f * .5;
+      px = cx(P.x + (Q.x - P.x) * g);
+      py = Y(P) + (Y(Q) - Y(P)) * g + (roule ? Math.sin(g * Math.PI) * s * .07 : 0);
+      angle = ((P.x + (Q.x - P.x) * g) - n[k].depart) * 4;
+    }
+    dessinerBille(c, px, py, k, s * .25, angle);
+    if (fin && !a.billes[i].fini) {                    // bille arrêtée : on la signale
+      rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
+      c.font = `bold ${s * .28}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", px + s * .24, py - s * .25);
+    }
+  });
+}
+
+const cvDemo = $("demo"), cvFete = $("confettis");
+let fete = null;
+function feter() {
+  const t = ["#ff5d52", "#3f8ff0", "#ffd257", "#7ee07a", "#c79bf0"];
+  fete = { t0: performance.now(), p: Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), v: .5 + Math.random() * .6, r: Math.random() * 6, c: t[i % t.length] })) };
+}
 function dessiner(maintenant) {
   requestAnimationFrame(dessiner);
+  if (demo && !$("fiche").hidden) {
+    const d = Math.min(devicePixelRatio || 1, 2), w = cvDemo.clientWidth, h = cvDemo.clientHeight;
+    if (cvDemo.width !== w * d) { cvDemo.width = w * d; cvDemo.height = h * d; }
+    const c = cvDemo.getContext("2d"), n = demo.f.niveau;
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    const s = Math.min(w / (n.l + .6), h / (n.h + 2.15));
+    const t = ((maintenant - demo.t0) / 550) % (demo.r.etapes.length + 2) - .5;   // en boucle
+    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2)) / 2 + s * 1.05, pieces: demo.f.pieces, anim: { r: demo.r, t } });
+  }
+  const fc = cvFete.getContext("2d");
+  if (cvFete.width !== innerWidth) { cvFete.width = innerWidth; cvFete.height = innerHeight; }
+  fc.clearRect(0, 0, cvFete.width, cvFete.height);
+  if (fete) {
+    const t = (maintenant - fete.t0) / 1000;
+    if (t > 2.2) fete = null;
+    else for (const p of fete.p) {
+      fc.save(); fc.translate(p.x * innerWidth, (t * p.v - .1) * innerHeight * .8); fc.rotate(p.r + t * 6);
+      fc.fillStyle = p.c; fc.fillRect(-4, -6, 8, 12); fc.restore();
+    }
+  }
   if ($("jeu").hidden) return;
   ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
-  let etape = null, suivante = null, f = 0;
+  let anim = null;
   if (chute) {
-    const e = chute.r.etapes, t = (maintenant - chute.t0) / DUREE, i = Math.min(Math.floor(t), e.length - 1);
-    etape = e[i]; suivante = e[Math.min(i + 1, e.length - 1)]; f = i >= e.length - 1 ? 0 : t - i;
-    if (i > chute.pas) { chute.pas = i; if (i) note(200 + i * 22, .06, .12, "square"); }
-    if (etat === "chute" && t >= e.length) finChute();
+    const t = (maintenant - chute.t0) / DUREE, n = chute.r.etapes.length, i = Math.min(Math.floor(t), n - 1);
+    anim = { r: chute.r, t };
+    if (i > chute.pas) { chute.pas = i; if (i) note(180 + i * 18, .05, .1, "square"); }
+    if (etat === "chute" && t >= n) finChute();
   }
-  // cadre en bois
-  const L = C * niveau.l, H = C * niveau.h;
-  boite(ctx, OX - C * .16, OY - C * .12, L + C * .32, H + C * .24, C * .25, "#3f2614");
-  boite(ctx, OX, OY, L, H, C * .15, degrade(ctx, OY, OY + H, "#b9804a", "#8d5a30"));
-  ctx.strokeStyle = "rgba(60,30,10,.18)"; ctx.lineWidth = 1.5;
-  for (let i = 0; i < niveau.h * 4; i++) {
-    const y = OY + (i + .5) * C / 4;
-    ctx.beginPath(); ctx.moveTo(OX, y); ctx.bezierCurveTo(OX + L * .3, y + C * .08 * Math.sin(i), OX + L * .7, y - C * .08 * Math.sin(i * 2), OX + L, y); ctx.stroke();
-  }
-  for (let y = 0; y < niveau.h; y++) for (let x = 0; x < niveau.l; x++) rond(ctx, cx(x), cy(y), C * .05, "rgba(60,30,10,.4)");
-  // trous
-  for (const c of B.COULEURS) {
-    const x = cx(niveau[c].arrivee), y = OY + H + C * .55;
-    rond(ctx, x, y, C * .42, COUL[c][1]); rond(ctx, x, y, C * .31, "#1c0f08");
-  }
-  // éléments fixes
-  const ouverte = etape ? etape.ouverte : false;
-  for (const [k, v] of Object.entries(niveau.fixes)) {
-    const [x, y] = k.split(",").map(Number), px = cx(x), py = cy(y);
-    if (v === "#") boite(ctx, px - C * .4, py - C * .4, C * .8, C * .8, C * .12, degrade(ctx, py - C * .4, py + C * .4, "#6e4728", "#3b2412"));
-    else if (v === "O") { rond(ctx, px, py, C * .3, "#4a5258"); rond(ctx, px, py - (ouverte ? 0 : C * .05), C * .2, ouverte ? "#7ee07a" : "#ffd257"); }
-    else if (v === "T") {
-      boite(ctx, px - C * .46, py - C * .46, C * .92, C * .92, C * .08, "rgba(28,15,8,.55)");
-      const w = ouverte ? C * .14 : C * .46;
-      for (const s of [-1, 1]) boite(ctx, s < 0 ? px - C * .46 : px + C * .46 - w, py - C * .44, w, C * .24, C * .04, "#dfe5e8");
-    } else dessinerPiece(ctx, { type: "rampe", d: v === "D" ? 1 : -1 }, px, py, C, true);
-  }
+  scene(ctx, niveau, { s: C, ox: OX, oy: OY, pieces, anim });
   // case éclairée du tutoriel
-  if (tuto === 1) {
+  if (tuto === 1 || tuto === 2) {
     const s = niveau.solution[0];
-    ctx.strokeStyle = "#fff3a8"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
   }
-  // pièces du joueur
-  for (const p of pieces) {
-    const d = etape && p.type === "bascule" ? etape.bascules[B.cle(p.x, p.y)] : p.d;
-    dessinerPiece(ctx, { type: p.type, d }, cx(p.x), cy(p.y), C);
-  }
-  // billes
-  B.COULEURS.forEach((c, i) => {
-    let px = cx(niveau[c].depart), py = OY - C * .55;
-    boite(ctx, px - C * .4, OY - C * .98, C * .8, C * .16, C * .08, COUL[c][1]);
-    if (etape) {
-      const a = etape.billes[i], z = suivante.billes[i];
-      const Y = (b) => (b.y < 0 ? OY - C * .55 : b.fini ? OY + H + C * .55 : cy(b.y));
-      px = cx(a.x + (z.x - a.x) * f); py = Y(a) + (Y(z) - Y(a)) * f;
-    }
-    dessinerBille(px, py, c, C * .27);
-  });
   // pièce tenue au doigt
   if (glisse && glisse.bouge) {
     const r = cv.getBoundingClientRect();
     ctx.globalAlpha = .8; dessinerPiece(ctx, glisse.piece, glisse.x - r.left, glisse.y - r.top, C); ctx.globalAlpha = 1;
   }
 }
+const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
 
 /* ---------- boutons ---------- */
 $("jouer").onclick = () => { const i = N.findIndex((n, k) => !save.reussis[k + 1]); ouvrir(i < 0 ? 0 : i); };
 $("retour").onclick = accueil; $("r-accueil").onclick = accueil;
 $("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
 $("lacher").onclick = lacher;
-$("f-ok").onclick = () => { save.vus[niveau.fiche.piece] = true; persist(); $("fiche").hidden = true; };
+$("f-ok").onclick = fermerFiche;
+$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches); };
 $("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
 $("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
 
