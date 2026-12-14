@@ -1,9 +1,9 @@
 {
   "id": "billes",
   "nom": "Billes complices",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "statut": "prototype",
-  "description": "Prototype : place les rampes et les bascules pour que les deux billes rejoignent leur trou. 5 niveaux.",
+  "description": "Prototype : place les rampes et les bascules pour que les deux billes rejoignent leur trou. 8 niveaux.",
   "statistiques": {
     "posthog": "phc_tYQQxGun3aD3jRuJY8dvLmE2STkP62vTh5jNDJuQ4kXr",
     "hote": "https://eu.i.posthog.com"
