@@ -1,7 +1,7 @@
 {
   "id": "billes",
   "nom": "Billes complices",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "statut": "prototype",
   "description": "Prototype : place les rampes et les bascules pour que les deux billes rejoignent leur trou. 5 niveaux.",
   "statistiques": {

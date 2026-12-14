@@ -158,6 +158,8 @@ function ouvrir(i) {
 /* ---------- une explication animée par élément (le moteur du jeu joue la démonstration) ---------- */
 const demoNiveau = (o) => ({ l: 3, h: 3, fixes: {}, ...o });
 const FICHES = {
+  ordre: { titre: "Chacune son tour", texte: "La bille 1 (rouge) fait tout son trajet. Ensuite seulement, la bille 2 (bleue) part.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 } }), pieces: [] },
   rampe: { titre: "La rampe", texte: "Elle pousse la bille d'une case sur le côté. Chaque bille doit finir dans le trou de sa couleur.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
   bloc: { titre: "Le bloc", texte: "Rien ne le traverse, ni par le dessus ni par le côté. Les bords du plateau aussi arrêtent les billes.",
@@ -166,11 +168,9 @@ const FICHES = {
     niveau: demoNiveau({ rouge: { depart: 1, arrivee: 0 } }), pieces: [{ x: 1, y: 1, type: "rampe", d: -1 }] },
   fixe: { titre: "La rampe vissée", texte: "Grise et vissée au plateau : elle marche comme ta rampe, mais tu ne peux pas la bouger.",
     niveau: demoNiveau({ rouge: { depart: 2, arrivee: 1 }, fixes: { "2,1": "G" } }), pieces: [] },
-  bascule: { titre: "La bascule", texte: "Elle envoie la première bille d'un côté, puis pivote : la suivante part de l'autre côté.",
+  bascule: { titre: "La bascule", texte: "Elle envoie la bille 1 d'un côté, puis pivote : la bille 2 part de l'autre côté.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 2, type: "bascule", d: 1 }] },
-  attente: { titre: "Chacune sa place", texte: "Deux billes ne tiennent jamais dans la même case : la seconde attend. La rouge bouge toujours en premier.",
-    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, bleue: { depart: 0, arrivee: 2 }, fixes: { "1,2": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
-  bouton: { titre: "Le bouton et la trappe", texte: "La trappe violette est fermée : la bille attend. Quand une bille passe sur le bouton, la trappe s'ouvre.",
+  bouton: { titre: "Le bouton et la trappe", texte: "La trappe violette fermée arrête les billes. La bille qui passe sur le bouton l'ouvre, pour elle ou pour la suivante.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
 let file = [], rang = 0, demo = null;
@@ -290,7 +290,7 @@ addEventListener("pointercancel", () => {
 });
 
 /* ---------- la chute ---------- */
-const DUREE = reduit ? 160 : 360;
+const DUREE = reduit ? 140 : 280;
 function lacher() {
   if (etat !== "pose" || (tuto && tuto < 3)) return;
   const r = B.simuler(niveau, pieces);
@@ -325,8 +325,8 @@ function finChute() {
 function taille() {
   const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  C = Math.min(w / (niveau.l + .5), h / (niveau.h + 2.3), 84);
-  OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + 2)) / 2 + C;
+  C = Math.min(w / (niveau.l + .5), h / (niveau.h + 2.75), 84);
+  OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + 2.5)) / 2 + C * 1.45;
 }
 addEventListener("resize", () => { taille(); guide(); });
 
@@ -420,17 +420,10 @@ function scene(c, n, v) {
     c.beginPath(); c.moveTo(ox, y); c.bezierCurveTo(ox + L * .3, y + s * .09 * Math.sin(i), ox + L * .7, y - s * .09 * Math.sin(i * 2), ox + L, y); c.stroke();
   }
   for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) rond(c, cx(x), cy(y), s * .035, "rgba(110,65,25,.35)");
-  // trous : un godet par couleur, avec son signe
+  // fond des godets (leur avant est dessiné après les billes, pour qu'elles tombent dedans)
+  const bord = oy + H + s * .3;
   for (const k of B.COULEURS) if (n[k]) {
-    const x = cx(n[k].arrivee), y = oy + H + s * .6;
-    c.save(); ombre(c, s);
-    boite(c, x - s * .4, y - s * .34, s * .8, s * .7, s * .18, degrade(c, y - s * .34, y + s * .36, COUL[k][1], COUL[k][2]));
-    c.restore();
-    c.fillStyle = "#1c0f08"; c.beginPath(); c.ellipse(x, y - s * .24, s * .33, s * .1, 0, 0, 7); c.fill();
-    c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath();
-    if (k === "rouge") c.arc(x, y + s * .12, s * .07, 0, 7);
-    else { c.moveTo(x, y + s * .02); c.lineTo(x + s * .1, y + s * .12); c.lineTo(x, y + s * .22); c.lineTo(x - s * .1, y + s * .12); }
-    c.fill();
+    c.fillStyle = "#1c0f08"; c.beginPath(); c.ellipse(cx(n[k].arrivee), bord, s * .38, s * .12, 0, 0, 7); c.fill();
   }
   // éléments fixes ; un fil violet relie le bouton à sa trappe
   const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
@@ -459,11 +452,15 @@ function scene(c, n, v) {
     boite(c, tx - s * .36, oy - s * .24, s * .72, s * .12, s * .05, degrade(c, oy - s * .24, oy - s * .12, "#f4d27a", "#8f6418"));
     if (etape) {
       const P = a.billes[i], Q = z.billes[i];
-      const Y = (b) => (b.y < 0 ? oy - s * .55 : b.fini ? oy + H + s * .42 : cy(b.y));
+      const Y = (b) => (b.y < 0 ? oy - s * .55 : b.fini ? bord + s * .17 : cy(b.y));
       // chute accélérée ; sur une rampe, la bille roule et suit la pente
       const roule = P.y === Q.y && P.x !== Q.x, g = roule ? f : f * f * .5 + f * .5;
       px = cx(P.x + (Q.x - P.x) * g);
       py = Y(P) + (Y(Q) - Y(P)) * g + (roule ? Math.sin(g * Math.PI) * s * .07 : 0);
+      // bille arrêtée : elle descend jusqu'à toucher ce qui la retient
+      const appui = (b) => (!b.arret || b.arret === "bille" || b.y < 0 ? [0, 0] : b.contre ? [b.contre * s * .28, s * .08] : [0, s * .29]);
+      const [ax, ay] = appui(P), [bx, by] = appui(Q);
+      px += ax + (bx - ax) * g; py += ay + (by - ay) * g;
       angle = ((P.x + (Q.x - P.x) * g) - n[k].depart) * 4;
     }
     dessinerBille(c, px, py, k, s * .25, angle);
@@ -471,6 +468,22 @@ function scene(c, n, v) {
       rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
       c.font = `bold ${s * .28}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", px + s * .24, py - s * .25);
     }
+  });
+  // avant des godets, puis le numéro de départ au-dessus de chaque tube
+  B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
+    const x = cx(n[k].arrivee), y = bord;
+    c.save(); ombre(c, s);
+    c.beginPath(); c.moveTo(x - s * .4, y); c.ellipse(x, y, s * .4, s * .12, 0, Math.PI, 0, true);
+    c.lineTo(x + s * .35, y + s * .52); c.quadraticCurveTo(x, y + s * .7, x - s * .35, y + s * .52); c.closePath();
+    c.fillStyle = degrade(c, y, y + s * .62, COUL[k][1], COUL[k][2]); c.fill(); c.restore();
+    c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath();
+    if (k === "rouge") c.arc(x, y + s * .36, s * .07, 0, 7);
+    else { c.moveTo(x, y + s * .26); c.lineTo(x + s * .1, y + s * .36); c.lineTo(x, y + s * .46); c.lineTo(x - s * .1, y + s * .36); }
+    c.fill();
+    const tx = cx(n[k].depart), ty = oy - s * 1.27;
+    rond(c, tx, ty, s * .19, "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * .27}px sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(i + 1), tx, ty + s * .01);
   });
 }
 
@@ -487,9 +500,9 @@ function dessiner(maintenant) {
     if (cvDemo.width !== w * d) { cvDemo.width = w * d; cvDemo.height = h * d; }
     const c = cvDemo.getContext("2d"), n = demo.f.niveau;
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-    const s = Math.min(w / (n.l + .6), h / (n.h + 2.15));
+    const s = Math.min(w / (n.l + .6), h / (n.h + 2.6));
     const t = ((maintenant - demo.t0) / 550) % (demo.r.etapes.length + 2) - .5;   // en boucle
-    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2)) / 2 + s * 1.05, pieces: demo.f.pieces, anim: { r: demo.r, t } });
+    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2.5)) / 2 + s * 1.45, pieces: demo.f.pieces, anim: { r: demo.r, t } });
   }
   const fc = cvFete.getContext("2d");
   if (cvFete.width !== innerWidth) { cvFete.width = innerWidth; cvFete.height = innerHeight; }
@@ -531,7 +544,7 @@ $("retour").onclick = accueil; $("r-accueil").onclick = accueil;
 $("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
 $("lacher").onclick = lacher;
 $("f-ok").onclick = fermerFiche;
-$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches); };
+$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : ["ordre", "bascule"]); };
 $("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
 $("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
 

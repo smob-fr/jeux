@@ -6,16 +6,15 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 
 ## Règles du jeu
 
-- Les billes descendent d'une ligne par temps ; la rouge bouge toujours en premier.
+- La rouge (1) fait tout son trajet, puis la bleue (2) part.
 - **Rampe** : elle pousse la bille d'une case sur le côté ; de là, la bille tombe (ou suit la pièce qui s'y trouve).
 - **Rien ne se traverse** : un bord, un bloc ou une rampe en sens inverse arrêtent la bille.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
-- **Trappe** : fermée, la bille attend (dessus ou à côté). **Bouton** : ouvre la trappe.
-- Deux billes n'occupent jamais la même case : la seconde attend.
+- **Trappe** : fermée, elle arrête la bille (dessus ou à côté). **Bouton** : l'ouvre.
+- Une bille arrêtée reste en place et gêne la suivante.
 - Toucher une pièce posée : droite, puis gauche, puis retirée. On peut aussi la faire glisser.
 
-Des rampes fixes seules ne peuvent pas être partagées : deux billes passant par la même rampe suivent ensuite
-le même chemin. Le partage passe par la bascule (ou l'attente).
+Avant tout développement : reformuler et montrer une maquette, puis attendre l'accord (voir `CLAUDE.md` racine).
 
 ## Fichiers et commandes
 
