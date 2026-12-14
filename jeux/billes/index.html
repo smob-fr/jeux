@@ -95,11 +95,12 @@ const sauvegarde = K.creerSauvegarde({
   completer: (d) => {
     if (!d.reussis || typeof d.reussis !== "object") d.reussis = {};
     if (!d.vus || typeof d.vus !== "object") d.vus = {};
-    if (d.schema !== 2) {          // les 5 niveaux de la version 0.3 sont devenus les niveaux 4 à 8
+    if (!(d.schema >= 2)) {          // les 5 niveaux de la version 0.3 sont devenus les niveaux 4 à 8
       const anciens = Object.keys(d.reussis).map(Number);
       if (anciens.length) d.reussis = Object.fromEntries([1, 2, 3, ...anciens.map((k) => k + 3)].map((k) => [k, true]));
       d.schema = 2;
     }
+    if (d.schema < 3) { delete d.vus.f_rampe; delete d.vus.f_bloc; d.schema = 3; }   // 0.5 : escalier et bloc à creux
   },
 });
 const save = sauvegarde.data, persist = () => sauvegarde.enregistrer();
@@ -168,10 +169,11 @@ const demoNiveau = (o) => ({ l: 3, h: 3, fixes: {}, ...o });
 const FICHES = {
   ordre: { titre: "Chacune son tour", texte: "La bille 1 (rouge) fait tout son trajet. Ensuite seulement, la bille 2 (bleue) part.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 } }), pieces: [] },
-  rampe: { titre: "La rampe", texte: "Elle pousse la bille d'une case sur le côté. Chaque bille doit finir dans le trou de sa couleur.",
+  rampe: { titre: "La rampe", texte: "Elle envoie la bille en escalier : une case sur le côté, une case plus bas. Côte à côte, deux rampes se bloquent. Chaque bille doit finir dans le trou de sa couleur.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
-  bloc: { titre: "Le bloc", texte: "Rien ne le traverse, ni par le dessus ni par le côté. Les bords du plateau aussi arrêtent les billes.",
-    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
+  bloc: { titre: "Le bloc", texte: "Par le côté, la bille bute contre lui. Par le dessus, elle reste dans son creux. Les bords du plateau aussi arrêtent les billes.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }],
+    puis: { niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [] } },   // la démonstration alterne
   retourner: { titre: "Retourner une rampe", texte: "Touche une rampe posée pour la faire pencher de l'autre côté. Touche-la encore pour la retirer.",
     niveau: demoNiveau({ rouge: { depart: 1, arrivee: 0 } }), pieces: [{ x: 1, y: 1, type: "rampe", d: -1 }] },
   fixe: { titre: "La rampe vissée", texte: "Grise et vissée au plateau : elle marche comme ta rampe, mais tu ne peux pas la bouger.",
@@ -187,7 +189,8 @@ function montrerFiches(liste) {
 }
 function fiche() {
   const f = FICHES[file[rang]];
-  demo = { f, r: B.simuler(f.niveau, f.pieces), t0: performance.now() };
+  const scenes = [f, f.puis].filter(Boolean).map((x) => ({ niveau: x.niveau, pieces: x.pieces, tr: trajet(x.niveau, B.simuler(x.niveau, x.pieces), x.pieces) }));
+  demo = { scenes, t0: performance.now() };
   $("f-titre").textContent = f.titre; $("f-texte").textContent = f.texte;
   $("f-page").textContent = file.length > 1 ? `${rang + 1} / ${file.length}` : "";
   $("f-ok").textContent = rang < file.length - 1 ? "Suivant" : "Compris";
@@ -311,11 +314,79 @@ function poserGuide() {
 }
 
 /* ---------- la chute ---------- */
-const DUREE = reduit ? 140 : 280;
+const VITESSE = reduit ? 2 : 1;
+/** Le trajet continu des billes, calculé à partir des étapes du moteur (unités : cases, y = -1 pour le tube).
+ *  Sur une rampe, la bille roule le long de la pente puis sort en courbe : elle ne remonte jamais.
+ *  → { duree, a(t) : { k, f, fin, billes: [{ x, y, angle }] } } */
+function trajet(n, r, poses) {
+  const E = r.etapes, penchant = {};
+  for (const [k, v] of Object.entries(n.fixes)) if (v === "D" || v === "G") penchant[k] = v === "D" ? 1 : -1;
+  for (const p of poses) penchant[B.cle(p.x, p.y)] = p.d;
+  const sens = (k, x, y) => E[k].bascules[B.cle(x, y)] ?? penchant[B.cle(x, y)] ?? 0;
+  const noms = B.COULEURS.filter((c) => n[c]);
+  const ou = noms.map((c) => ({ x: n[c].depart, y: -1.05, angle: 0, cote: 1 }));
+  const departs = ou.map((p) => ({ ...p }));
+  /** Où la bille se tient à la fin de l'étape k. */
+  const point = (k, i) => {
+    const b = E[k].billes[i];
+    if (b.y < 0) return [b.x, -1.05];
+    if (b.fini) return [b.x, n.h - .03];
+    if (b.arret) {
+      if (b.contre) return [b.x + b.contre * .28, b.y + .08];                // sur la rampe, contre l'obstacle
+      if (b.arret === "bloc") return [b.x, b.y + .55];                       // nichée dans le creux
+      if (b.arret === "trappe") return [b.x, b.y + .29];
+      const j = E[k].billes.findIndex((a, j) => j !== i && !a.fini && a.x === b.x && a.y === b.y + 1);
+      return [b.x, j < 0 ? b.y : ou[j].y - .5];                              // posée sur l'autre bille
+    }
+    const d = sens(k, b.x, b.y);
+    return d ? [b.x - .1 * d, b.y - .03] : [b.x, b.y];                       // arrivée sur le haut d'une pente
+  };
+  const images = [], fins = [];
+  let t = 0, avant = -1;
+  for (let k = 0; k < E.length - 1; k++) {
+    const i = E[k].billes.findIndex((a, j) => { const z = E[k + 1].billes[j]; return a.x !== z.x || a.y !== z.y || a.arret !== z.arret || a.fini !== z.fini; });
+    if (i < 0) { fins.push(t); continue; }
+    if (avant >= 0 && i !== avant) t += .25 / VITESSE;                       // un temps entre les deux billes
+    avant = i;
+    const a = E[k].billes[i], z = E[k + 1].billes[i], depart = ou[i], [zx, zy] = point(k + 1, i);
+    const pts = [[depart.x, depart.y]];
+    if (z.x !== a.x && a.y >= 0) {                     // elle quitte une rampe : le long de la pente, puis en courbe
+      const d = z.x - a.x, p = [a.x + .45 * d, a.y + .14], q = [a.x + .95 * d, a.y + .3];
+      pts.push(p);
+      for (let j = 1; j <= 16; j++) { const u = j / 16, v = 1 - u; pts.push([v * v * p[0] + 2 * v * u * q[0] + u * u * zx, v * v * p[1] + 2 * v * u * q[1] + u * u * zy]); }
+    } else pts.push([zx, zy]);
+    const t0 = t;
+    let p = depart;
+    for (let s = 1; s < pts.length; s++) {
+      const [x0, y0] = pts[s - 1], [x1, y1] = pts[s], morceaux = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / .06));
+      for (let m = 1; m <= morceaux; m++) {
+        const x = x0 + (x1 - x0) * m / morceaux, y = y0 + (y1 - y0) * m / morceaux;
+        const dx = x - p.x, dy = y - p.y, cote = Math.abs(dx) > .002 ? Math.sign(dx) : p.cote;
+        t += .8 * Math.hypot(dx, dy) / Math.sqrt(1.2 + 3 * Math.max(0, y + 1)) / VITESSE;
+        p = { x, y, cote, angle: p.angle + (dx + cote * Math.abs(dy) * .35) / .25 };
+        images.push({ t, i, p });
+      }
+    }
+    ou[i] = p;
+    fins.push(Math.max(t, t0 + .001));
+  }
+  return {
+    duree: t,
+    a(temps) {
+      const billes = departs.slice();
+      for (const im of images) { if (im.t > temps) break; billes[im.i] = im.p; }
+      let k = fins.findIndex((x) => x > temps);
+      const fin = k < 0;
+      if (fin) k = E.length - 1;
+      const t0 = k > 0 && !fin ? fins[k - 1] : 0;
+      return { k, fin, billes, f: fin ? 0 : Math.max(0, Math.min(1, (temps - t0) / (fins[k] - t0))) };
+    },
+  };
+}
 function lacher() {
   if (etat !== "pose" || (tuto && tuto < 3)) return;
   const r = B.simuler(niveau, pieces);
-  etat = "chute"; glisse = null; chute = { r, t0: performance.now(), pas: -1 };
+  etat = "chute"; glisse = null; chute = { r, tr: trajet(niveau, r, pieces), t0: performance.now(), pas: -1 };
   if (tuto) { tuto = 0; save.vus.gestes = true; persist(); }
   majStock(); guide(); note(300, .2, .2, "triangle");
 }
@@ -332,8 +403,9 @@ function finChute() {
   } else {
     K.Stats.echec({ rouge: r.raisons.rouge, bleue: r.raisons.bleue });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", creux: "coincée entre deux rampes", trappe: "bloquée par la porte fermée", bille: "bloquée par l'autre bille" };
-    const dire = (c) => (r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par l'autre bille" };
+    const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
+    const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée dans le creux d'un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     $("r-suite").textContent = "Réessayer";
@@ -377,13 +449,19 @@ function dessinerPiece(c, p, x, y, s, fixe) {
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();
 }
+function formeBloc(c, x, y, s) {              // d'une seule pièce, avec une cuvette arrondie sur le dessus
+  const L = x - s * .45, R = x + s * .45, H = y - s * .45, Bas = y + s * .45, k = s * .12;
+  c.beginPath(); c.moveTo(L, H + k); c.quadraticCurveTo(L, H, L + k, H); c.lineTo(x - s * .33, H);
+  c.bezierCurveTo(x - s * .24, H, x - s * .25, H + s * .25, x, H + s * .25);
+  c.bezierCurveTo(x + s * .25, H + s * .25, x + s * .24, H, x + s * .33, H);
+  c.lineTo(R - k, H); c.quadraticCurveTo(R, H, R, H + k); c.lineTo(R, Bas - k); c.quadraticCurveTo(R, Bas, R - k, Bas);
+  c.lineTo(L + k, Bas); c.quadraticCurveTo(L, Bas, L, Bas - k); c.closePath();
+}
 function dessinerBloc(c, x, y, s) {
-  c.save(); ombre(c, s);
-  boite(c, x - s * .46, y - s * .46, s * .92, s * .92, s * .1, degrade(c, y - s * .46, y + s * .46, "#8d9ca8", "#53626e", "#34404a"));
-  c.shadowColor = "transparent";
-  boite(c, x - s * .34, y - s * .34, s * .68, s * .68, s * .06, degrade(c, y - s * .34, y + s * .34, "#5d6c78", "#74848f"));
-  for (const i of [-1, 1]) for (const j of [-1, 1]) vis(c, x + i * s * .39, y + j * s * .39, s * .045);
-  c.restore();
+  c.save(); ombre(c, s); formeBloc(c, x, y, s);
+  c.fillStyle = degrade(c, y - s * .45, y + s * .45, "#7d8fa0", "#4d5c6b", "#2e3944"); c.fill(); c.restore();
+  c.save(); formeBloc(c, x, y, s); c.clip(); formeBloc(c, x, y + s * .045, s);      // liseré clair sur le bord
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = s * .04; c.stroke(); c.restore();
 }
 function dessinerTrappe(c, x, y, s, ouverte) {
   boite(c, x - s * .46, y - s * .46, s * .92, s * .92, s * .08, "rgba(35,14,50,.55)");
@@ -425,10 +503,11 @@ function dessinerBille(c, x, y, couleur, r, angle) {
 function scene(c, n, v) {
   const { s, ox, oy } = v, L = s * n.l, H = s * n.h;
   const cx = (x) => ox + (x + .5) * s, cy = (y) => oy + (y + .5) * s;
-  let etape = null, a = null, z = null, f = 0, fin = false;
+  let etape = null, z = null, f = 0, fin = false, ici = null;
   if (v.anim) {
-    const e = v.anim.r.etapes, i = Math.max(0, Math.min(Math.floor(v.anim.t), e.length - 1));
-    etape = a = e[i]; z = e[Math.min(i + 1, e.length - 1)]; f = i >= e.length - 1 ? 0 : v.anim.t - i; fin = i >= e.length - 1;
+    ici = v.anim.tr.a(v.anim.t); ({ f, fin } = ici);
+    const e = v.anim.r.etapes;
+    etape = e[ici.k]; z = e[Math.min(ici.k + 1, e.length - 1)];
   }
   // cadre et fond en érable
   c.save(); ombre(c, s * 2);
@@ -448,43 +527,37 @@ function scene(c, n, v) {
   }
   // éléments fixes (le bouton a la couleur de sa porte)
   const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
-  const ouverte = etape ? etape.ouverte || z.ouverte && f > .9 : false;
+  const ouverte = etape ? etape.ouverte || z.ouverte && f > .7 : false;
   for (const [x, y, t] of fixes) {
-    if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
-    else if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
+    if (t === "#") continue;                       // les blocs passent devant les billes nichées dedans
+    if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
     else dessinerPiece(c, { type: "rampe", d: t === "D" ? 1 : -1 }, cx(x), cy(y), s, true);
   }
   for (const p of v.pieces) {
-    const d = etape && p.type === "bascule" ? etape.bascules[B.cle(p.x, p.y)] : p.d;
+    const d = etape && p.type === "bascule" ? (f > .7 ? z : etape).bascules[B.cle(p.x, p.y)] : p.d;
     dessinerPiece(c, { type: p.type, d }, cx(p.x), cy(p.y), s);
   }
   // tubes de départ et billes
+  const arretees = [];
   B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
     const tx = cx(n[k].depart);
     let px = tx, py = oy - s * .55, angle = 0;
     boite(c, tx - s * .31, oy - s, s * .62, s * .8, s * .12, "rgba(210,240,255,.18)");
     boite(c, tx - s * .36, oy - s * 1.04, s * .72, s * .14, s * .06, COUL[k][1]);
     boite(c, tx - s * .36, oy - s * .24, s * .72, s * .12, s * .05, degrade(c, oy - s * .24, oy - s * .12, "#f4d27a", "#8f6418"));
-    if (etape) {
-      const P = a.billes[i], Q = z.billes[i];
-      const Y = (b) => (b.y < 0 ? oy - s * .55 : b.fini ? bord + s * .17 : cy(b.y));
-      // chute accélérée ; sur une rampe, la bille roule et suit la pente
-      const roule = P.y === Q.y && P.x !== Q.x, g = roule ? f : f * f * .5 + f * .5;
-      px = cx(P.x + (Q.x - P.x) * g);
-      py = Y(P) + (Y(Q) - Y(P)) * g + (roule ? Math.sin(g * Math.PI) * s * .07 : 0);
-      // bille arrêtée : elle descend jusqu'à toucher ce qui la retient
-      const appui = (b) => (!b.arret || b.arret === "bille" || b.y < 0 ? [0, 0] : b.contre ? [b.contre * s * .28, s * .08] : [0, s * .29]);
-      const [ax, ay] = appui(P), [bx, by] = appui(Q);
-      px += ax + (bx - ax) * g; py += ay + (by - ay) * g;
-      angle = ((P.x + (Q.x - P.x) * g) - n[k].depart) * 4;
+    if (ici) {
+      const b = ici.billes[i];
+      px = cx(b.x); py = cy(b.y); angle = b.angle;
+      if (fin && !v.anim.r.etapes.at(-1).billes[i].fini) arretees.push([px, py]);
     }
     dessinerBille(c, px, py, k, s * .25, angle);
-    if (fin && !a.billes[i].fini) {                    // bille arrêtée : on la signale
-      rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
-      c.font = `bold ${s * .28}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", px + s * .24, py - s * .25);
-    }
   });
+  for (const [x, y, t] of fixes) if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
+  for (const [px, py] of arretees) {                   // bille arrêtée : on la signale
+    rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
+    c.font = `bold ${s * .28}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", px + s * .24, py - s * .25);
+  }
   // avant des godets, puis le numéro de départ au-dessus de chaque tube
   B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
     const x = cx(n[k].arrivee), y = bord;
@@ -514,11 +587,14 @@ function dessiner(maintenant) {
   if (demo && !$("fiche").hidden) {
     const d = Math.min(devicePixelRatio || 1, 2), w = cvDemo.clientWidth, h = cvDemo.clientHeight;
     if (cvDemo.width !== w * d) { cvDemo.width = w * d; cvDemo.height = h * d; }
-    const c = cvDemo.getContext("2d"), n = demo.f.niveau;
+    const c = cvDemo.getContext("2d");
+    // en boucle, une scène après l'autre
+    let u = ((maintenant - demo.t0) / 1000 * .65) % demo.scenes.reduce((a, x) => a + x.tr.duree + 1, 0), j = 0;
+    while (u > demo.scenes[j].tr.duree + 1) u -= demo.scenes[j++].tr.duree + 1;
+    const sc = demo.scenes[j], n = sc.niveau;
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
     const s = Math.min(w / (n.l + .6), h / (n.h + 2.6));
-    const t = ((maintenant - demo.t0) / 550) % (demo.r.etapes.length + 2) - .5;   // en boucle
-    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2.5)) / 2 + s * 1.45, pieces: demo.f.pieces, anim: { r: demo.r, t } });
+    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2.5)) / 2 + s * 1.45, pieces: sc.pieces, anim: { r: B.simuler(n, sc.pieces), tr: sc.tr, t: u - .3 } });
   }
   const fc = cvFete.getContext("2d");
   if (cvFete.width !== innerWidth) { cvFete.width = innerWidth; cvFete.height = innerHeight; }
@@ -535,10 +611,10 @@ function dessiner(maintenant) {
   ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
   let anim = null;
   if (chute) {
-    const t = (maintenant - chute.t0) / DUREE, n = chute.r.etapes.length, i = Math.min(Math.floor(t), n - 1);
-    anim = { r: chute.r, t };
+    const t = (maintenant - chute.t0) / 1000, i = chute.tr.a(t).k;
+    anim = { r: chute.r, tr: chute.tr, t };
     if (i > chute.pas) { chute.pas = i; if (i) note(180 + i * 18, .05, .1, "square"); }
-    if (etat === "chute" && t >= n) finChute();
+    if (etat === "chute" && t >= chute.tr.duree + .1) finChute();
   }
   scene(ctx, niveau, { s: C, ox: OX, oy: OY, pieces, anim });
   // case éclairée du tutoriel

@@ -7,8 +7,10 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 ## Règles du jeu
 
 - La rouge (1) fait tout son trajet, puis la bleue (2) part.
-- **Rampe** : elle pousse la bille d'une case sur le côté ; de là, la bille tombe (ou suit la pièce qui s'y trouve).
-- **Rien ne se traverse** : un bord, un bloc ou une rampe en sens inverse arrêtent la bille.
+- **Rampe** : elle envoie la bille en escalier, une case sur le côté et une case vers le bas. La case d'à côté doit être libre
+  (bord, bloc, autre pièce, porte fermée ou bille : la bille reste sur la rampe). Les rampes s'enchaînent en diagonale.
+- **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste dans son creux.
+- **Rien ne se traverse**.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** : fermée, elle arrête la bille (dessus ou à côté). **Bouton** : l'ouvre.
 - Une bille arrêtée reste en place et gêne la suivante.
@@ -21,6 +23,7 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - `moteur.js` : simulation pure et recherche de toutes les solutions (navigateur et Node).
 - `niveaux.js` : les 8 niveaux, écrits à la main à partir d'une recherche automatique.
 - `index.html` : écrans (accueil, plateau, fiches « Nouveau ! », résultat), tutoriel, dessin canvas, sons.
+  `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
 - `outils/verifier-niveaux.cjs` : solvabilité, aucune pièce inutile, bascule et bouton nécessaires.
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes`.
 - Sauvegarde `billes.v1` : uid, stats, son, reussis { numéro }, vus. Statistiques : `level_*`, mode `aventure`.
