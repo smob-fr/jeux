@@ -10,9 +10,10 @@
   const cle = (x, y) => x + "," + y;
 
   /** Lâche les billes. → { gagne, raisons, arrets: {couleur: cause}, etapes: [{ billes, ouverte, bascules }] }
-   *  Une rampe pousse la bille d'UNE case sur le côté ; de là, elle tombe (ou suit la pièce qui s'y trouve).
-   *  Rien ne se traverse : un bord ("mur"), un bloc ("bloc"), une rampe qui penche en sens inverse ("creux"),
-   *  une trappe fermée ("trappe") ou une bille déjà arrêtée là ("bille") arrêtent la bille. */
+   *  Une rampe envoie la bille en escalier : une case sur le côté ET une case vers le bas. La case d'à côté doit
+   *  être libre : un bord ("mur"), un bloc ("bloc"), une autre pièce ("rampe"), une trappe fermée ("trappe") ou une
+   *  bille déjà arrêtée ("bille") la bloquent sur la rampe. Si c'est la case d'arrivée, en dessous, qui est prise
+   *  (bloc, trappe, bille), la bille passe sur le côté et reste posée dessus. Rien ne se traverse. */
   function simuler(niveau, pieces) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
     const posees = new Map();
@@ -31,21 +32,26 @@
     for (const b of billes) {
       for (let t = 0; t < 3 * l * h && !b.fini && !b.arret; t++) {
         const piece = b.y >= 0 ? posees.get(cle(b.x, b.y)) : null;
-        const nx = piece ? b.x + piece.d : b.x, ny = piece ? b.y : b.y + 1;
-        if (nx < 0 || nx >= l) b.arret = "mur";
-        else if (ny < h) {
-          const fixe = fixes[cle(nx, ny)], suite = piece && posees.get(cle(nx, ny));
-          if (fixe === "#") b.arret = "bloc";
-          else if (fixe === "T" && !ouverte) b.arret = "trappe";
-          else if (suite && suite.d === -piece.d) b.arret = "creux";
-          else if (billes.some((a) => a !== b && !a.fini && a.x === nx && a.y === ny)) b.arret = "bille";
-        }
-        if (b.arret) b.contre = piece ? piece.d : 0;          // côté vers lequel elle roule avant de buter
-        else {
-          if (piece && piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
-          b.x = nx; b.y = ny;
-          if (ny === h) b.fini = true;
-          else if (fixes[cle(nx, ny)] === "O") ouverte = true;
+        const occupee = (x, y) => billes.some((a) => a !== b && !a.fini && a.x === x && a.y === y);
+        const obstacle = (x, y) => {                     // ce qui empêche d'entrer dans une case (ou null)
+          const fixe = fixes[cle(x, y)];
+          return fixe === "#" ? "bloc" : fixe === "T" && !ouverte ? "trappe" : occupee(x, y) ? "bille" : null;
+        };
+        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else if (fixes[cle(x, y)] === "O") ouverte = true; };
+        if (piece) {
+          const nx = b.x + piece.d;
+          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
+          if (gene) { b.arret = gene; b.contre = piece.d; }   // elle reste sur la rampe, contre l'obstacle
+          else {
+            if (piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
+            const y = b.y;
+            entrer(nx, y);
+            const dessous = y + 1 < h ? obstacle(nx, y + 1) : null;
+            if (dessous) b.arret = dessous; else entrer(nx, y + 1);
+          }
+        } else {
+          const dessous = b.y + 1 < h ? obstacle(b.x, b.y + 1) : null;
+          if (dessous) b.arret = dessous; else entrer(b.x, b.y + 1);
         }
         photo();
       }
