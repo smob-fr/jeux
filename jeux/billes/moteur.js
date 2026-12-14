@@ -1,7 +1,7 @@
 // Billes complices — moteur pur (navigateur : window.Billes ; Node : require). Aucune dépendance, aucun hasard.
 //
-// Une grille de l × h cases. Deux billes entrent par le haut et tombent d'une ligne par temps. La rouge joue
-// toujours avant la bleue. Cases fixes (niveau.fixes, clé « x,y ») : "#" bloc, "T" trappe (fermée), "O" bouton
+// Une grille de l × h cases. Deux billes entrent par le haut, l'une après l'autre : la rouge (1) fait tout son
+// trajet, puis la bleue (2) part. Cases fixes (niveau.fixes, clé « x,y ») : "#" bloc, "T" trappe (fermée), "O" bouton
 // (ouvre toutes les trappes), "D"/"G" rampe fixe vers la droite/gauche.
 // Pièces du joueur : { x, y, type: "rampe" | "bascule", d: 1 (droite) | -1 (gauche) }.
 (function (racine) {
@@ -11,46 +11,44 @@
 
   /** Lâche les billes. → { gagne, raisons, arrets: {couleur: cause}, etapes: [{ billes, ouverte, bascules }] }
    *  Une rampe pousse la bille d'UNE case sur le côté ; de là, elle tombe (ou suit la pièce qui s'y trouve).
-   *  Rien ne se traverse : un bord ("mur"), un bloc ("bloc") ou une rampe qui penche en sens inverse
-   *  ("creux") arrêtent la bille ; une trappe fermée ou l'autre bille la font attendre. */
+   *  Rien ne se traverse : un bord ("mur"), un bloc ("bloc"), une rampe qui penche en sens inverse ("creux"),
+   *  une trappe fermée ("trappe") ou une bille déjà arrêtée là ("bille") arrêtent la bille. */
   function simuler(niveau, pieces) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
     const posees = new Map();
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
-    const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null }));
+    const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null, contre: 0 }));
     let ouverte = false;
     const etapes = [];
     const photo = () => etapes.push({
-      billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret })),
+      billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret, contre: b.contre })),
       ouverte,
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
     });
     photo();
-    for (let t = 0; t < 3 * l * h + 8; t++) {
-      let bouge = false;
-      for (const b of billes) {
-        if (b.fini) continue;
+    // Chacune son tour : la première fait tout son trajet, ensuite seulement la suivante part.
+    for (const b of billes) {
+      for (let t = 0; t < 3 * l * h && !b.fini && !b.arret; t++) {
         const piece = b.y >= 0 ? posees.get(cle(b.x, b.y)) : null;
         const nx = piece ? b.x + piece.d : b.x, ny = piece ? b.y : b.y + 1;
-        let arret = null;
-        if (nx < 0 || nx >= l) arret = "mur";
+        if (nx < 0 || nx >= l) b.arret = "mur";
         else if (ny < h) {
           const fixe = fixes[cle(nx, ny)], suite = piece && posees.get(cle(nx, ny));
-          if (fixe === "#") arret = "bloc";
-          else if (fixe === "T" && !ouverte) arret = "trappe";
-          else if (suite && suite.d === -piece.d) arret = "creux";
-          else if (billes.some((a) => a !== b && !a.fini && a.x === nx && a.y === ny)) arret = "bille";
+          if (fixe === "#") b.arret = "bloc";
+          else if (fixe === "T" && !ouverte) b.arret = "trappe";
+          else if (suite && suite.d === -piece.d) b.arret = "creux";
+          else if (billes.some((a) => a !== b && !a.fini && a.x === nx && a.y === ny)) b.arret = "bille";
         }
-        b.arret = arret;
-        if (arret) continue;
-        if (piece && piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
-        b.x = nx; b.y = ny; bouge = true;
-        if (ny === h) b.fini = true;
-        else if (fixes[cle(nx, ny)] === "O") ouverte = true;
+        if (b.arret) b.contre = piece ? piece.d : 0;          // côté vers lequel elle roule avant de buter
+        else {
+          if (piece && piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
+          b.x = nx; b.y = ny;
+          if (ny === h) b.fini = true;
+          else if (fixes[cle(nx, ny)] === "O") ouverte = true;
+        }
+        photo();
       }
-      photo();
-      if (!bouge) break;
     }
     const raisons = {}, arrets = {};
     for (const b of billes) {

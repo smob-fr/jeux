@@ -4,15 +4,15 @@
   "use strict";
   const NIVEAUX = [
     { nom: "Première rampe", l: 5, h: 5, fixes: {}, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 3, arrivee: 3 },
-      stock: { rampe: 1 }, solution: [{ x: 1, y: 2, type: "rampe", d: 1 }], fiches: ["rampe"] },
+      stock: { rampe: 1 }, solution: [{ x: 1, y: 2, type: "rampe", d: 1 }], fiches: ["rampe", "ordre"] },
     { nom: "Attention aux blocs", l: 5, h: 5, fixes: { "1,2": "#", "1,1": "#", "4,3": "#" }, rouge: { depart: 3, arrivee: 2 }, bleue: { depart: 2, arrivee: 1 },
       stock: { rampe: 2 }, solution: [{ x: 2, y: 3, type: "rampe", d: -1 }, { x: 3, y: 4, type: "rampe", d: -1 }], fiches: ["bloc", "retourner"] },
     { nom: "La bascule", l: 5, h: 5, fixes: { "4,3": "#", "0,4": "#", "1,1": "D" }, rouge: { depart: 2, arrivee: 1 }, bleue: { depart: 1, arrivee: 3 },
       stock: { bascule: 1 }, solution: [{ x: 2, y: 2, type: "bascule", d: -1 }], fiches: ["fixe", "bascule"] },
     { nom: "Partage", l: 5, h: 5, fixes: { "0,1": "#", "3,3": "#", "0,4": "#" }, rouge: { depart: 2, arrivee: 3 }, bleue: { depart: 3, arrivee: 1 },
-      stock: { rampe: 1, bascule: 1 }, solution: [{ x: 3, y: 0, type: "rampe", d: -1 }, { x: 2, y: 4, type: "bascule", d: 1 }], fiches: ["attente"] },
-    { nom: "Coup de pouce", l: 5, h: 5, fixes: { "2,2": "#", "0,2": "#", "1,1": "T", "3,3": "O" }, rouge: { depart: 2, arrivee: 1 }, bleue: { depart: 3, arrivee: 4 },
-      stock: { rampe: 2 }, solution: [{ x: 2, y: 0, type: "rampe", d: -1 }, { x: 3, y: 4, type: "rampe", d: 1 }], fiches: ["bouton"] },
+      stock: { rampe: 1, bascule: 1 }, solution: [{ x: 3, y: 0, type: "rampe", d: -1 }, { x: 2, y: 4, type: "bascule", d: 1 }], fiches: [] },
+    { nom: "Coup de pouce", l: 5, h: 5, fixes: { "2,3": "#", "3,1": "#", "1,3": "T", "4,2": "O" }, rouge: { depart: 3, arrivee: 4 }, bleue: { depart: 2, arrivee: 1 },
+      stock: { rampe: 2 }, solution: [{ x: 2, y: 0, type: "rampe", d: -1 }, { x: 3, y: 0, type: "rampe", d: 1 }], fiches: ["bouton"] },
   ];
   if (typeof module === "object" && module.exports) module.exports = NIVEAUX; else racine.NIVEAUX = NIVEAUX;
 })(typeof window === "object" ? window : globalThis);
