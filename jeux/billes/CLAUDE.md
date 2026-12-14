@@ -26,6 +26,7 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
 - `outils/verifier-niveaux.cjs` : solvabilité, aucune pièce inutile, bascule et bouton nécessaires.
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes`.
+- « Recommencer à zéro » (accueil, avec confirmation) efface `reussis` et `vus` : les tutos reviennent.
 - Sauvegarde `billes.v1` : uid, stats, son, reussis { numéro }, vus. Statistiques : `level_*`, mode `aventure`.
 
 ## État et suite

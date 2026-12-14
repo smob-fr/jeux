@@ -51,6 +51,7 @@
   <div class="bas">
     <button class="petit" id="son"></button>
     <button class="petit" id="stats-btn" hidden></button>
+    <button class="petit" id="zero">Recommencer à zéro</button>
   </div>
   <small id="version">Prototype</small>
 </main>
@@ -72,6 +73,10 @@
 </div></div>
 <div id="resultat" class="voile" hidden><div class="carte">
   <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-accueil">Accueil</button>
+</div></div>
+<div id="effacer" class="voile" hidden><div class="carte">
+  <h2>Tout effacer ?</h2><p>Tes niveaux réussis seront oubliés et les explications reviendront. Tes réglages sont gardés.</p>
+  <button id="e-oui">Oui, recommencer</button><button class="petit" id="e-non">Annuler</button>
 </div></div>
 <canvas id="confettis" aria-hidden="true"></canvas>
 <div id="bulle" hidden></div>
@@ -659,6 +664,12 @@ $("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } }
 $("lacher").onclick = lacher;
 $("f-ok").onclick = fermerFiche;
 $("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : niveau.bleue ? ["ordre", "rampe", "bloc"] : ["rampe", "bloc"]); };
+$("zero").onclick = () => { $("effacer").hidden = false; };
+$("e-non").onclick = () => { $("effacer").hidden = true; };
+$("e-oui").onclick = () => {                 // comme au premier lancement ; sons, statistiques et identifiant gardés
+  save.reussis = {}; save.vus = {}; persist();
+  $("effacer").hidden = true; accueil();
+};
 $("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
 $("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
 

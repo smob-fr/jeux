@@ -87,6 +87,14 @@ await p.evaluate(() => localStorage.setItem("billes.v1", JSON.stringify({ reussi
 await p.addInitScript(() => {});
 await p.reload();
 ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).join() === "1,2,3,4,5", "ancienne sauvegarde : niveaux 1 et 2 devenus 4 et 5");
+// « Recommencer à zéro » : annuler ne change rien, confirmer efface la progression et fait revenir le tuto
+await p.click("#zero"); await p.click("#e-non");
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 5, "recommencer à zéro : annuler garde la progression");
+await p.click("#zero"); await p.click("#e-oui");
+await p.reload();
+ok(await p.evaluate(() => !Object.keys(__billes.save.reussis).length && !Object.keys(__billes.save.vus).length), "recommencer à zéro : progression effacée");
+await p.click("#jouer");
+ok(await p.isVisible("#fiche"), "recommencer à zéro : le tuto revient");
 ok(!errs.length, "aucune erreur JavaScript" + (errs.length ? " : " + errs.join(" | ") : ""));
 await b.close(); srv.close();
 process.exit(echecs ? 1 : 0);
