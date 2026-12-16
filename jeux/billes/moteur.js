@@ -85,7 +85,8 @@
           if (gene) { b.arret = gene; b.contre = d; } else entrer(nx, b.y);
         } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
           const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
-          const libreEnHaut = (x) => (x < 0 || x >= l || b.y === 0 ? null : obstacle(x, b.y - 1) || (posees.has(cle(x, b.y - 1)) ? "rampe" : null));
+          // sur la première ligne, pas de place au-dessus : la bille sortirait du cadre
+          const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1) || (posees.has(cle(x, b.y - 1)) ? "rampe" : null));
           const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
           const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile

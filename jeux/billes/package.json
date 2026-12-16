@@ -1,6 +1,6 @@
 {
   "name": "billes-complices",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "Billes complices : casse-tête à deux billes (kit commun : sauvegarde, statistiques)",
   "scripts": {

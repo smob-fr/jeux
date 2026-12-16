@@ -227,7 +227,7 @@ const FICHES = {
     niveau: demoNiveau({ fixes: { "0,1": ">", "1,1": ">" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
   tuyau: { titre: "Le tuyau", texte: "La bille entre par le haut du tuyau et ressort par l'autre bout. Ailleurs, le tuyau l'arrête, et rien ne se pose dessus.",
     niveau: demoNiveau({ h: 4, fixes: { "0,1": "E1", "2,2": "S1" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
-  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Il lui faut de la place : la case d'arrivée et les deux cases au-dessus doivent être libres.",
+  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Il lui faut de la place : la case d'arrivée et les deux cases au-dessus doivent être libres, donc jamais sur la première ligne.",
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },

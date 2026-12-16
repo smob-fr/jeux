@@ -41,6 +41,7 @@ for (const [nom, obtenu, attendu] of [
   ["tremplin : case d'arrivée prise, la bille reste dessus", trajetDe({ fixes: { "3,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
   ["tremplin : pas la place au-dessus, la bille reste dessus", trajetDe({ fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
   ["tremplin : bloc au-dessus de l'arrivée, la bille reste dessus", trajetDe({ fixes: { "3,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
+  ["tremplin sur la première ligne : la bille ne sort pas du cadre", trajetDe({ rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 0, type: "tremplin", d: 1 }]), "1,-1 1,0 1,0!mur"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
 ]) {
   console.log(`${obtenu === attendu ? "✓" : "✗"} ${nom}`);
