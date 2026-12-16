@@ -66,7 +66,9 @@ const poser = async (n, glisse) => {
 
 ok(await p.isVisible("#kit-banniere-simulee"), "accueil : bannière (simulée)");
 await p.click("#tous");
-ok((await p.locator("#grille button:not([disabled])").count()) === 1 && (await p.locator("#grille button").count()) === 20, "liste : 20 niveaux par page, seul le 1 est ouvert");
+const statut = JSON.parse(await readFile(resolve(WWW, "..", "jeu.json"), "utf8")).statut;
+const ouverts = statut === "production" ? 1 : 20;      // en développement, tous les niveaux sont ouverts
+ok((await p.locator("#grille button:not([disabled])").count()) === ouverts && (await p.locator("#grille button").count()) === 20, `liste : 20 niveaux par page, ${ouverts} ouvert(s) (${statut})`);
 ok((await p.textContent("#l-page")) === `1 / ${NIVEAUX.length / 20}`, `liste : ${NIVEAUX.length / 20} pages`);
 await p.click("#l-suiv");
 ok((await p.textContent("#l-titre")) === "Niveaux 21 à 40", "liste : page suivante");
