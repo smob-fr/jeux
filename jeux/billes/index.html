@@ -16,6 +16,11 @@
   button.petit { min-height: 44px; font-size: 14px; padding: 6px 12px; }
   h1 { font-size: 36px; margin: 8vh 0 0; text-align: center; }
   #accueil p { margin: 0; text-align: center; max-width: 320px; }
+  #accueil { overflow-y: auto; }
+  #accueil h2 { margin: 10px 0 0; font-size: 18px; }
+  #essais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 360px; }
+  #essais button { min-height: 44px; font-size: 13px; padding: 6px 8px; line-height: 1.15; }
+  #essais button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
   #niveaux { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0; }
   #niveaux button { width: 56px; height: 56px; padding: 0; font-size: 22px; }
   .bas { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -48,6 +53,9 @@
   <p>Place les pièces, puis lâche les billes : chacune doit tomber dans le trou de sa couleur.</p>
   <button id="jouer">Jouer</button>
   <div id="niveaux"></div>
+  <h2>Essais des nouveaux éléments</h2>
+  <p>Deux niveaux par élément, à tester avant les 500 niveaux.</p>
+  <div id="essais"></div>
   <div class="bas">
     <button class="petit" id="son"></button>
     <button class="petit" id="stats-btn" hidden></button>
@@ -85,20 +93,33 @@
 <script src="kit/kit.js"></script>
 <script src="moteur.js"></script>
 <script src="niveaux.js"></script>
+<script src="essais.js"></script>
 <script>
 (() => {
 "use strict";
-const B = window.Billes, N = window.NIVEAUX, K = window.Kit;
+const B = window.Billes, K = window.Kit;
+const LISTES = { aventure: window.NIVEAUX, essais: window.ESSAIS };
+let mode = "aventure", N = LISTES.aventure;
 const $ = (id) => document.getElementById(id);
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"] };
+const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"], verte: ["#a6f5ae", "#21a047", "#0a4a1d"] };
+const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin" };
+/** Le signe de chaque couleur (pour qui distingue mal les couleurs) : rond, losange, triangle. */
+function signe(c, couleur, x, y, r) {
+  c.beginPath();
+  if (couleur === "rouge") c.arc(x, y, r * .67, 0, 7);
+  else if (couleur === "bleue") { c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); }
+  else { c.moveTo(x, y - r); c.lineTo(x + r * .95, y + r * .7); c.lineTo(x - r * .95, y + r * .7); }
+  c.fill();
+}
 
 /* ---------- sauvegarde (billes.v1) et statistiques ---------- */
 const sauvegarde = K.creerSauvegarde({
   cle: "billes.v1",
-  defauts: () => ({ uid: "", stats: true, son: true, reussis: {}, vus: {} }),
+  defauts: () => ({ uid: "", stats: true, son: true, reussis: {}, essais: {}, vus: {} }),
   completer: (d) => {
     if (!d.reussis || typeof d.reussis !== "object") d.reussis = {};
+    if (!d.essais || typeof d.essais !== "object") d.essais = {};
     if (!d.vus || typeof d.vus !== "object") d.vus = {};
     if (!(d.schema >= 2)) {          // les 5 niveaux de la version 0.3 sont devenus les niveaux 4 à 8
       const anciens = Object.keys(d.reussis).map(Number);
@@ -145,6 +166,14 @@ function accueil() {
   if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
   etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; guide();
   $("accueil").hidden = false; $("jeu").hidden = $("resultat").hidden = $("fiche").hidden = true;
+  mode = "aventure"; N = LISTES.aventure;
+  $("essais").replaceChildren(...LISTES.essais.map((n, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${save.essais[i + 1] ? "✓ " : ""}${i + 1}. ${n.nom}`;
+    b.classList.toggle("fait", !!save.essais[i + 1]);
+    b.onclick = () => ouvrir(i, "essais");
+    return b;
+  }));
   $("niveaux").replaceChildren(...N.map((n, i) => {
     const b = document.createElement("button");
     b.textContent = save.reussis[i + 1] ? "✓" : String(i + 1);
@@ -156,14 +185,17 @@ function accueil() {
   const s = $("stats-btn");
   s.hidden = !K.Stats.disponible; s.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées");
 }
-function ouvrir(i) {
+const progression = () => (mode === "essais" ? save.essais : save.reussis);
+const nbBilles = (n) => B.COULEURS.filter((c) => n[c]).length;
+function ouvrir(i, m = mode) {
+  mode = m; N = LISTES[m];
   num = i; niveau = N[i]; pieces = []; chute = null; etat = "pose";
-  choisie = niveau.stock.rampe ? "rampe" : "bascule";
+  choisie = B.TYPES.find((t) => niveau.stock[t]) || "rampe";
   $("accueil").hidden = $("resultat").hidden = true; $("jeu").hidden = false;
-  $("titre").textContent = `Niveau ${i + 1} · ${niveau.nom}`;
+  $("titre").textContent = `${mode === "essais" ? "Essai" : "Niveau"} ${i + 1} · ${niveau.nom}`;
   // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
-  tuto = i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
-  K.Stats.debut("aventure", String(i + 1));
+  tuto = mode !== "aventure" ? 0 : i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
+  K.Stats.debut(mode, String(i + 1));
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
   if (neuves.length) montrerFiches(neuves); else { $("fiche").hidden = true; guide(); }
@@ -185,6 +217,17 @@ const FICHES = {
     niveau: demoNiveau({ rouge: { depart: 2, arrivee: 1 }, fixes: { "2,1": "G" } }), pieces: [] },
   bascule: { titre: "La bascule", texte: "Elle envoie la bille 1 d'un côté, puis pivote : la bille 2 part de l'autre côté.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 2, type: "bascule", d: 1 }] },
+  porte: { titre: "La porte de couleur", texte: "Seule la bille de sa couleur passe. Les autres s'y arrêtent, comme sur un bloc.",
+    niveau: demoNiveau({ fixes: { "1,1": "r" }, rouge: { depart: 1, arrivee: 1 } }), pieces: [],
+    puis: { niveau: demoNiveau({ fixes: { "1,1": "r" }, bleue: { depart: 1, arrivee: 1 } }), pieces: [] } },
+  tapis: { titre: "Le tapis roulant", texte: "Il pousse la bille dans le sens des flèches, jusqu'au bout du tapis. Ensuite, elle tombe. Rien ne se pose dessus.",
+    niveau: demoNiveau({ fixes: { "0,1": ">", "1,1": ">" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
+  tuyau: { titre: "Le tuyau", texte: "La bille entre par le haut du tuyau et ressort par l'autre bout. Ailleurs, le tuyau l'arrête, et rien ne se pose dessus.",
+    niveau: demoNiveau({ h: 4, fixes: { "0,1": "E1", "2,2": "S1" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
+  tremplin: { titre: "Le tremplin", texte: "La bille descend la piste et s'envole : elle passe par-dessus la case d'à côté, même un bloc, et retombe deux cases plus loin, une plus bas.",
+    niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
+  verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
   bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre, pour elle ou pour la suivante.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
@@ -206,19 +249,19 @@ function fermerFiche() {
   demo = null; $("fiche").hidden = true; guide();
 }
 function majStock() {
-  if (reste(choisie) <= 0) choisie = ["rampe", "bascule"].find((t) => reste(t) > 0) || choisie;
+  if (reste(choisie) <= 0) choisie = B.TYPES.find((t) => reste(t) > 0) || choisie;
   for (const b of $("stock").children) {
     const t = b.dataset.type;
     b.classList.toggle("choisie", t === choisie && reste(t) > 0);
     b.disabled = reste(t) <= 0;
     b.hidden = !niveau.stock[t];
-    b.querySelector("span").textContent = `${t === "rampe" ? "Rampe" : "Bascule"} × ${reste(t)}`;
+    b.querySelector("span").textContent = `${NOM_PIECE[t]} × ${reste(t)}`;
   }
   $("lacher").disabled = etat !== "pose";
   $("vider").disabled = etat !== "pose" || !!tuto;
   $("aide").disabled = etat !== "pose";
 }
-for (const type of ["rampe", "bascule"]) {
+for (const type of B.TYPES) {
   const b = document.createElement("button");
   b.className = "piece"; b.dataset.type = type;
   const c = document.createElement("canvas"); c.width = c.height = 80;
@@ -245,7 +288,7 @@ function guide() {
   } else {
     const r = $("lacher").getBoundingClientRect();
     x = r.left + r.width / 2; y = r.top + r.height / 2;
-    $("bulle").textContent = niveau.bleue ? "Appuie sur « Lâcher ! » pour voir les billes rouler." : "Appuie sur « Lâcher ! » pour voir la bille rouler.";
+    $("bulle").textContent = nbBilles(niveau) > 1 ? "Appuie sur « Lâcher ! » pour voir les billes rouler." : "Appuie sur « Lâcher ! » pour voir la bille rouler.";
   }
   $("main").style.left = x - 10 + "px"; $("main").style.top = y + "px";
   // la bulle finit au-dessus de la cible, sans la cacher
@@ -341,9 +384,13 @@ function trajet(n, r, poses) {
       if (b.contre) return [b.x + b.contre * .28, b.y + .08];                // sur la rampe, contre l'obstacle
       if (b.arret === "bloc") return [b.x, b.y + .55];                       // nichée dans le creux
       if (b.arret === "trappe") return [b.x, b.y + .29];
+      if (b.arret === "porte") return [b.x, b.y + .65];                       // posée sur la barrière
+      if (b.arret === "tuyau") return [b.x, b.y + .43];
       const j = E[k].billes.findIndex((a, j) => j !== i && !a.fini && a.x === b.x && a.y === b.y + 1);
       return [b.x, j < 0 ? b.y : ou[j].y - .5];                              // posée sur l'autre bille
     }
+    if ("<>".includes(n.fixes[B.cle(b.x, b.y)] || "#")) return [b.x, b.y];          // posée sur le tapis
+    if (poses.some((p) => p.x === b.x && p.y === b.y && p.type === "tremplin")) return [b.x - .25 * sens(k, b.x, b.y), b.y - .27];   // en haut de la piste
     const d = sens(k, b.x, b.y);
     return d ? [b.x - .1 * d, b.y - .03] : [b.x, b.y];                       // arrivée sur le haut d'une pente
   };
@@ -356,7 +403,18 @@ function trajet(n, r, poses) {
     avant = i;
     const a = E[k].billes[i], z = E[k + 1].billes[i], depart = ou[i], [zx, zy] = point(k + 1, i);
     const pts = [[depart.x, depart.y]];
-    if (z.x !== a.x && a.y >= 0) {                     // elle quitte une rampe : le long de la pente, puis en courbe
+    const fa = a.y >= 0 ? n.fixes[B.cle(a.x, a.y)] || "" : "", d = Math.sign(z.x - a.x);
+    const saut = a.y >= 0 && poses.some((p) => p.x === a.x && p.y === a.y && p.type === "tremplin");
+    if (fa[0] === "E") {                              // dans le tuyau, jusqu'à l'autre bout
+      for (const [x, y] of B.tuyaux(n).t[fa[1]].route) pts.push([x, y]);
+      pts.push([zx, zy]);
+    } else if (fa === ">" || fa === "<") pts.push([zx, zy]);                 // poussée par le tapis
+    else if (saut && z.x !== a.x) {                   // descend la piste, quitte le bec et vole par-dessus la case
+      const p = [a.x + .44 * d, a.y - .18], q = [a.x + 1.2 * d, a.y - .75];
+      pts.push([a.x, a.y - .07], [a.x + .2 * d, a.y - .05], p);
+      for (let j = 1; j <= 20; j++) { const u = j / 20, v = 1 - u; pts.push([v * v * p[0] + 2 * v * u * q[0] + u * u * zx, v * v * p[1] + 2 * v * u * q[1] + u * u * zy]); }
+    } else if (z.x !== a.x && a.y >= 0 && z.y === a.y) pts.push([a.x + .45 * d, a.y + .1], [zx, zy]);   // d'une rampe sur un tapis
+    else if (z.x !== a.x && a.y >= 0) {               // elle quitte une rampe : le long de la pente, puis en courbe
       const d = z.x - a.x, p = [a.x + .45 * d, a.y + .14], q = [a.x + .95 * d, a.y + .3];
       pts.push(p);
       for (let j = 1; j <= 16; j++) { const u = j / 16, v = 1 - u; pts.push([v * v * p[0] + 2 * v * u * q[0] + u * u * zx, v * v * p[1] + 2 * v * u * q[1] + u * u * zy]); }
@@ -400,22 +458,24 @@ function finChute() {
   const { r } = chute; etat = "fin";
   const dernier = num === N.length - 1;
   if (r.gagne) {
-    save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
+    progression()[num + 1] = true; persist(); K.Stats.gagne({});
     [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
     $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
-    $("r-texte").textContent = dernier ? `Tu as réussi les ${N.length} niveaux du prototype.` : niveau.bleue ? "Les deux billes sont arrivées." : "La bille est arrivée.";
+    const nb = nbBilles(niveau);
+    $("r-texte").textContent = dernier ? (mode === "essais" ? "Tu as fini les essais. Merci !" : `Tu as réussi les ${N.length} niveaux du prototype.`)
+      : nb === 3 ? "Les trois billes sont arrivées." : nb === 2 ? "Les deux billes sont arrivées." : "La bille est arrivée.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
     $("r-suite").onclick = () => (dernier ? accueil() : ouvrir(num + 1));
   } else {
-    K.Stats.echec({ rouge: r.raisons.rouge, bleue: r.raisons.bleue });
+    K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par l'autre bille" };
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
     const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée dans le creux d'un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     $("r-suite").textContent = "Réessayer";
-    $("r-suite").onclick = () => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut("aventure", String(num + 1)); majStock(); };
+    $("r-suite").onclick = () => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut(mode, String(num + 1)); majStock(); };
   }
   setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, r.gagne ? 500 : 1400);
 }
@@ -440,6 +500,7 @@ function vis(c, x, y, r) {
 
 /** Une rampe : une goulotte sous la bille, qui penche vers le côté où elle part. */
 function dessinerPiece(c, p, x, y, s, fixe) {
+  if (p.type === "tremplin") return dessinerTremplin(c, p.d, x, y, s);
   c.save(); c.translate(x, y + s * .3);
   if (p.type === "bascule") {          // pivot triangulaire
     ombre(c, s); c.fillStyle = degrade(c, 0, s * .2, "#f4d27a", "#a87a22");
@@ -453,6 +514,52 @@ function dessinerPiece(c, p, x, y, s, fixe) {
   boite(c, -s * .38, -s * .02, s * .76, s * .025, s * .012, "rgba(255,255,255,.55)");
   if (fixe) { vis(c, -s * .25, s * .04, s * .045); vis(c, s * .25, s * .04, s * .045); }
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
+  c.restore();
+}
+/** Le tremplin : une piste qui descend vers le côté où part la bille, puis remonte en bec pour la lancer. */
+function dessinerTremplin(c, d, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(d, 1);
+  const piste = () => { c.beginPath(); c.moveTo(-s * .45, -s * .28); c.quadraticCurveTo(-s * .05, s * .25, s * .2, s * .22); c.quadraticCurveTo(s * .38, s * .2, s * .46, s * .04); };
+  c.save(); ombre(c, s);
+  c.fillStyle = degrade(c, 0, s * .45, "#5aa6a0", "#2a5e5a");                       // deux pieds
+  c.fillRect(-s * .42, -s * .2, s * .07, s * .65); c.fillRect(s * .1, s * .22, s * .07, s * .23);
+  piste(); c.lineCap = "round"; c.lineWidth = s * .13; c.strokeStyle = degrade(c, -s * .1, s * .4, "#9ff0e6", "#2d9b8f"); c.stroke();
+  c.restore();
+  piste(); c.lineWidth = s * .03; c.strokeStyle = "rgba(255,255,255,.6)"; c.stroke();
+  c.restore();
+}
+function dessinerPorte(c, x, y, s, couleur) {      // une barrière de la couleur de la bille qui peut passer
+  const [clair, moyen, fonce] = COUL[couleur];
+  c.save(); ombre(c, s);
+  for (const i of [-1, 1]) boite(c, x + i * s * .42 - s * .05, y - s * .3, s * .1, s * .6, s * .04, degrade(c, y - s * .3, y + s * .3, "#c9ced2", "#6c757c"));
+  boite(c, x - s * .42, y - s * .08, s * .84, s * .16, s * .07, degrade(c, y - s * .08, y + s * .08, clair, moyen, fonce));
+  c.restore();
+  rond(c, x, y, s * .13, "#fff4e0"); c.fillStyle = moyen; signe(c, couleur, x, y, s * .08);
+}
+function dessinerTapis(c, x, y, s, d, gauche, droite) {   // tapis roulant : les chevrons avancent
+  const y0 = y + s * .25, h = s * .22, L = x - s * .5 + (gauche ? 0 : s * .06), R = x + s * .5 - (droite ? 0 : s * .06);
+  c.save(); ombre(c, s); boite(c, L, y0, R - L, h, gauche || droite ? 0 : h / 2, degrade(c, y0, y0 + h, "#4b555d", "#22282d")); c.restore();
+  if (!gauche) rond(c, L + h / 2, y0 + h / 2, h * .32, "#9aa5ad");
+  if (!droite) rond(c, R - h / 2, y0 + h / 2, h * .32, "#9aa5ad");
+  c.save(); c.beginPath(); c.rect(L, y0, R - L, h); c.clip();
+  const decal = ((performance.now() / 1000 * .8) % 1) * s / 3 * d;
+  c.strokeStyle = "#ffd257"; c.lineWidth = s * .035; c.lineCap = "round";
+  for (let k = -1; k <= 3; k++) {
+    const cx0 = x - s * .5 + k * s / 3 + decal + s / 6;
+    c.beginPath(); c.moveTo(cx0 - d * s * .05, y0 + h * .22); c.lineTo(cx0 + d * s * .05, y0 + h / 2); c.lineTo(cx0 - d * s * .05, y0 + h * .78); c.stroke();
+  }
+  c.restore();
+}
+function dessinerTuyau(c, t, s, cx, cy) {          // un gros tuyau gris, ouvert en haut (entrée) et en bas (sortie)
+  const pts = t.route.map(([x, y]) => [cx(x), cy(y)]), [ex, ey] = pts[0], [sx, sy] = pts.at(-1);
+  c.save(); c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(ex, ey - s * .2); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(sx, sy + s * .2);
+  c.strokeStyle = "#3e474e"; c.lineWidth = s * .64; c.stroke();
+  c.strokeStyle = "#8e9aa3"; c.lineWidth = s * .54; c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = s * .12; c.stroke();
+  c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(ex, ey - s * .2, s * .27, s * .09, 0, 0, 7); c.fill();       // bouche d'entrée
+  c.strokeStyle = "#c9d1d6"; c.lineWidth = s * .05; c.stroke();
+  boite(c, sx - s * .3, sy + s * .14, s * .6, s * .12, s * .05, "#5b666e");                           // bague de sortie
   c.restore();
 }
 function formeBloc(c, x, y, s) {              // d'une seule pièce, avec une cuvette arrondie sur le dessus
@@ -497,10 +604,7 @@ function dessinerBille(c, x, y, couleur, r, angle) {
   c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = r * .16; c.lineCap = "round";      // veine de verre qui tourne avec la bille
   for (const i of [0, Math.PI]) { c.beginPath(); c.arc(0, 0, r * .62, i + .3, i + 1.7); c.stroke(); }
   // un signe par couleur, pour qui distingue mal le rouge du bleu
-  c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath();
-  if (couleur === "rouge") c.arc(0, 0, r * .2, 0, 7);
-  else { c.moveTo(0, -r * .3); c.lineTo(r * .3, 0); c.lineTo(0, r * .3); c.lineTo(-r * .3, 0); }
-  c.fill(); c.restore();
+  c.fillStyle = "rgba(255,255,255,.9)"; signe(c, couleur, 0, 0, r * .3); c.restore();
   rond(c, x - r * .38, y - r * .45, r * .18, "rgba(255,255,255,.95)");
   c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = r * .08; c.beginPath(); c.arc(x, y, r * .86, .4, 1.9); c.stroke();
 }
@@ -537,10 +641,13 @@ function scene(c, n, v) {
   // éléments fixes (le bouton a la couleur de sa porte)
   const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
   const ouverte = etape ? etape.ouverte || z.ouverte && f > .7 : false;
+  const tapis = (x, y) => "<>".includes(n.fixes[B.cle(x, y)] || "#");
   for (const [x, y, t] of fixes) {
-    if (t === "#") continue;                       // les blocs passent devant les billes nichées dedans
+    if (t === "#" || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
     if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
+    else if (B.PORTE[t]) dessinerPorte(c, cx(x), cy(y), s, B.PORTE[t]);
+    else if (t === ">" || t === "<") dessinerTapis(c, cx(x), cy(y), s, t === ">" ? 1 : -1, tapis(x - 1, y), tapis(x + 1, y));
     else dessinerPiece(c, { type: "rampe", d: t === "D" ? 1 : -1 }, cx(x), cy(y), s, true);
   }
   for (const p of v.pieces) {
@@ -563,6 +670,7 @@ function scene(c, n, v) {
     dessinerBille(c, px, py, k, s * .25, angle);
   });
   for (const [x, y, t] of fixes) if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
+  for (const t of Object.values(B.tuyaux(n).t)) dessinerTuyau(c, t, s, cx, cy);
   for (const [px, py] of arretees) {                   // bille arrêtée : on la signale
     rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
     c.font = `bold ${s * .28}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("!", px + s * .24, py - s * .25);
@@ -575,10 +683,7 @@ function scene(c, n, v) {
     c.lineTo(x + s * .35, y + s * .52); c.quadraticCurveTo(x, y + s * .7, x - s * .35, y + s * .52); c.closePath();
     c.fillStyle = degrade(c, y, y + s * .62, COUL[k][1], COUL[k][2]); c.fill(); c.restore();
     c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
-    c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath();
-    if (k === "rouge") c.arc(x, y + s * .36, s * .07, 0, 7);
-    else { c.moveTo(x, y + s * .26); c.lineTo(x + s * .1, y + s * .36); c.lineTo(x, y + s * .46); c.lineTo(x - s * .1, y + s * .36); }
-    c.fill();
+    c.fillStyle = "rgba(255,255,255,.9)"; signe(c, k, x, y + s * .36, s * .1);
     const tx = cx(n[k].depart), ty = oy - s * 1.27;
     rond(c, tx, ty, s * .19, "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * .27}px sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(i + 1), tx, ty + s * .01);
@@ -659,16 +764,16 @@ function dessiner(maintenant) {
 const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
 
 /* ---------- boutons ---------- */
-$("jouer").onclick = () => { const i = N.findIndex((n, k) => !save.reussis[k + 1]); ouvrir(i < 0 ? 0 : i); };
+$("jouer").onclick = () => { const i = LISTES.aventure.findIndex((n, k) => !save.reussis[k + 1]); ouvrir(i < 0 ? 0 : i, "aventure"); };
 $("retour").onclick = accueil; $("r-accueil").onclick = accueil;
 $("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
 $("lacher").onclick = lacher;
 $("f-ok").onclick = fermerFiche;
-$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : niveau.bleue ? ["ordre", "rampe", "bloc"] : ["rampe", "bloc"]); };
+$("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : nbBilles(niveau) > 1 ? ["ordre", "rampe", "bloc"] : ["rampe", "bloc"]); };
 $("zero").onclick = () => { $("effacer").hidden = false; };
 $("e-non").onclick = () => { $("effacer").hidden = true; };
 $("e-oui").onclick = () => {                 // comme au premier lancement ; sons, statistiques et identifiant gardés
-  save.reussis = {}; save.vus = {}; persist();
+  save.reussis = {}; save.essais = {}; save.vus = {}; persist();
   $("effacer").hidden = true; accueil();
 };
 $("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
