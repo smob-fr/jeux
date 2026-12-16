@@ -13,6 +13,11 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Rien ne se traverse**.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** : fermée, elle arrête la bille (dessus ou à côté). **Bouton** : l'ouvre.
+- **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
+- **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
+- **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
+- **Tremplin** (pièce à poser) : la bille saute par-dessus la case d'à côté et retombe deux cases plus loin, une plus bas.
+- **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - Une bille arrêtée reste en place et gêne la suivante.
 - Poser : glisser la pièce (la case visée s'éclaire) ou toucher la réserve puis la case. Toucher une pièce posée : droite, puis gauche, puis retirée.
 
@@ -22,6 +27,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 - `moteur.js` : simulation pure et recherche de toutes les solutions (navigateur et Node).
 - `niveaux.js` : les 8 niveaux, écrits à la main à partir d'une recherche automatique.
+- `essais.js` : 10 niveaux d'essai (2 par nouvel élément), sur l'accueil, réussites dans `save.essais`.
+  Trouvés par `outils/concevoir-essais.cjs <element> [graine]`, qui s'appuie sur `outils/generateur.cjs`.
+- `moteur.js › resoudreVite` : toutes les solutions minimales, en ne posant qu'aux cases touchées par le trajet
+  (bien plus rapide que `resoudre`, vérifié égal par `verifier-niveaux.cjs`).
 - `index.html` : écrans (accueil, plateau, fiches « Nouveau ! », résultat), tutoriel, dessin canvas, sons.
   `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
 - `outils/verifier-niveaux.cjs` : solvabilité, aucune pièce inutile, bascule et bouton nécessaires.
@@ -30,6 +39,9 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - Sauvegarde `billes.v1` : uid, stats, son, reussis { numéro }, vus. Statistiques : `level_*`, mode `aventure`.
 
 ## État et suite
+
+- 0.6.0 : nouveaux éléments jouables dans « Essais », à faire valider par Sébastien sur téléphone avant de
+  générer les 500 niveaux (décisions : voir la mémoire du projet et le fil de discussion).
 
 - Fait : 8 niveaux (1 à 3 avec une seule bille ; la deuxième arrive au niveau 4 ; une troisième, bien plus tard), une fiche animée par élément (`FICHES`), guidage à la main aux niveaux 1 et 2, sons, sauvegarde et statistiques du kit.
 - Volontairement absent : carte, étoiles, vies, pubs, achats, générateur de niveaux.

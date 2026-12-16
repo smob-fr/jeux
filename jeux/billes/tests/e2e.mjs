@@ -95,6 +95,25 @@ await p.reload();
 ok(await p.evaluate(() => !Object.keys(__billes.save.reussis).length && !Object.keys(__billes.save.vus).length), "recommencer à zéro : progression effacée");
 await p.click("#jouer");
 ok(await p.isVisible("#fiche"), "recommencer à zéro : le tuto revient");
+// essais des nouveaux éléments : chacun joué avec sa solution, depuis l'accueil
+const ESSAIS = require("../essais.js");
+await p.reload();
+for (let i = 0; i < ESSAIS.length; i++) {
+  const n = ESSAIS[i];
+  await p.click(`#essais button >> nth=${i}`);
+  let vues = 0;
+  while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
+  ok(vues === n.fiches.length, `essai ${i + 1} : ${vues} élément(s) expliqué(s)`);
+  for (const s of n.solution) {
+    await p.click(`.piece[data-type="${s.type}"]`);
+    await toucher(s.x, s.y);
+    if (s.d === -1) await toucher(s.x, s.y);
+  }
+  await p.click("#lacher");
+  ok((await resultat()) === "Bravo !", `essai ${i + 1} « ${n.nom} » réussi avec sa solution`);
+  await p.click("#r-accueil");
+}
+ok(Object.keys(await p.evaluate(() => __billes.save.essais)).length === ESSAIS.length, "essais : réussites enregistrées à part");
 ok(!errs.length, "aucune erreur JavaScript" + (errs.length ? " : " + errs.join(" | ") : ""));
 await b.close(); srv.close();
 process.exit(echecs ? 1 : 0);
