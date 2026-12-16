@@ -67,6 +67,19 @@ const PREMIERS = {
   "1-10": { defi: 0.98, long: 3500, vmax: [1800, 2000], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.45, or: 0.15 },
     parcours: { graine: GRAINES["1-10"], amplitude: [152, 162], demi: [500, 530], ...TRONCONS }, indulgence: IND },
 };
+// Monde 2 en relief « crescendo » (16/12, demande du propriétaire : « Pingo devrait glisser première bosse, ensuite
+// deuxième bosse, pour aller chercher la 4e bosse […] pour aller de plus en plus haut ») : voir outils/crescendo.mjs.
+// Séries de 4 sauts (1, 2, 3 puis 4 bosses survolées, chacun plus haut), une colline pour souffler entre deux séries ;
+// pas de crevasses (plus tard, peut-être au monde 3). 2 séries au 2-1 … 2-4, 3 ensuite ; vitesse, défi de Plume
+// et banquise un peu plus durs d'un niveau à l'autre.
+const CRESCENDO = { sauts: 4, rampe: 300, chute: [220, 420, 780, 1250], tolerance: 0.94, repos: [500, 650], descente: [1000, 1150] };
+const GRAINES2 = { "2-1": 2101, "2-2": 2202, "2-3": 2303, "2-4": 2404, "2-5": 2505, "2-6": 2606, "2-7": 2707, "2-8": 2808, "2-9": 2909, "2-10": 3010 };
+for (let i = 1; i <= 10; i++) {
+  const id = `2-${i}`, t = (i - 1) / 9;
+  PREMIERS[id] = { defi: Math.round((0.95 + 0.04 * t) * 100) / 100, vmax: Math.round(1400 + 150 * t), marge: Math.round((5.5 - 1.5 * t) * 10) / 10,
+    ...SANS_SAUT, poissons: { bleu: 0.45, or: Math.round((0.15 + 0.05 * t) * 100) / 100 },
+    crescendo: { ...CRESCENDO, series: i <= 4 ? 2 : 3, graine: GRAINES2[id] }, indulgence: IND };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
