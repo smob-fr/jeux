@@ -222,6 +222,40 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
 - Premier essai écarté : `outils/vols.mjs` (relief dessiné sous l'enveloppe des vols de l'éventail, petites
   bosses en escalier) ; le propriétaire préfère des bosses semblables.
 
+### Monde 2 : relief « crescendo » (`plan.crescendo`, `outils/crescendo.mjs`, 16/12, 0.28.0)
+
+Demande du propriétaire : « Pingo devrait glisser première bosse, ensuite deuxième bosse, pour aller chercher la 4e
+bosse […] pour aller de plus en plus haut », en faisant « très attention au plaisir de glisse » (validé sur maquette).
+- **Séries de 4 sauts** : le 1er passe 1 bosse, puis 2, 3 et 4, chacun plus haut ; entre deux séries, une **grande
+  colline pour souffler** (longue montée douce où l'élan au-delà de la vitesse maximale s'estompe, sommet assez large
+  pour ne pas s'envoler : courbure × v² < G). 2 séries au 2-1 … 2-4 (~2 250 m, 32 s), 3 ensuite (~3 650 m, 49-51 s).
+- **Chaque saut part d'une vraie bosse de décollage** (montée de 300 px, pente 0,95, toujours la même) : jamais de
+  bosse « molle ». Mesuré au monde 1 (bon joueur) : après un grand saut et une glisse parfaite, 1 saut suivant sur 4
+  montait moins de moitié aussi haut (160-500 px au lieu de 800-1 200), à vitesse égale ou plus grande : il partait
+  d'une bosse prise dans une longue descente du parcours, dont la montée ne fait que 150 px à 27° (le relief descend
+  en même temps). Le monde 1 n'est pas changé (demande : « uniquement le 2 ») ; à corriger plus tard si le
+  propriétaire le demande.
+- **Construit par le vol** : le relief est posé au fur et à mesure en faisant jouer le geste enseigné **sans piqué**
+  (appuie dans les descentes, lâche ailleurs, décidé par tranches de 1/60 s comme les appuis enregistrés) avec le
+  moteur. Pour chaque saut : rampe de décollage, vol calculé à `tolerance` (0,94) × la vitesse ; la crête de la bosse
+  cible est 110 px sous ce vol lent, là où il est descendu de `chute` (220, 420, 780, 1 250 px selon le saut) ;
+  k − 1 bosses en escalier bien sous le vol (280 px) ; la descente cible (pente 0,95) est allongée jusqu'à ce que le
+  vol à pleine vitesse y retombe aussi (aux trois quarts au plus). 6 % de vitesse en moins retombe ~900 px plus tôt,
+  d'où ces longues descentes.
+- **Plume, les poissons et la banquise suivent ce geste** (pas le faisceau : il coupait les séries en piquant tôt et
+  cognait) : Plume rejoue exactement le crescendo, 0 « Boum ». Hauteur au-dessus de la neige par série (Plume) :
+  2-1 577, 1 305, 1 482, 1 561 px ; 2-10 771, 1 478, 1 677, 1 767 px ; glisse parfaite à chaque saut.
+- Vitesse maximale basse (1 400 au 2-1 → 1 550 au 2-10) : la vitesse se gagne par les glisses parfaites de la série
+  (bonus × 1,27 gardé dans les descentes), et retombe sur la colline. Même indulgence que le monde 1.
+- **Pas de crevasses** au monde 2 (choix du propriétaire : peut-être au monde 3). Fiche « Nouveau ! » du 2-1 :
+  « Les grandes séries » (`NOUVEAUX.serie`, vignette de sauts de plus en plus grands) ; la fiche « La crevasse »
+  reste pour plus tard.
+- Défi de Plume (Médium) : × 0,95 au 2-1 → × 0,99 au 2-10 ; banquise 5,5 s → 4 s derrière le parcours de Plume.
+  Mesures (`eventail.mjs`) : bon joueur 31 s (2-1) à 51 s (2-10), 100 % des atterrissages en descente, 0 « Boum » ;
+  avec 0,1 s de retard au sol, pareil ; 0,2 s : 2 à 3 « Boum », arrive ; débutant : arrive jusqu'au 2-7 (il fait
+  presque le geste de construction), rattrapé aux 2-8 à 2-10. Le monde 2 est donc facile à finir ; la difficulté
+  est de battre Plume.
+
 ### Tutoriel guidé du 1-1 et Plume, la monitrice de glisse (08/12)
 
 Demande du propriétaire : un tutoriel « comme Mélo Pop » (kit `Tutoriel` : main, projecteur, bulle) et un
@@ -376,12 +410,12 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
 | 1-1 → 1-10 | **parcours** réguliers (voir plus haut), 2 400 → 3 500 m, vitesse [1 500, 1 700] → [1 800, 2 000] | par-dessus 3 à 4 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 4,5 s (après le geste enseigné) |
-| monde 2 | 140 → 170 | 90 → 92 % | 50 → 80 % des sauts | 6,5 → 5 s |
+| 2-1 → 2-10 | **crescendo** (voir plus haut), 2 puis 3 séries de 4 sauts, 2 250 → 3 800 m, vitesse 1 400 → 1 550 | 1, 2, 3 puis 4 bosses par saut | non | 5,5 → 4 s (après Plume) |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, crevasse au 2-1. **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes séries au 2-1 (fiche « Les grandes séries » ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -392,7 +426,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'anticiper).
+du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus des crevasses demandent d’anticiper).
 
 ### Interface (`index.html`)
 
@@ -407,7 +441,7 @@ du monde 2, rien du monde 3 (les sauts au-dessus des crevasses demandent d'antic
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.27.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.28.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -456,8 +490,11 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - **Toucher en l'air** : piquer vers la neige. Plus de salto au doigt (12/12 : ils partaient « tout seuls » quand on
   voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, **en l'air** :
   **à l'apogée** (0.25.0, demande du propriétaire : en fin de vol, il gênait le piqué) d'un **grand saut** seulement
-  (plus de 1 250 px de haut, `SALTO_HAUT`, 0.25.1 : « pas tout le temps » ; le bon joueur vole à 500-1 100 px
-  presque à chaque bosse, au-delà de 1 250 px c'est 1 à 3 sauts par niveau), sans appuyer, s'il reste au moins 0,75 s avant l'atterrissage, il fait un tour complet en 0,5 s
+  (plus de 1 250 px au-dessus de la neige au sommet, `SALTO_HAUT`, 0.25.1 : « pas tout le temps » ; le bon joueur vole à 500-1 100 px
+  presque à chaque bosse au monde 1, au-delà de 1 250 px c'est 1 à 3 sauts par niveau ; au monde 2, les sauts 2 à 4 de chaque série
+  le dépassent : seuil à confirmer par le propriétaire après essai), sans appuyer, s'il reste assez de temps avant l'atterrissage, il fait
+  un tour complet en 0,5 s **centré sur le sommet** (0.28.0 : avant, il commençait au sommet et se faisait en redescendant ; le sommet est
+  prévu pendant la montée, dans vy / G secondes ; lent au début et à la fin, tête en bas pile au plus haut)
   (`majSaltoJoie`, `g.atterrissagePrevu().t` ; un par vol ; dessin seulement, la physique ne change pas ; pas avec
   `prefers-reduced-motion`). En 0.24.0, il le faisait à la fin du vol. En 0.23.0, il le faisait après
   l'atterrissage, au sol : refusé par le propriétaire (« les saltos doivent se faire en l'air, pas par terre »).

@@ -504,27 +504,36 @@ let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
 // Salto de joie : au sommet d'un grand vol, Pingo fait tout seul un salto (dessin seulement : la physique ne change
 // pas). Le propriétaire : « les saltos doivent se faire en l'air, pas par terre », puis « à l'apogée » : en fin de vol,
-// il gênait au moment de piquer ou de viser la descente.
+// il gênait au moment de piquer ou de viser la descente. 0.28.0 (« il faut que le salto soit à l'apogée du saut, le
+// plus haut possible ») : il commençait au sommet et se faisait donc en redescendant ; maintenant il est centré sur le
+// sommet (prévu pendant la montée : dans vy / G secondes), tête en bas pile au plus haut.
 const SALTO_JOIE = 0.5;       // sa durée (s de jeu)
 // seulement sur un grand saut (0.25.1, demande du propriétaire : « pas tout le temps ») : au monde 1, le bon
 // joueur vole à 500-1 100 px de haut presque à chaque bosse ; au-delà de 1 250 px, 1 à 3 sauts par niveau.
+// (hauteur au-dessus de la neige, au sommet prévu)
 const SALTO_HAUT = 1250;
 let saltoJoie = null;         // { t0, duree } en temps de jeu, ou null
-let saltoVol = false;         // déjà un salto pendant ce vol
+let saltoVol = false;         // salto déjà décidé (fait ou non) pendant ce vol
 function majSaltoJoie() {
   const p = g.p;
   if (p.ground) { saltoJoie = null; saltoVol = false; return; }
-  if (saltoJoie || saltoVol || reduit || hold || p.vy > 0 || p.maxH < SALTO_HAUT) return;
-  // au sommet du vol (il vient de cesser de monter) : le salto est fini bien avant la fin du vol, quand il faut viser
-  const a = g.atterrissagePrevu();
-  saltoVol = true;
-  if (a && a.t >= SALTO_JOIE + 0.25) saltoJoie = { t0: g.time, duree: SALTO_JOIE };
+  if (saltoJoie || saltoVol || reduit) return;
+  // sommet prévu (sans appuyer) : dans tA secondes, à la hauteur yA
+  const tA = p.vy / Pingo.G;
+  if (tA > SALTO_JOIE / 2) return;            // trop tôt : on attend d'être à un demi-salto du sommet
+  saltoVol = true;                            // décidé une fois par vol
+  if (hold || tA <= 0) return;                // il pique, ou le sommet est déjà passé
+  const xA = p.x + p.vx * tA, yA = p.y + p.vy * tA - Pingo.G * tA * tA / 2;
+  if (yA - g.terrain.h(xA) < SALTO_HAUT) return;
+  const a = g.atterrissagePrevu();            // assez de temps pour finir le salto avant de viser la descente
+  if (a && a.t >= tA + SALTO_JOIE / 2 + 0.25) saltoJoie = { t0: g.time, duree: 2 * tA };
 }
 function angleSaltoJoie() {
   if (!saltoJoie) return 0;
   const a = (g.time - saltoJoie.t0) / saltoJoie.duree;
   if (a >= 1) { saltoJoie = null; return 0; }
-  return Math.PI * 2 * (1 - (1 - a) * (1 - a));
+  // lent au début et à la fin, rapide au milieu : tête en bas (un demi-tour) au sommet
+  return Math.PI * 2 * (a < 0.5 ? 2 * a * a : 1 - 2 * (1 - a) * (1 - a));
 }
 let aide = null;             // aides de rythme ou de salto
 let camera = null;
@@ -1283,6 +1292,7 @@ const NOUVEAUX = {
   or: { titre: "Le poisson d'or", texte: "Il vaut 5 poissons, et il est encore plus haut. Prends un maximum d'élan dans les descentes, puis vole !" },
   banquise: { titre: "La banquise", texte: "Elle fond derrière toi et te suit. Si elle te rattrape, plouf ! Glisse bien pour rester devant : la jauge « Banquise » se remplit quand elle se rapproche." },
   defi: { titre: "Plume te défie !", texte: "Tu sais glisser : Plume ne t'attend plus. Elle file vers l'igloo : arrive avant elle pour gagner la 3ᵉ étoile. La 2ᵉ, ce sont toujours les poissons." },
+  serie: { titre: "Les grandes séries", texte: "Chaque saut va plus loin que le précédent : 1 bosse, puis 2, 3 et 4 ! Doigt levé au sommet, retombe dans la descente en glisse parfaite : tu gardes ton élan et tu montes de plus en plus haut." },
   eau: { titre: "La crevasse", texte: "Une crevasse pleine d'eau te sépare de la bosse d'en face. Prends assez d'élan pour la survoler : si tu tombes dedans, tu perds toute ta vitesse !" },
 };
 // Vignette de la fiche « Nouveau ! » : le poisson, ou une crevasse entre deux bosses.
@@ -1320,6 +1330,21 @@ function dessinerNouveau(cx, w, h, type) {
       cx.fillStyle = "#ff9d2e"; cx.beginPath(); cx.moveTo(15, -4); cx.lineTo(20, -2); cx.lineTo(15, 0); cx.fill();
       cx.restore();
     }
+    return;
+  }
+  if (type === "serie") {   // des bosses, et des sauts de plus en plus grands (pointillés)
+    cx.fillStyle = "#eaf6ff";
+    cx.beginPath(); cx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4) cx.lineTo(x, h * 0.62 + (x / w) * h * 0.25 - Math.max(0, Math.cos(x / 9.5)) * h * 0.1);
+    cx.lineTo(w, h); cx.fill();
+    cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.setLineDash([4, 4]);
+    let x0 = 10;
+    for (const [L, H] of [[28, 0.16], [44, 0.3], [62, 0.46]]) {
+      const y0 = h * 0.55 + (x0 / w) * h * 0.25;
+      cx.beginPath(); cx.moveTo(x0, y0); cx.quadraticCurveTo(x0 + L / 2, y0 - H * h * 2, x0 + L, y0 + h * 0.08); cx.stroke();
+      x0 += L + 4;
+    }
+    cx.setLineDash([]);
     return;
   }
   if (type !== "eau") return drawFish(w / 2, h / 2 + 4, 1.25, type, 300, cx);
