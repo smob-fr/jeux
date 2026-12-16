@@ -40,7 +40,8 @@
    *  Si c'est la case d'arrivée, en dessous, qui est prise, la bille passe sur le côté et reste posée dessus.
    *  Un tremplin fait rebondir la bille par-dessus la case d'à côté : elle redescend deux cases plus loin, sur la même
    *  ligne (cette case doit être libre, comme pour une rampe), puis continue de tomber. Le saut passe haut : les deux cases
-   *  au-dessus (celle qu'elle survole et celle où elle retombe) doivent aussi être libres. */
+   *  au-dessus (celle qu'elle survole et celle où elle retombe) doivent aussi être libres, sans aucun élément fixe
+   *  (sauf une trappe ouverte). */
   function simuler(niveau, pieces, leger) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
     const { t: tubes, corps } = niveau._tuyaux || tuyaux(niveau);
@@ -86,7 +87,9 @@
         } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
           const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
           // sur la première ligne, pas de place au-dessus : la bille sortirait du cadre
-          const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1) || (posees.has(cle(x, b.y - 1)) ? "rampe" : null));
+          // la courbe passe dans la case : rien de fixe ne doit s'y trouver (tapis, bouton, porte…), sauf une trappe ouverte
+          const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1)
+            || (posees.has(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && fixes[cle(x, b.y - 1)] !== "T" ? "element" : null));
           const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
           const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile

@@ -282,7 +282,7 @@ const FICHES = {
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
-  bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre, pour elle ou pour la suivante.",
+  bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre pour toutes : la porte disparaît, on passe par tous les côtés.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
 let file = [], rang = 0, demo = null;
@@ -530,7 +530,7 @@ function finChute() {
   } else {
     K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau" };
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
     const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée dans le creux d'un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
@@ -688,17 +688,21 @@ function dessinerBloc(c, x, y, s) {
   c.save(); formeBloc(c, x, y, s); c.clip(); formeBloc(c, x, y + s * .045, s);      // liseré clair sur le bord
   c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = s * .04; c.stroke(); c.restore();
 }
-function dessinerTrappe(c, x, y, s, ouverte) {
-  boite(c, x - s * .46, y - s * .46, s * .92, s * .92, s * .08, "rgba(35,14,50,.55)");
-  const w = ouverte ? s * .1 : s * .45;
-  for (const i of [-1, 1]) {
-    const x0 = i < 0 ? x - s * .46 : x + s * .46 - w;
-    c.save(); ombre(c, s);
-    boite(c, x0, y - s * .46, w, s * .92, s * .05, degrade(c, y - s * .46, y + s * .46, "#c79bf0", "#7b46b8"));
-    c.restore();
-    if (!ouverte) for (let k = -1; k <= 1; k++) boite(c, x0 + s * .06, y + k * s * .24 - s * .025, w - s * .12, s * .05, s * .025, "rgba(255,255,255,.4)");
+function dessinerTrappe(c, x, y, s, ouverte, g, d, h, bas) {
+  // la porte fermée occupe toute sa case (ou plusieurs cases voisines, soudées) ; ouverte, elle disparaît
+  const L = x - s * (g ? .5 : .46), R = x + s * (d ? .5 : .46), T = y - s * (h ? .5 : .46), Bo = y + s * (bas ? .5 : .46);
+  const r = s * .1, rr = [!g && !h ? r : 0, !d && !h ? r : 0, !d && !bas ? r : 0, !g && !bas ? r : 0];
+  if (ouverte) {
+    c.save(); c.setLineDash([s * .08, s * .07]); c.strokeStyle = "rgba(199,155,240,.55)"; c.lineWidth = s * .035;
+    c.beginPath();
+    if (!h) { c.moveTo(L, T); c.lineTo(R, T); } if (!bas) { c.moveTo(L, Bo); c.lineTo(R, Bo); }
+    if (!g) { c.moveTo(L, T); c.lineTo(L, Bo); } if (!d) { c.moveTo(R, T); c.lineTo(R, Bo); }
+    c.stroke(); c.restore();
+    return;
   }
-  if (!ouverte) { rond(c, x, y, s * .1, "#f4d27a"); rond(c, x, y - s * .015, s * .032, "#5a3b0a"); boite(c, x - s * .015, y - s * .01, s * .03, s * .06, 0, "#5a3b0a"); }
+  c.save(); ombre(c, s); c.fillStyle = degrade(c, T, Bo, "#c79bf0", "#7b46b8", "#5a2c91"); c.beginPath(); c.roundRect(L, T, R - L, Bo - T, rr); c.fill(); c.restore();
+  for (let k = -1; k <= 1; k++) boite(c, L + s * .06, y + k * s * .26 - s * .03, R - L - s * .12, s * .06, s * .03, "rgba(255,255,255,.35)");
+  rond(c, x, y, s * .13, "#f4d27a"); rond(c, x, y - s * .02, s * .042, "#5a3b0a"); boite(c, x - s * .02, y - s * .01, s * .04, s * .08, 0, "#5a3b0a");
 }
 function dessinerBouton(c, x, y, s, appuye) {
   c.save(); ombre(c, s);
@@ -756,7 +760,7 @@ function scene(c, n, v) {
   const tapis = (x, y) => "<>".includes(n.fixes[B.cle(x, y)] || "#");
   for (const [x, y, t] of fixes) {
     if (t === "#" || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
-    if (t === "T") dessinerTrappe(c, cx(x), cy(y), s, ouverte);
+    if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T"; dessinerTrappe(c, cx(x), cy(y), s, ouverte, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1)); }
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
     else if (B.PORTE[t]) dessinerPorte(c, cx(x), cy(y), s, B.PORTE[t]);
     else if (t === ">" || t === "<") dessinerTapis(c, cx(x), cy(y), s, t === ">" ? 1 : -1, tapis(x - 1, y), tapis(x + 1, y));

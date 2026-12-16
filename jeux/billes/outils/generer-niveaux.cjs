@@ -5,6 +5,7 @@
 //   node outils/generer-niveaux.cjs plan                 affiche le plan (classe, taille, éléments) sans rien chercher
 //   node outils/generer-niveaux.cjs chercher [de] [a]     cherche les niveaux manquants (en lancer plusieurs en parallèle ;
 //                                                        effacer les gen/*.verrou laissés par un chercheur arrêté)
+//   node outils/generer-niveaux.cjs portes               soude une 2e case à certaines portes des niveaux déjà trouvés
 //   node outils/generer-niveaux.cjs assembler            écrit niveaux.js à partir des niveaux trouvés
 const fs = require("fs"), path = require("path");
 const B = require("../moteur.js"), G = require("./generateur.cjs");
@@ -135,6 +136,27 @@ function essai(spec, r) {
   return n;
 }
 
+/** Une porte sur trois environ (à partir du 20) devient une porte de deux cases : on soude une case voisine,
+ *  si le niveau reste bon (solution, aucune pièce inutile, bouton nécessaire). Graine propre au niveau. → niveau */
+function doublerPorte(n, num) {
+  const t = Object.keys(n.fixes).find((c) => n.fixes[c] === "T");
+  if (!t || num < 20 || Object.values(n.fixes).filter((v) => v === "T").length > 1) return n;
+  const r = G.hasard(num * 31 + 7);
+  if (r() > .4) return n;
+  const [x, y] = t.split(",").map(Number), { corps } = B.tuyaux(n);
+  for (const [dx, dy] of r.melange([[1, 0], [-1, 0], [0, 1], [0, -1]])) {
+    const a = x + dx, b = y + dy, c = B.cle(a, b);
+    if (a < 0 || a >= n.l || b < 1 || b >= n.h || n.fixes[c] || corps.has(c) || n.solution.some((p) => p.x === a && p.y === b)) continue;
+    const n2 = { ...n, fixes: { ...n.fixes, [c]: "T" } };
+    if (!B.simuler(n2, n2.solution).gagne || B.simuler(n2, []).gagne) continue;
+    const k = n2.solution.length;
+    if (B.resoudreVite(n2, n2.stock, 4e5, 1, k - 1).solutions.length) continue;
+    if (B.resoudreVite(sans(n2, (v) => v === "O"), n2.stock, 4e5, 1).solutions.length) continue;
+    return n2;
+  }
+  return n;
+}
+
 function fichesDe(n, niveau) {
   const f = [];
   if (n === ARRIVEE.porte) f.push("porte");
@@ -165,12 +187,23 @@ function chercher(de, a) {
       if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
       niveau = essai(s, r);
     }
+    niveau = doublerPorte(niveau, n);
     const sortie = { nom: spec.nom || "", l: niveau.l, h: niveau.h, fixes: niveau.fixes };
     for (const c of B.COULEURS) if (niveau[c]) sortie[c] = niveau[c];
     Object.assign(sortie, { stock: niveau.stock, solution: niveau.solution, fiches: spec.fiches || fichesDe(n), classe: spec.classe, mesure: niveau.mesure });
     fs.writeFileSync(fichier(n), JSON.stringify(sortie));
     fs.rmSync(fichier(n) + ".verrou", { force: true });
     console.log(`${n} ${spec.classe} ${niveau.l}×${niveau.h} ${spec.types.join("+")} [${(spec.elements || []).join(",")}] ${tentative} essais ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+}
+
+/** Applique doublerPorte aux niveaux déjà trouvés (gen/), sans les chercher de nouveau. */
+function portes() {
+  for (let n = 1; n <= TOTAL; n++) {
+    if (!fs.existsSync(fichier(n))) continue;
+    const v = JSON.parse(fs.readFileSync(fichier(n), "utf8"));
+    const w = doublerPorte(v, n);
+    if (w !== v) { fs.writeFileSync(fichier(n), JSON.stringify(w)); console.log(n, "porte de deux cases"); }
   }
 }
 
@@ -205,4 +238,5 @@ if (require.main === module) {
   if (quoi === "plan") plan();
   else if (quoi === "chercher") chercher(+de, +a);
   else if (quoi === "assembler") assembler();
+  else if (quoi === "portes") portes();
 }

@@ -12,11 +12,13 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste dans son creux.
 - **Rien ne se traverse**.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
-- **Trappe** : fermée, elle arrête la bille (dessus ou à côté). **Bouton** : l'ouvre.
+- **Trappe** (porte violette) : fermée, elle occupe toute sa case et arrête la bille (dessus ou à côté). **Bouton** : l'ouvre
+  pour toutes les billes suivantes ; ouverte, elle disparaît (pointillé) et on y entre par tous les côtés. Deux trappes
+  voisines forment une porte de deux cases (dessinées soudées) ; `generer-niveaux.cjs portes` en soude à certains niveaux.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres : jamais sur la première ligne.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - Une bille arrêtée reste en place et gêne la suivante.
 - Poser : glisser la pièce (la case visée s'éclaire) ou toucher la réserve puis la case. Toucher une pièce posée : droite, puis gauche, puis retirée.
