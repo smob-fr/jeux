@@ -100,10 +100,11 @@ const ESSAIS = require("../essais.js");
 await p.reload();
 for (let i = 0; i < ESSAIS.length; i++) {
   const n = ESSAIS[i];
+  const attendues = await p.evaluate((f) => f.filter((x) => !__billes.save.vus["f_" + x]).length, n.fiches);   // déjà vues : pas remontrées
   await p.click(`#essais button >> nth=${i}`);
   let vues = 0;
   while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
-  ok(vues === n.fiches.length, `essai ${i + 1} : ${vues} élément(s) expliqué(s)`);
+  ok(vues === attendues, `essai ${i + 1} : ${vues} élément(s) expliqué(s)`);
   for (const s of n.solution) {
     await p.click(`.piece[data-type="${s.type}"]`);
     await toucher(s.x, s.y);

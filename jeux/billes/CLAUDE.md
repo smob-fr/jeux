@@ -16,7 +16,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille saute par-dessus la case d'à côté et retombe deux cases plus loin, une plus bas.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - Une bille arrêtée reste en place et gêne la suivante.
 - Poser : glisser la pièce (la case visée s'éclaire) ou toucher la réserve puis la case. Toucher une pièce posée : droite, puis gauche, puis retirée.
@@ -29,6 +29,9 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - `niveaux.js` : les 8 niveaux, écrits à la main à partir d'une recherche automatique.
 - `essais.js` : 10 niveaux d'essai (2 par nouvel élément), sur l'accueil, réussites dans `save.essais`.
   Trouvés par `outils/concevoir-essais.cjs <element> [graine]`, qui s'appuie sur `outils/generateur.cjs`.
+  Les 4 exemples (facile, moyen, difficile, grand plateau) viennent de `generateur.cjs › construire` (pièces posées
+  sur le trajet) puis `affiner` (ajoute des blocs jusqu'à supprimer les solutions plus courtes ou trop nombreuses).
+  Lent au-delà de 4 pièces : à accélérer avant les 500 niveaux.
 - `moteur.js › resoudreVite` : toutes les solutions minimales, en ne posant qu'aux cases touchées par le trajet
   (bien plus rapide que `resoudre`, vérifié égal par `verifier-niveaux.cjs`).
 - `index.html` : écrans (accueil, plateau, fiches « Nouveau ! », résultat), tutoriel, dessin canvas, sons.

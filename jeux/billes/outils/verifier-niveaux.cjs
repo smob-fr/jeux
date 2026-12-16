@@ -38,6 +38,9 @@ for (const [nom, obtenu, attendu] of [
   ["porte d'une autre couleur : la bille s'arrête", trajetDe({ fixes: { "1,2": "r" }, bleue: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,1 1,1!porte"],
   ["tapis : poussée jusqu'au bout, puis chute", trajetDe({ fixes: { "1,1": ">", "2,1": ">" }, rouge: { depart: 1, arrivee: 3 } }), "1,-1 1,0 1,1 2,1 3,1 3,2 3,3 3,4 3,5"],
   ["tuyau : la bille ressort par l'autre bout", trajetDe({ fixes: { "0,1": "E1", "3,3": "S1" }, rouge: { depart: 0, arrivee: 3 } }), "0,-1 0,0 0,1 3,3 3,4 3,5"],
+  ["tremplin : case d'arrivée prise, la bille reste dessus", trajetDe({ fixes: { "3,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
+  ["tremplin : pas la place au-dessus, la bille reste dessus", trajetDe({ fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
+  ["tremplin : bloc au-dessus de l'arrivée, la bille reste dessus", trajetDe({ fixes: { "3,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
 ]) {
   console.log(`${obtenu === attendu ? "✓" : "✗"} ${nom}`);
