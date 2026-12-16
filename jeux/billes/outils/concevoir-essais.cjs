@@ -25,15 +25,16 @@ const SPECS = {
     },
     utile: (n, rech, pieces) => B.simuler(n, pieces).etapes.some((e) => e.billes.some((b) => n.fixes[B.cle(b.x, b.y)] === "E1"))
       && nbSol(sans(n, (v) => /^[ES]/.test(v))) !== rech.solutions.length }),
-  tremplin: (r, dur) => ({ l: r.entier(5, 6), h: r.entier(5, 6), billes: dur ? 2 : 1, pieces: dur ? 3 : 2, blocs: [1, 3],
-    types: dur ? ["tremplin", "rampe", "rampe"] : ["tremplin", "rampe"] }),
+  tremplin: (r, dur) => ({ l: r.entier(5, 6), h: r.entier(5, 6), billes: 1, pieces: dur ? 3 : 2, blocs: [1, 3],
+    types: dur ? ["tremplin", "rampe", "rampe"] : ["tremplin", "rampe"],
+    utile: (n, rech, pieces) => pieces.some((p) => p.type === "tremplin" && n.fixes[B.cle(p.x + p.d, p.y)] === "#") }),   // il saute un bloc
   verte: (r, dur) => ({ l: 5, h: r.entier(5, 6), billes: 3, pieces: dur ? 3 : 2, blocs: [0, 2], exigeant: dur }),
 };
 const r = G.hasard(+graine);
 for (const dur of [false, true]) {
   console.log(`--- ${quoi} ${dur ? "plus dur" : "facile"}`);
   for (let i = 0; i < +nombre; i++) {
-    const n = G.trouver(SPECS[quoi](r, dur), r, (n) => B.resoudreVite(n).solutions.length <= (dur ? 3 : 6), 3000);
+    const n = G.trouver(SPECS[quoi](r, dur), r, (n) => B.resoudreVite(n).solutions.length <= (dur ? 8 : 10), 3000);
     if (n) console.log(JSON.stringify({ l: n.l, h: n.h, fixes: n.fixes, rouge: n.rouge, bleue: n.bleue, verte: n.verte, stock: n.stock, solution: n.solution }), "mesure", n.mesure);
   }
 }

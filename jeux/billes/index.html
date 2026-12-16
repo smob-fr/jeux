@@ -28,7 +28,10 @@
   #titre { text-align: center; font-weight: bold; }
   #zone { flex: 1; width: 100%; max-width: 420px; min-height: 0; position: relative; }
   #plateau { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  #stock { display: flex; gap: 12px; justify-content: center; }
+  #stock { display: flex; gap: 8px; justify-content: center; max-width: 420px; width: 100%; }
+  #stock .piece { flex: 0 1 auto; min-width: 0; padding: 4px 10px; font-size: 15px; }
+  #stock.trois .piece { padding: 4px 6px; font-size: 13px; gap: 3px; }
+  #stock.trois .piece canvas { width: 30px; height: 30px; }
   .piece { display: flex; align-items: center; gap: 6px; background: #5a3822; color: #fff4e0; box-shadow: 0 4px 0 #2a180f; border: 3px solid transparent; padding: 4px 12px; touch-action: none; }
   .piece.choisie { border-color: #ffd257; }
   .piece canvas { width: 40px; height: 40px; }
@@ -54,7 +57,7 @@
   <button id="jouer">Jouer</button>
   <div id="niveaux"></div>
   <h2>Essais des nouveaux éléments</h2>
-  <p>Deux niveaux par élément, à tester avant les 500 niveaux.</p>
+  <p>Deux niveaux par élément, puis quatre exemples de niveaux, à tester avant les 500 niveaux.</p>
   <div id="essais"></div>
   <div class="bas">
     <button class="petit" id="son"></button>
@@ -224,7 +227,7 @@ const FICHES = {
     niveau: demoNiveau({ fixes: { "0,1": ">", "1,1": ">" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
   tuyau: { titre: "Le tuyau", texte: "La bille entre par le haut du tuyau et ressort par l'autre bout. Ailleurs, le tuyau l'arrête, et rien ne se pose dessus.",
     niveau: demoNiveau({ h: 4, fixes: { "0,1": "E1", "2,2": "S1" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
-  tremplin: { titre: "Le tremplin", texte: "La bille descend la piste et s'envole : elle passe par-dessus la case d'à côté, même un bloc, et retombe deux cases plus loin, une plus bas.",
+  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Il lui faut de la place : la case d'arrivée et les deux cases au-dessus doivent être libres.",
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
@@ -255,6 +258,7 @@ function majStock() {
     b.classList.toggle("choisie", t === choisie && reste(t) > 0);
     b.disabled = reste(t) <= 0;
     b.hidden = !niveau.stock[t];
+    $("stock").classList.toggle("trois", B.TYPES.filter((x) => niveau.stock[x]).length > 2);
     b.querySelector("span").textContent = `${NOM_PIECE[t]} × ${reste(t)}`;
   }
   $("lacher").disabled = etat !== "pose";
@@ -390,7 +394,7 @@ function trajet(n, r, poses) {
       return [b.x, j < 0 ? b.y : ou[j].y - .5];                              // posée sur l'autre bille
     }
     if ("<>".includes(n.fixes[B.cle(b.x, b.y)] || "#")) return [b.x, b.y];          // posée sur le tapis
-    if (poses.some((p) => p.x === b.x && p.y === b.y && p.type === "tremplin")) return [b.x - .25 * sens(k, b.x, b.y), b.y - .27];   // en haut de la piste
+    if (poses.some((p) => p.x === b.x && p.y === b.y && p.type === "tremplin")) return [b.x, b.y];   // posée sur la toile
     const d = sens(k, b.x, b.y);
     return d ? [b.x - .1 * d, b.y - .03] : [b.x, b.y];                       // arrivée sur le haut d'une pente
   };
@@ -409,10 +413,13 @@ function trajet(n, r, poses) {
       for (const [x, y] of B.tuyaux(n).t[fa[1]].route) pts.push([x, y]);
       pts.push([zx, zy]);
     } else if (fa === ">" || fa === "<") pts.push([zx, zy]);                 // poussée par le tapis
-    else if (saut && z.x !== a.x) {                   // descend la piste, quitte le bec et vole par-dessus la case
-      const p = [a.x + .44 * d, a.y - .18], q = [a.x + 1.2 * d, a.y - .75];
-      pts.push([a.x, a.y - .07], [a.x + .2 * d, a.y - .05], p);
-      for (let j = 1; j <= 20; j++) { const u = j / 20, v = 1 - u; pts.push([v * v * p[0] + 2 * v * u * q[0] + u * u * zx, v * v * p[1] + 2 * v * u * q[1] + u * u * zy]); }
+    else if (saut && z.x !== a.x) {                   // rebond : une courbe haute au-dessus de la case d'à côté, puis la chute
+      const P = [[a.x, a.y], [a.x + .3 * d, a.y - 1.35], [a.x + 1.55 * d, a.y - 1.2], [a.x + 2 * d, a.y]];
+      for (let j = 1; j <= 24; j++) {
+        const u = j / 24, v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+        pts.push([0, 1].map((e) => w.reduce((acc, wi, m) => acc + wi * P[m][e], 0)));
+      }
+      pts.push([zx, zy]);
     } else if (z.x !== a.x && a.y >= 0 && z.y === a.y) pts.push([a.x + .45 * d, a.y + .1], [zx, zy]);   // d'une rampe sur un tapis
     else if (z.x !== a.x && a.y >= 0) {               // elle quitte une rampe : le long de la pente, puis en courbe
       const d = z.x - a.x, p = [a.x + .45 * d, a.y + .14], q = [a.x + .95 * d, a.y + .3];
@@ -516,16 +523,21 @@ function dessinerPiece(c, p, x, y, s, fixe) {
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();
 }
-/** Le tremplin : une piste qui descend vers le côté où part la bille, puis remonte en bec pour la lancer. */
+/** Le tremplin : une toile élastique sur ressorts, penchée vers le côté où elle renvoie la bille. */
 function dessinerTremplin(c, d, x, y, s) {
-  c.save(); c.translate(x, y); c.scale(d, 1);
-  const piste = () => { c.beginPath(); c.moveTo(-s * .45, -s * .28); c.quadraticCurveTo(-s * .05, s * .25, s * .2, s * .22); c.quadraticCurveTo(s * .38, s * .2, s * .46, s * .04); };
+  c.save(); c.translate(x, y + s * .3); c.scale(d, 1);
   c.save(); ombre(c, s);
-  c.fillStyle = degrade(c, 0, s * .45, "#5aa6a0", "#2a5e5a");                       // deux pieds
-  c.fillRect(-s * .42, -s * .2, s * .07, s * .65); c.fillRect(s * .1, s * .22, s * .07, s * .23);
-  piste(); c.lineCap = "round"; c.lineWidth = s * .13; c.strokeStyle = degrade(c, -s * .1, s * .4, "#9ff0e6", "#2d9b8f"); c.stroke();
+  c.fillStyle = degrade(c, -s * .2, s * .16, "#5aa6a0", "#2a5e5a");                 // pieds
+  c.fillRect(-s * .38, -s * .08, s * .06, s * .24); c.fillRect(s * .32, s * .04, s * .06, s * .12);
   c.restore();
-  piste(); c.lineWidth = s * .03; c.strokeStyle = "rgba(255,255,255,.6)"; c.stroke();
+  c.rotate(.3);                                                                        // plus haute du côté d'où vient le rebond
+  c.strokeStyle = "#c9d1d6"; c.lineWidth = s * .025;                                   // ressorts
+  for (const k of [-.3, -.1, .1, .3]) { c.beginPath(); c.moveTo(k * s, -s * .02); for (let z = 1; z <= 4; z++) c.lineTo(k * s + (z % 2 ? s * .03 : -s * .03), -s * .02 + z * s * .03); c.stroke(); }
+  c.save(); ombre(c, s);
+  boite(c, -s * .44, s * .1, s * .88, s * .06, s * .03, degrade(c, s * .1, s * .16, "#7fd6cc", "#2d7f76"));   // cadre
+  c.restore();
+  boite(c, -s * .4, -s * .05, s * .8, s * .07, s * .035, degrade(c, -s * .05, s * .02, "#ff9d6b", "#d2532a"));  // toile
+  boite(c, -s * .34, -s * .045, s * .68, s * .02, s * .01, "rgba(255,255,255,.45)");
   c.restore();
 }
 function dessinerPorte(c, x, y, s, couleur) {      // une barrière de la couleur de la bille qui peut passer
@@ -550,16 +562,21 @@ function dessinerTapis(c, x, y, s, d, gauche, droite) {   // tapis roulant : les
   }
   c.restore();
 }
-function dessinerTuyau(c, t, s, cx, cy) {          // un gros tuyau gris, ouvert en haut (entrée) et en bas (sortie)
+function dessinerTuyau(c, t, s, cx, cy) {          // un tuyau gris : entonnoir en haut (entrée), bec vers le bas (sortie)
   const pts = t.route.map(([x, y]) => [cx(x), cy(y)]), [ex, ey] = pts[0], [sx, sy] = pts.at(-1);
-  c.save(); c.lineCap = "round"; c.lineJoin = "round";
-  c.beginPath(); c.moveTo(ex, ey - s * .2); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(sx, sy + s * .2);
-  c.strokeStyle = "#3e474e"; c.lineWidth = s * .64; c.stroke();
-  c.strokeStyle = "#8e9aa3"; c.lineWidth = s * .54; c.stroke();
-  c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = s * .12; c.stroke();
-  c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(ex, ey - s * .2, s * .27, s * .09, 0, 0, 7); c.fill();       // bouche d'entrée
-  c.strokeStyle = "#c9d1d6"; c.lineWidth = s * .05; c.stroke();
-  boite(c, sx - s * .3, sy + s * .14, s * .6, s * .12, s * .05, "#5b666e");                           // bague de sortie
+  const haut = ey - s * .12, bas = sy + s * .45;
+  c.save(); c.lineCap = "butt"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(ex, haut); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(sx, bas);
+  c.strokeStyle = "#3e474e"; c.lineWidth = s * .6; c.stroke();
+  c.strokeStyle = degrade(c, haut, bas, "#a9b4bc", "#7d8a94"); c.lineWidth = s * .5; c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = s * .1; c.stroke();
+  // entrée : un entonnoir évasé, ouvert vers le haut
+  c.beginPath(); c.moveTo(ex - s * .44, ey - s * .42); c.lineTo(ex + s * .44, ey - s * .42); c.lineTo(ex + s * .3, haut); c.lineTo(ex - s * .3, haut); c.closePath();
+  c.fillStyle = degrade(c, ey - s * .42, haut, "#c3ccd2", "#7d8a94"); c.fill(); c.strokeStyle = "#3e474e"; c.lineWidth = s * .04; c.stroke();
+  c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(ex, ey - s * .42, s * .4, s * .08, 0, 0, 7); c.fill();
+  // sortie : un bec bagué, ouvert vers le bas
+  boite(c, sx - s * .34, bas - s * .16, s * .68, s * .16, s * .04, degrade(c, bas - s * .16, bas, "#c3ccd2", "#5b666e"));
+  c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(sx, bas, s * .25, s * .05, 0, 0, 7); c.fill();
   c.restore();
 }
 function formeBloc(c, x, y, s) {              // d'une seule pièce, avec une cuvette arrondie sur le dessus

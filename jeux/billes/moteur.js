@@ -38,17 +38,20 @@
    *  être libre : un bord ("mur"), un bloc ("bloc"), une autre pièce ("rampe"), une trappe fermée ("trappe"), une
    *  porte d'une autre couleur ("porte"), un tuyau ("tuyau") ou une bille déjà arrêtée ("bille") la bloquent.
    *  Si c'est la case d'arrivée, en dessous, qui est prise, la bille passe sur le côté et reste posée dessus.
-   *  Un tremplin fait sauter la bille par-dessus la case d'à côté : elle retombe deux cases plus loin, une plus bas. */
-  function simuler(niveau, pieces) {
+   *  Un tremplin fait rebondir la bille par-dessus la case d'à côté : elle redescend deux cases plus loin, sur la même
+   *  ligne (cette case doit être libre, comme pour une rampe), puis continue de tomber. Le saut passe haut : les deux cases
+   *  au-dessus (celle qu'elle survole et celle où elle retombe) doivent aussi être libres. */
+  function simuler(niveau, pieces, leger) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
-    const { t: tubes, corps } = tuyaux(niveau);
+    const { t: tubes, corps } = niveau._tuyaux || tuyaux(niveau);
     const posees = new Map();
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
     const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null, contre: 0 }));
     let ouverte = false;
     const etapes = [];
-    const photo = () => etapes.push({
+    const vus = [];
+    const photo = leger ? () => { for (const b of billes) if (b.y >= 0 && b.y < h) vus.push(b.x, b.y); } : () => etapes.push({
       billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret, contre: b.contre })),
       ouverte,
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
@@ -80,10 +83,13 @@
           const d = ici === ">" ? 1 : -1, nx = b.x + d;
           const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = d; } else entrer(nx, b.y);
-        } else if (piece && piece.type === "tremplin") {   // saut par-dessus la case d'à côté
-          const nx = b.x + 2 * piece.d, ny = b.y + 1;
-          const gene = nx < 0 || nx >= l ? "mur" : ny < h ? obstacle(nx, ny, true) : null;
-          if (gene) { b.arret = gene; b.contre = piece.d; } else entrer(nx, ny);
+        } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
+          const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
+          const libreEnHaut = (x) => (x < 0 || x >= l || b.y === 0 ? null : obstacle(x, b.y - 1) || (posees.has(cle(x, b.y - 1)) ? "rampe" : null));
+          const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
+          const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
+          if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile
+          else { entrer(nx, b.y); if (!"<>".includes(fixes[cle(nx, b.y)] || "#")) tomber(); }
         } else if (piece) {
           const nx = b.x + piece.d;
           const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
@@ -103,7 +109,7 @@
       raisons[b.couleur] = !b.fini ? "coincee" : b.x === niveau[b.couleur].arrivee ? "ok" : "trou";
       arrets[b.couleur] = b.fini ? null : b.arret;
     }
-    return { gagne: Object.values(raisons).every((r) => r === "ok"), raisons, arrets, etapes };
+    return { gagne: Object.values(raisons).every((r) => r === "ok"), raisons, arrets, etapes, vus };
   }
 
   /** Cases où le joueur peut poser une pièce. */
@@ -135,8 +141,10 @@
   /** Recherche rapide de toutes les solutions minimales (aucune pièce inutile) avec au plus le stock donné.
    *  Une pièce ne change le trajet que si une bille passe sur sa case, ou sur une rampe juste à côté : on ne
    *  pose donc qu'aux endroits touchés par le trajet du moment. → { solutions, noeuds, coupe } (coupe : limite atteinte). */
-  function resoudreVite(niveau, stock = niveau.stock, limite = 2e6) {
+  const VOISINS = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [-1, -1], [1, -1], [-2, -1], [2, -1]];
+  function resoudreVite(niveau, stock = niveau.stock, limite = 2e6, maxSol = Infinity, profondeur = Infinity) {
     const fixes = niveau.fixes || {}, vus = new Set(), solutions = [], { corps } = tuyaux(niveau);
+    const niv = { ...niveau, _tuyaux: tuyaux(niveau) };
     const types = TYPES.filter((t) => stock[t]);
     let noeuds = 0, coupe = false;
     const reste = Object.fromEntries(TYPES.map((t) => [t, stock[t] || 0]));
@@ -144,16 +152,18 @@
     const cles = () => pose.map((p) => p.x + "," + p.y + p.type[0] + p.d).sort().join(" ");
     (function essayer() {
       if (++noeuds > limite) { coupe = true; return; }
-      const r = simuler(niveau, pose);
-      if (r.gagne) { solutions.push(pose.map((p) => ({ ...p }))); return; }
-      if (!types.some((t) => reste[t])) return;
+      const r = simuler(niv, pose, true);
+      if (r.gagne) { solutions.push(pose.map((p) => ({ ...p }))); if (solutions.length >= maxSol) coupe = true; return; }
+      if (pose.length >= profondeur || !types.some((t) => reste[t])) return;
       const cand = new Set();
-      for (const e of r.etapes) for (const b of e.billes) {
-        if (b.y < 0 || b.y >= niveau.h) continue;
-        for (const dx of [0, -1, 1]) {
-          const x = b.x + dx;
-          if (x < 0 || x >= niveau.l || fixes[cle(x, b.y)] || corps.has(cle(x, b.y)) || pose.some((p) => p.x === x && p.y === b.y)) continue;
-          cand.add(cle(x, b.y));
+      for (let i = 0; i < r.vus.length; i += 2) {
+        const bx = r.vus[i], by = r.vus[i + 1];
+        // à côté, seulement là où la bille est poussée de côté (rampe, bascule, tremplin, tapis)
+        const pousse = pose.some((p) => p.x === bx && p.y === by) || "DG<>".includes(fixes[cle(bx, by)] || "#");
+        for (const [dx, dy] of pousse ? VOISINS : [[0, 0]]) {
+          const x = bx + dx, y = by + dy;
+          if (x < 0 || x >= niveau.l || y < 0 || fixes[cle(x, y)] || corps.has(cle(x, y)) || pose.some((p) => p.x === x && p.y === y)) continue;
+          cand.add(cle(x, y));
         }
       }
       for (const k of cand) {
