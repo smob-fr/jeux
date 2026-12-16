@@ -339,10 +339,10 @@ function construire(id, plan) {
     // bandes bleues de Plume) ; il ne choisit qu'en l'air. Aussi rapide que sans contrainte (mesuré le 09/12).
     // (relief « parcours » : les Boum y coûtent peu et le faisceau en ferait beaucoup ; on les pénalise pour un
     //  parcours propre, que Plume rejoue)
-    // relief « crescendo » (monde 2) : le relief est posé sous les vols du geste enseigné ; Plume, les poissons et la
-    // banquise suivent ce geste (le faisceau, lui, trouve plus court : il coupe les séries en piquant tôt)
-    if (plan.crescendo) pfPoissons = pf;
-    else if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours || plan.crescendo ? 2000 : 0 });
+    // relief « crescendo » (monde 2) : le relief est posé sous les vols du geste enseigné, mais Plume, les poissons et la
+    // banquise suivent le chemin le plus rapide, avec piqués (0.29.0 : en suivant le geste, Plume était « largement
+    // battue » et la banquise « jamais une menace », propriétaire)
+    if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours || plan.crescendo ? 2000 : 0 });
     // relief « parcours » (0.25.0) : la banquise suit aussi ce parcours parfait sans « Boum » (celui de Plume). Le geste
     // enseigné, enregistré par tranches de 1/60 s, était devenu lent (41 à 59 s contre 31 à 40 s pour un bon joueur) :
     // la banquise restait hors de l'écran (« tu l'as complètement effacée du jeu », propriétaire).

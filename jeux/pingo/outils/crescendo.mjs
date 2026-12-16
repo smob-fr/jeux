@@ -1,17 +1,14 @@
-// Relief « crescendo » (plan.crescendo, monde 2, 16/12) : demande du propriétaire, « Pingo devrait glisser première
-// bosse, ensuite deuxième bosse, pour aller chercher la 4e bosse […] pour aller de plus en plus haut ».
-// Des séries de sauts : le 1er passe 1 bosse, le 2e en passe 2, puis 3, puis 4, chacun plus haut. Chaque saut part
-// d'une vraie bosse de décollage (montée raide, toujours la même : jamais de bosse « molle » qui fait partir à
-// plat) et retombe dans une longue descente posée sur sa trajectoire (glisse parfaite → plus de vitesse → saut
-// suivant plus long). Entre deux séries, une grande colline pour souffler : longue montée douce (l'élan au-delà de
-// la vitesse maximale s'y estompe), sommet large, longue descente.
+// Relief « crescendo » (plan.crescendo, monde 2) : un niveau enchaîne des figures de sauts (FIGURES, 0.29.0 : demande du
+// propriétaire, « on s'ennuie, on a l'impression de toujours faire le même monde ») : escalier (1, 2, 3 puis 4 bosses
+// survolées), cadence (4 sauts pareils), montagnes russes (petits bonds entre de courtes remontées), grand tremplin
+// (une envolée au-dessus de 5 bosses), escalier à l'envers (3, 2, 1, 1). Chaque saut part d'une vraie bosse de
+// décollage (montée raide : jamais de bosse « molle » qui fait partir à plat) et retombe dans une descente posée sur
+// sa trajectoire (glisse parfaite → plus de vitesse).
 // Le relief est posé au fur et à mesure en faisant jouer le geste enseigné (appuie dans les descentes, lâche
 // ailleurs, ne pique pas) avec le moteur du jeu. La bosse cible est calculée pour un vol un peu moins rapide
 // (tolerance) : plus lent, on retombe plus haut dans sa descente ; à pleine vitesse, plus bas.
 //   plan.vmax : un nombre (la longueur du niveau vient du relief)
-//   plan.crescendo : { series: nombre de séries, sauts: sauts par série (4), rampe: hauteur de la montée de décollage,
-//     chute: [1er saut, dernier saut] ou une valeur par saut (hauteur sous le décollage où le vol lent passe sur la crête cible), descente: [min, max] (largeur
-//     de la descente cible), tolerance, repos: [min, max] (hauteur de la colline entre deux séries), graine }
+//   plan.crescendo : { figures: noms de FIGURES, descente: [min, max] (largeur de la descente cible), tolerance, graine }
 import { createRequire } from "node:module";
 const R = createRequire(import.meta.url)("./robots.cjs");
 const { Pingo } = R;
@@ -23,6 +20,19 @@ const geste = (q) => q.p.ground && q.terrain.pente(q.p.x) < -0.02;
 const PAR = Math.round(Pingo.PAS_ENTREE / Pingo.SOUS_PAS);
 const avance = (q) => { if (Math.round(q.time / Pingo.SOUS_PAS) % PAR === 0) q.hold = geste(q); q.step(Pingo.SOUS_PAS); };
 const DEBUG = !!process.env.DEBUG;
+
+// Les figures (0.29.0, demande du propriétaire : « on s'ennuie, on a l'impression de toujours faire le même monde ») :
+// chaque saut est [bosses survolées, chute (hauteur sous le décollage où le vol lent passe la crête cible), hauteur de
+// la rampe de décollage, largeur de la descente cible], ou ["R", hauteur, largeur] : une remontée douce (l'élan
+// s'estompe). Un niveau en enchaîne 2 à 6, jamais la même deux fois de suite (plans-niveaux.mjs). Les montagnes
+// russes demandent de l'élan (jamais en premier) ; l'envers aussi.
+export const FIGURES = {
+  escalier: [[1, 220, 300], [2, 420, 300], [3, 780, 300], [4, 1250, 300]],      // chaque saut plus loin et plus haut
+  cadence: [[1, 320, 300], [1, 320, 300], [1, 320, 300], [1, 320, 300]],   // tous pareils : le rythme
+  russes: [["R", 600, 2400], ...Array.from({ length: 6 }, (_, i) => i % 2 ? ["R", 300, 1150] : [1, 110, 170, [380, 420]])],   // petits bonds rapides
+  tremplin: [[1, 300, 300], [5, 1200, 420]],                                     // une énorme envolée au-dessus de 5 bosses
+  envers: [[3, 1000, 300], [2, 600, 300], [1, 300, 260], [1, 160, 220]],        // de plus en plus courts
+};
 
 /** Points [x, y] (crêtes et creux en alternance) à partir de x = 0 ; .sauts : le détail des sauts posés. */
 export function pointsCrescendo(plan) {
@@ -58,8 +68,8 @@ export function pointsCrescendo(plan) {
   const vitesse = () => Math.round(Math.hypot(g.p.vx, g.p.vy));
 
   /** Un saut qui passe k bosses : rampe de décollage, bosses survolées, bosse cible. Faux si pas de saut propre. */
-  function saut(k, nb) {
-    const T = dernier(), rampe = C.rampe || 300, n0 = pts.length;
+  function saut(k, chute, rampe = 300, desc = C.descente) {
+    const T = dernier(), n0 = pts.length;
     const Cd = { x: T.x + larg(rampe), y: T.y + rampe };
     pousser(Cd);
     // terrain provisoire très bas après le sommet : on vole sans rien toucher
@@ -76,13 +86,12 @@ export function pointsCrescendo(plan) {
     const v0 = vitesse();
     const { traj } = (() => { pts.push({ x: Cd.x + 9000, y: Cd.y - 8000 }); const r = voler(enVol, C.tolerance); pts.pop(); return r; })();
     const yTraj = (x) => { for (let i = 1; i < traj.length; i++) if (traj[i].x >= x) return traj[i - 1].y + (traj[i].y - traj[i - 1].y) * (x - traj[i - 1].x) / (traj[i].x - traj[i - 1].x); return -1e9; };
-    const chute = C.chute.length === 2 ? C.chute[0] + (C.chute[1] - C.chute[0]) * (k - 1) / Math.max(1, nb - 1) : C.chute[Math.min(k, C.chute.length) - 1];
     // crête cible : là où le vol lent est descendu de « chute » sous le décollage, 110 px sous lui
     const L = traj.find((q) => q.y < Cd.y - chute) || traj[traj.length - 1];
     const Cl = { x: L.x, y: L.y - (C.marge || 110) };
     // bosses survolées : k − 1 bosses régulières entre le décollage et la cible, bien sous le vol
     const pas = (Cl.x - Cd.x) / k;
-    if (pas < 650) { if (DEBUG) console.log(`  saut ${k} : bosses trop serrées (${Math.round(pas)})`); return retour(); }
+    if (pas < (k === 1 ? 300 : 650)) { if (DEBUG) console.log(`  saut ${k} : bosses trop serrées (${Math.round(pas)})`); return retour(); }
     const milieu = [];
     let prec = Cd;
     for (let i = 1; i <= k; i++) {
@@ -90,7 +99,7 @@ export function pointsCrescendo(plan) {
       // crêtes en escalier du décollage à la cible, toujours bien sous le vol
       const crete = i === k ? Cl : { x: xc, y: Math.min(yTraj(xc) - (C.degagement || 280), Cd.y + (Cl.y - Cd.y) * i / k) };
       // creux : assez profond pour faire une bosse, pas plus que ce que permettent deux pentes de PENTE
-      const creuxY = Math.max(Math.min(prec.y, crete.y) - (C.creux || 250), (prec.y + crete.y) / 2 - pas * PENTE / Math.PI * 0.98);
+      const creuxY = Math.max(Math.min(prec.y, crete.y) - Math.min(C.creux || 250, rampe * 0.85), (prec.y + crete.y) / 2 - pas * PENTE / Math.PI * 0.98);
       if (creuxY > Math.min(prec.y, crete.y) - 40) { if (DEBUG) console.log(`  saut ${k} : pas la place pour une bosse`); return retour(); }
       let xm = prec.x + pas / 2;   // creux au milieu, déplacé si une des deux pentes serait trop raide
       xm = Math.max(xm, prec.x + larg(prec.y - creuxY)); xm = Math.min(xm, crete.x - larg(crete.y - creuxY));
@@ -98,9 +107,9 @@ export function pointsCrescendo(plan) {
       if (i < k) milieu.push(crete);
       prec = crete;
     }
-    for (let i = 0; i < milieu.length; i++) { const a = i ? milieu[i - 1] : Cd, b = milieu[i]; if (b.x - a.x < 100 || Math.abs(b.y - a.y) * Math.PI / 2 / (b.x - a.x) > 1.02) { if (DEBUG) console.log(`  saut ${k} : pente trop raide`); return retour(); } }
+    for (let i = 0; i < milieu.length; i++) { const a = i ? milieu[i - 1] : Cd, b = milieu[i]; if (b.x - a.x < 100 || Math.abs(b.y - a.y) * Math.PI / 2 / (b.x - a.x) > 1.02) { if (DEBUG) console.log(`  saut ${k} : pente trop raide`, i, Math.round(b.x - a.x), Math.round(b.y - a.y), Math.round(pas)); return retour(); } }
     // descente cible (pente ≤ PENTE) assez longue pour que le vol à pleine vitesse y retombe aussi (aux 3/4 au plus)
-    for (let w = entre(C.descente); w < 4000; w *= 1.1) {
+    for (let w = entre(desc); w < 4000; w *= 1.1) {
       const Tl = { x: Cl.x + w, y: Cl.y - w * 2 * PENTE / Math.PI * 0.97 };
       pousser(...milieu, Cl, Tl);
       pts.push({ x: Tl.x + 9000, y: Tl.y - 3000 });
@@ -121,33 +130,26 @@ export function pointsCrescendo(plan) {
     return retour();
     function retour() { pts.length = n0; return false; }
   }
-  /** Colline pour souffler : longue montée douce, sommet assez large pour ne pas s'envoler, longue descente. */
-  function colline() {
-    const T = dernier(), H = entre(C.repos), D = H + 150;
-    // un sommet en cosinus de hauteur h sur w a une courbure h/2·(π/w)² : on ne décolle pas tant que v² × courbure < G
-    const V = 1.15 * (Array.isArray(plan.vmax) ? plan.vmax[1] : plan.vmax), G = 1150;
-    const wMin = (h) => Math.PI * V * Math.sqrt(h / 2 / G);
-    const S = { x: T.x + Math.max(larg(H) * 2.2, wMin(H)), y: T.y + H };
-    pousser(S, { x: S.x + Math.max(larg(D) * 1.6, wMin(D)), y: S.y - D });
-    const xf = dernier().x - 400;
-    jouer((q) => q.p.ground && q.p.x > xf); etat = g.sauver();
-    if (DEBUG) console.log(`  colline ${Math.round(H)} à ${Math.round(S.x)}`);
-  }
-
-  // départ : du haut de la colline, une longue descente, puis les séries
+  // départ : une longue descente, puis les figures
   pousser({ x: 1000, y: -80 });
   jouer((q) => q.p.x > 700); etat = g.sauver();
-  // C.series séries de C.sauts sauts, une colline entre deux séries
-  const nb = C.sauts || 4;
-  for (let serie = 0; serie < C.series; serie++) {
-    if (serie > 0) colline();
-    for (let k = 1; k <= nb; k++) if (!saut(k, nb)) {
-      // pas de saut propre : une bosse ordinaire, et la série s'arrête là
+  // les figures du niveau, l'une après l'autre (C.figures : noms de FIGURES)
+  for (const nom of C.figures) {
+    const F = FIGURES[nom];
+    if (!F) throw new Error(`figure inconnue : ${nom}`);
+    for (const [k, chute, rampe, desc] of F) if (k === "R") {
+      // remontée douce : l'élan au-delà de la vitesse maximale s'estompe, les sauts suivants sont plus petits
+      const T = dernier(); pousser({ x: T.x + rampe, y: T.y + chute });
+      const xf = dernier().x - 300; jouer((q) => q.p.x > xf); etat = g.sauver();
+      if (DEBUG) console.log(`  remontée : vitesse ${vitesse()}`);
+    } else if (!saut(k, chute, rampe, desc)) {
+      // pas de saut propre : une bosse ordinaire, et la figure s'arrête là
       const T = dernier(); pousser({ x: T.x + larg(220), y: T.y + 220 }, { x: T.x + larg(220) + 900, y: T.y - 60 });
       const xf = dernier().x - 500; jouer((q) => q.p.ground && q.p.x > xf); etat = g.sauver();
-      if (DEBUG) console.log(`  série ${serie + 1} : saut ${k} remplacé par une bosse`);
+      if (DEBUG) console.log(`  ${nom} : saut de ${k} bosse(s) remplacé par une bosse`);
       break;
     }
+    if (DEBUG) console.log(`${nom} jusqu'à ${dernier().x}`);
   }
   pousser({ x: dernier().x + 900, y: dernier().y + 60 });
   const sortie = pts.filter((q) => q.x >= 0).map((q) => [q.x, q.y]);
