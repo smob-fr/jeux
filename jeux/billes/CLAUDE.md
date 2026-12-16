@@ -13,7 +13,8 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Rien ne se traverse**.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** (porte violette) : fermée, elle occupe toute sa case et arrête la bille (dessus ou à côté). **Bouton** : l'ouvre
-  pour toutes les billes suivantes ; ouverte, elle disparaît (pointillé) et on y entre par tous les côtés. Deux trappes
+  pour toutes les billes suivantes : elle pâlit en fondu (une demi-seconde), il reste un pointillé et un cadenas ouvert, et on y
+  entre par tous les côtés. Deux trappes
   voisines forment une porte de deux cases (dessinées soudées) ; `generer-niveaux.cjs portes` en soude à certains niveaux.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.

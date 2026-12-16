@@ -688,21 +688,46 @@ function dessinerBloc(c, x, y, s) {
   c.save(); formeBloc(c, x, y, s); c.clip(); formeBloc(c, x, y + s * .045, s);      // liseré clair sur le bord
   c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = s * .04; c.stroke(); c.restore();
 }
-function dessinerTrappe(c, x, y, s, ouverte, g, d, h, bas) {
-  // la porte fermée occupe toute sa case (ou plusieurs cases voisines, soudées) ; ouverte, elle disparaît
+/** Cadenas : fermé, l'anse entre des deux côtés ; ouvert (modèle validé par Sébastien), elle remonte et part vers la
+ *  droite, son bout libre à côté du corps. */
+function cadenas(c, x, y, s, ouvert) {
+  const corps = ouvert ? "#9a63d6" : "#f4d27a", anse = ouvert ? "#7a45b8" : "#c9a24a";
+  const w = s * .3, h = s * .22, by = y - s * .03, ar = s * .07, ep = s * .05;
+  c.save(); c.strokeStyle = anse; c.lineWidth = ep; c.lineCap = "butt"; c.beginPath();
+  if (ouvert) {
+    const gx = x + w * .5 - ar * .6 - ep / 2, haut = by - s * .13;
+    c.moveTo(gx, by + s * .01); c.lineTo(gx, haut); c.arc(gx + ar, haut, ar, Math.PI, 0); c.lineTo(gx + 2 * ar, haut + s * .07);
+  } else { c.moveTo(x - ar, by + s * .01); c.lineTo(x - ar, by - s * .06); c.arc(x, by - s * .06, ar, Math.PI, 0); c.lineTo(x + ar, by + s * .01); }
+  c.stroke();
+  if (ouvert) boite(c, x + w * .5 - ar * .6 - ep + 2 * ar, by - s * .072, ep * .5, s * .024, 0, anse);      // encoche au bout
+  boite(c, x - w / 2, by, w, h, s * .05, corps);
+  rond(c, x, by + h * .4, s * .028, "#fff4e0");
+  c.fillStyle = "#fff4e0"; c.beginPath(); c.moveTo(x - s * .012, by + h * .45); c.lineTo(x + s * .012, by + h * .45);
+  c.lineTo(x + s * .022, by + h * .78); c.lineTo(x - s * .022, by + h * .78); c.fill();
+  c.restore();
+}
+/** Porte violette (trappe). Fermée, elle occupe toute sa case (des trappes voisines sont soudées). À l'ouverture
+ *  (p de 0 à 1, une demi-seconde), elle pâlit en fondu ; il reste un pointillé et un cadenas ouvert. */
+function dessinerTrappe(c, x, y, s, p, g, d, h, bas) {
   const L = x - s * (g ? .5 : .46), R = x + s * (d ? .5 : .46), T = y - s * (h ? .5 : .46), Bo = y + s * (bas ? .5 : .46);
   const r = s * .1, rr = [!g && !h ? r : 0, !d && !h ? r : 0, !d && !bas ? r : 0, !g && !bas ? r : 0];
-  if (ouverte) {
-    c.save(); c.setLineDash([s * .08, s * .07]); c.strokeStyle = "rgba(199,155,240,.55)"; c.lineWidth = s * .035;
-    c.beginPath();
+  if (p > 0) {
+    c.save(); c.globalAlpha = Math.min(1, p * 1.3);
+    c.fillStyle = "rgba(199,155,240,.16)"; c.beginPath(); c.roundRect(L, T, R - L, Bo - T, rr); c.fill();
+    c.setLineDash([s * .1, s * .07]); c.strokeStyle = "#a76ee0"; c.lineWidth = s * .05; c.beginPath();
     if (!h) { c.moveTo(L, T); c.lineTo(R, T); } if (!bas) { c.moveTo(L, Bo); c.lineTo(R, Bo); }
     if (!g) { c.moveTo(L, T); c.lineTo(L, Bo); } if (!d) { c.moveTo(R, T); c.lineTo(R, Bo); }
     c.stroke(); c.restore();
-    return;
   }
-  c.save(); ombre(c, s); c.fillStyle = degrade(c, T, Bo, "#c79bf0", "#7b46b8", "#5a2c91"); c.beginPath(); c.roundRect(L, T, R - L, Bo - T, rr); c.fill(); c.restore();
-  for (let k = -1; k <= 1; k++) boite(c, L + s * .06, y + k * s * .26 - s * .03, R - L - s * .12, s * .06, s * .03, "rgba(255,255,255,.35)");
-  rond(c, x, y, s * .13, "#f4d27a"); rond(c, x, y - s * .02, s * .042, "#5a3b0a"); boite(c, x - s * .02, y - s * .01, s * .04, s * .08, 0, "#5a3b0a");
+  if (p < 1) {
+    c.save(); c.globalAlpha = 1 - p;
+    c.save(); ombre(c, s); c.fillStyle = degrade(c, T, Bo, "#c79bf0", "#7b46b8", "#5a2c91"); c.beginPath(); c.roundRect(L, T, R - L, Bo - T, rr); c.fill(); c.restore();
+    for (let k = -1; k <= 1; k++) boite(c, L + s * .06, y + k * s * .26 - s * .03, R - L - s * .12, s * .06, s * .03, "rgba(255,255,255,.35)");
+    c.restore();
+  }
+  c.save();
+  if (p < .5) { c.globalAlpha = 1 - p * 2; cadenas(c, x, y, s, false); } else { c.globalAlpha = (p - .5) * 2; cadenas(c, x, y, s, true); }
+  c.restore();
 }
 function dessinerBouton(c, x, y, s, appuye) {
   c.save(); ombre(c, s);
@@ -757,10 +782,17 @@ function scene(c, n, v) {
   // éléments fixes (le bouton a la couleur de sa porte)
   const fixes = Object.entries(n.fixes).map(([k, t]) => [...k.split(",").map(Number), t]);
   const ouverte = etape ? etape.ouverte || z.ouverte && f > .7 : false;
+  // fondu d'ouverture de la porte : une demi-seconde à partir du moment où elle s'ouvre
+  let ouverture = 0;
+  if (ouverte) {
+    const tr = v.anim.tr;
+    if (tr.ouvreA === undefined || v.anim.t < tr.ouvreA) tr.ouvreA = v.anim.t;
+    ouverture = reduit ? 1 : Math.min(1, (v.anim.t - tr.ouvreA) / .5);
+  }
   const tapis = (x, y) => "<>".includes(n.fixes[B.cle(x, y)] || "#");
   for (const [x, y, t] of fixes) {
     if (t === "#" || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
-    if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T"; dessinerTrappe(c, cx(x), cy(y), s, ouverte, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1)); }
+    if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T"; dessinerTrappe(c, cx(x), cy(y), s, ouverture, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1)); }
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
     else if (B.PORTE[t]) dessinerPorte(c, cx(x), cy(y), s, B.PORTE[t]);
     else if (t === ">" || t === "<") dessinerTapis(c, cx(x), cy(y), s, t === ">" ? 1 : -1, tapis(x - 1, y), tapis(x + 1, y));
