@@ -487,7 +487,7 @@ function rejouer(niveau, entrees = niveau.entrees) {
    appuis du pingouin parfait et marge. Ici : les noms des mondes, les aides et les fiches « Nouveau ! ». */
 const MONDES = [
   { id: 1, nom: "La Banquise", ciel: 0, texte: "Prends le rythme : appuie dans les descentes, lâche avant les bosses." },
-  { id: 2, nom: "Le Fjord du Couchant", ciel: 1, texte: "Des séries de sauts de plus en plus grands : 1 bosse, puis 2, 3 et 4 !" },
+  { id: 2, nom: "Le Fjord du Couchant", ciel: 1, texte: "Des figures de sauts : escaliers, cadences, montagnes russes, grand tremplin… Pas deux fois la même !" },
   { id: 3, nom: "La Nuit Polaire", ciel: 2, texte: "Sous l'aurore, la banquise ne pardonne rien : il faut un parcours presque parfait." },
 ];
 const NIVEAUX_PAR_MONDE = 10;

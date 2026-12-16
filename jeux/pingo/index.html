@@ -502,6 +502,12 @@ let hold = false, pressT = 0;
 let particles = [], chunks = [], floes = [], seaY = -200, chunkT = 0;
 let chute = null;            // le pingouin qui tombe à l'eau
 let dansIgloo = false;
+// Igloo de l'arrivée (0.29.0, demande du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans ») : un
+// tunnel d'entrée face au pingouin, porte plus grande que lui ; il ralentit, s'engouffre dans la porte (la partie
+// déjà entrée est cachée), puis la porte et la fenêtre s'allument et un peu de fumée sort du toit.
+const IGLOO_DX = 650;                                   // l'igloo, après le drapeau
+const PORTE_DX = 175, PORTE_L = 60, PORTE_H = 92;   // porte du tunnel : bord gauche (avant le centre de l'igloo), largeur, hauteur (× grossir)
+let iglooT = 0, entreeT = 0;   // entreeT : moment où il s'arrête devant la porte et y entre                                         // moment où il est entré (performance.now())
 // Salto de joie : au sommet d'un grand vol, Pingo fait tout seul un salto (dessin seulement : la physique ne change
 // pas). Le propriétaire : « les saltos doivent se faire en l'air, pas par terre », puis « à l'apogée » : en fin de vol,
 // il gênait au moment de piquer ou de viser la descente. 0.28.0 (« il faut que le salto soit à l'apogée du saut, le
@@ -557,7 +563,7 @@ const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige
 function demarrerMoteur(opts) {
   g = P.creerPartie({ ...opts, on: surEvenement });
   plume = null; course = null;
-  particles = []; chunks = []; floes = []; chute = null; dansIgloo = false;
+  particles = []; chunks = []; floes = []; chute = null; dansIgloo = false; iglooT = 0; entreeT = 0;
   seaY = g.terrain.h(g.meltX) - 80;
   camera = { x: g.p.x - W * 0.25, bottom: g.p.y - 260, scale: baseScale(), fx: 0.25 };
 }
@@ -942,9 +948,19 @@ function draw(t) {
   if (!(chute && chute.dansLeau) && !dansIgloo) {
     if (ecran === "jeu" && g.etat === "jeu") majSaltoJoie();
     const flip = angleSaltoJoie();
-    drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t, flip ? { ...p, flip } : p);
+    // arrivé : dessiné devant l'igloo (plus loin), pour passer devant la porte sombre et y entrer
+    if (!(g.etat === "gagne" && g.finX != null)) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t, flip ? { ...p, flip } : p);
   }
   drawArrivee(t, true);
+  if (g.etat === "gagne" && g.finX != null && !dansIgloo && !(chute && chute.dansLeau)) {
+    // devant la porte : il se redresse, puis rapetisse et s'efface dans le noir de la porte (il entre)
+    const e = entreeT ? performance.now() - entreeT : 0, gs = grossir(camera.scale);
+    const debout = Math.min(1, e / 250), k = Math.max(0, Math.min(1, (e - 250) / 450));   // se redresse, puis entre
+    ctx.save(); ctx.globalAlpha = 1 - k;
+    const q = entreeT ? { ...p, vx: 0, vy: 0, ground: true, rot: debout * Math.PI / 2, flip: 0 } : p;
+    drawPenguin(sx(p.x) + debout * 15 * gs, sy(p.y) - debout * 26 * gs, gs * (1 - 0.3 * k), t, q);
+    ctx.restore();
+  }
   if (aide && ecran === "jeu") drawAide(sx(p.x), sy(p.y), grossir(camera.scale), t);
 
   // Flocons
@@ -1010,7 +1026,7 @@ function drawFish(x, y, s, type = "normal", t = 0, c = ctx) {
 function drawArrivee(t, devant) {
   if (g.finX == null) return;
   const T = g.terrain, s = camera.scale;
-  const fx = g.finX, ix = fx + 650;
+  const fx = g.finX, ix = fx + IGLOO_DX;
   if (!devant) {
     const x = sx(fx);
     if (x > -80 && x < W + 80) {
@@ -1027,9 +1043,10 @@ function drawArrivee(t, devant) {
   }
   const x = sx(ix);
   if (x < -150 || x > W + 150) return;
-  const y = sy(T.h(ix)), r = 78 * s;
+  const s2 = grossir(s);   // l'igloo grossit comme le pingouin (sa porte doit être plus grande que lui)
+  const y = sy(T.h(ix)), r = 100 * s2;
   ctx.fillStyle = "rgba(120,160,210,.35)";
-  ctx.beginPath(); ctx.ellipse(x, y + 4 * s, r * 1.15, 10 * s, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y + 4 * s2, r * 1.15, 10 * s2, 0, 0, 7); ctx.fill();
   const ig = ctx.createLinearGradient(x - r, y - r, x + r, y);
   ig.addColorStop(0, "#ffffff"); ig.addColorStop(1, "#c6e2f6");
   ctx.fillStyle = ig;
@@ -1044,15 +1061,28 @@ function drawArrivee(t, devant) {
       ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + r / 4); ctx.stroke();
     }
   }
-  // entrée, côté pingouin
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath(); ctx.arc(x - r * 0.72, y, r * 0.42, Math.PI, 0); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#1b3350";
-  ctx.beginPath(); ctx.arc(x - r * 0.78, y, r * 0.28, Math.PI, 0); ctx.closePath(); ctx.fill();
+  // tunnel d'entrée, face au pingouin, et sa porte (plus grande que lui) ; allumée quand il est entré
+  const px = x - PORTE_DX * s2, pw = PORTE_L * s2, ph = PORTE_H * s2, th = (PORTE_H + 12) * s2;
+  const lum = dansIgloo ? Math.min(1, (performance.now() - iglooT) / 350) : 0;
+  ctx.fillStyle = ig;
+  ctx.beginPath(); ctx.moveTo(px - 8 * s2, y); ctx.lineTo(px - 8 * s2, y - th * 0.6);
+  ctx.quadraticCurveTo(px - 8 * s2, y - th, px + 18 * s2, y - th); ctx.lineTo(x - r * 0.55, y - th); ctx.lineTo(x - r * 0.55, y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(110,160,210,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = lum ? `rgb(${Math.round(27 + (255 - 27) * lum)},${Math.round(51 + (207 - 51) * lum)},${Math.round(80 + (107 - 80) * lum)})` : "#1b3350";
+  ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y - ph + pw / 2); ctx.arc(px + pw / 2, y - ph + pw / 2, pw / 2, Math.PI, 0); ctx.lineTo(px + pw, y); ctx.closePath(); ctx.fill();
+  // petite fenêtre ronde sur le dôme
+  ctx.fillStyle = lum ? "#ffcf6b" : "#9fc3e3";
+  ctx.beginPath(); ctx.arc(x + r * 0.25, y - r * 0.45, 9 * s2, 0, 7); ctx.fill();
+  if (lum) {   // fumée qui monte du toit
+    const dt0 = (performance.now() - iglooT) / 1000;
+    ctx.fillStyle = "rgba(225,235,245,.85)";
+    for (let k = 0; k < 4; k++) { const a = (dt0 * 0.8 + k / 4) % 1; ctx.beginPath(); ctx.arc(x + r * 0.35 + Math.sin(a * 6 + k) * 8 * s2, y - r - a * 70 * s2, (6 + a * 10) * s2, 0, 7); ctx.globalAlpha = 1 - a; ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
   // petit drapeau sur le dôme
-  ctx.fillStyle = "#6b4a2b"; ctx.fillRect(x - 1.5 * s, y - r - 30 * s, 3 * s, 30 * s);
+  ctx.fillStyle = "#6b4a2b"; ctx.fillRect(x - 1.5 * s2, y - r - 30 * s2, 3 * s2, 30 * s2);
   ctx.fillStyle = "#ff5a4e";
-  ctx.beginPath(); ctx.moveTo(x + 1.5 * s, y - r - 30 * s); ctx.lineTo(x + 22 * s, y - r - 24 * s + Math.sin(t / 180) * 2 * s); ctx.lineTo(x + 1.5 * s, y - r - 17 * s); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 1.5 * s2, y - r - 30 * s2); ctx.lineTo(x + 22 * s2, y - r - 24 * s2 + Math.sin(t / 180) * 2 * s2); ctx.lineTo(x + 1.5 * s2, y - r - 17 * s2); ctx.closePath(); ctx.fill();
 }
 
 function drawPenguin(x, y, s, t, p = g.p, echarpe = "#ff5a4e", sifflet = false) {
@@ -1972,7 +2002,14 @@ function gagne() {
   $("b-suivant").hidden = !suivant;
   $("b-suivant").textContent = dernier ? `Monde ${suivant ? suivant.monde : ""} →` : "Niveau suivant";
   $("b-suivant").onclick = () => { Sound.clic(); lancerNiveau(suivant.monde, suivant.numero); };
-  setTimeout(() => { if (ecran === "fin") { montrer("win"); (suivant ? $("b-suivant") : $("b-carte")).focus(); } }, 1400);
+  // la fenêtre « Bravo ! » attend qu'il soit entré dans l'igloo et que la lumière s'allume (au plus 5 s)
+  const t0 = performance.now();
+  const attendre = () => {
+    if (ecran !== "fin") return;
+    if ((dansIgloo && performance.now() - iglooT > 900) || performance.now() - t0 > 5000) { montrer("win"); (suivant ? $("b-suivant") : $("b-carte")).focus(); }
+    else setTimeout(attendre, 100);
+  };
+  setTimeout(attendre, 600);
 }
 
 $("b-aventure").onclick = () => { Sound.unlock(); Sound.clic(); if (save.difficulte) allerCarte(); else choisirDifficulte(allerCarte); };
@@ -2059,12 +2096,18 @@ function frame(t) {
       }
       g.meltX += 120 * dt;
     } else if (g.etat === "gagne") {   // arrivé : on glisse jusqu'à l'igloo
-      const ix = g.finX + 650;
+      const kg = grossir(camera.scale) / camera.scale, porte = g.finX + IGLOO_DX - PORTE_DX * kg;
       if (!dansIgloo) {
         g.hold = false;
         for (let i = 0; i < 4; i++) g.step(dt / 4);
-        if (p.ground && p.x < ix && Math.hypot(p.vx, p.vy) < 260) { const k = 260 / (Math.hypot(p.vx, p.vy) || 1); p.vx *= k; p.vy *= k; }
-        if (p.x >= ix - 40) dansIgloo = true;
+        // il ralentit en approchant de la porte et s'arrête juste devant, puis y entre (entreeT) ; ensuite la lumière
+        const centre = porte + (PORTE_L / 2 - 8) * kg;   // (le corps du pingouin est un peu en avant de p.x)
+        if (entreeT) { p.vx = 0; p.vy = 0; p.x = centre; if (performance.now() - entreeT > 700) { dansIgloo = true; iglooT = performance.now(); } }
+        else {
+          const v = Math.hypot(p.vx, p.vy), vMax = Math.max(160, Math.min(900, (centre - p.x) * 2.5));
+          if (p.ground && v > vMax) { const k = vMax / v; p.vx *= k; p.vy *= k; }
+          if (p.x >= centre - 4) entreeT = performance.now();
+        }
         neige(dt);
       }
     }
