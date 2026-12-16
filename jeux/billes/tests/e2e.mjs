@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Test de bout en bout (Chromium piloté par Playwright) : tutoriel, les 8 niveaux joués au doigt avec leur
-// solution, un échec, les pièces tournées et retirées, la sauvegarde. Code de sortie 1 en cas d'échec.
+// Test de bout en bout (Chromium piloté par Playwright) : tutoriel, les niveaux 1 à 19 joués au doigt avec leur
+// solution, puis un niveau par élément et par taille de plateau ; un échec, les pièces tournées et retirées, l'indice,
+// la boutique, les pubs (simulées), la liste des niveaux, la sauvegarde et son passage aux nouveaux niveaux. Code de sortie 1 en cas d'échec.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, dirname, join, extname } from "node:path";
@@ -29,14 +30,16 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 360, height: 640 }, hasTouch: true, reducedMotion: "reduce" });
 const errs = [];
 p.on("pageerror", (e) => errs.push(e.message));
+await p.addInitScript(() => {
+  window.__pubs = { inter: 0, video: 0 };
+  // pubs simulées sans attente : on compte seulement
+  addEventListener("DOMContentLoaded", () => { Kit.Ads.simulateur.pub = async ({ closable }) => { __pubs[closable ? "video" : "inter"]++; return true; }; });
+});
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 const toucher = async (x, y) => { const c = await p.evaluate(([x, y]) => __billes.centre(x, y), [x, y]); await p.mouse.click(c.x, c.y); };
 const nb = () => p.evaluate(() => __billes.pieces.length);
 const resultat = async () => { await p.waitForSelector("#resultat:not([hidden])", { timeout: 15000 }); return p.textContent("#r-titre"); };
 
-ok((await p.locator("#niveaux button:not([disabled])").count()) === 1, "accueil : seul le niveau 1 est ouvert");
-await p.click("#jouer");
-ok(await p.isVisible("#fiche") && !(await p.isVisible("#bulle")), "niveau 1 : la rampe est expliquée avant le guidage");
 const session = await p.context().newCDPSession(p);
 const glisser = async (a, z) => {
   const envoyer = (type, pts) => session.send("Input.dispatchTouchEvent", { type, touchPoints: pts });
@@ -51,70 +54,108 @@ const glisserRampe = async (x, y) => {
   await glisser({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: c[0].x, y: c[0].y + (c[1].y - c[0].y) * .8 });
   await p.waitForTimeout(150);
 };
-for (let i = 0; i < NIVEAUX.length; i++) {
+const fermerFiches = async () => { let vues = 0; while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; } return vues; };
+const poser = async (n, glisse) => {
+  for (const s of n.solution) {
+    if (glisse) { await glisserRampe(s.x, s.y); continue; }          // geste 1 : glisser
+    await p.click(`.piece[data-type="${s.type}"]`);                    // geste 2 : toucher la pièce, puis la case
+    await toucher(s.x, s.y);
+    if (s.d === -1) await toucher(s.x, s.y);
+  }
+};
+
+ok(await p.isVisible("#kit-banniere-simulee"), "accueil : bannière (simulée)");
+await p.click("#tous");
+ok((await p.locator("#grille button:not([disabled])").count()) === 1 && (await p.locator("#grille button").count()) === 20, "liste : 20 niveaux par page, seul le 1 est ouvert");
+ok((await p.textContent("#l-page")) === `1 / ${NIVEAUX.length / 20}`, `liste : ${NIVEAUX.length / 20} pages`);
+await p.click("#l-suiv");
+ok((await p.textContent("#l-titre")) === "Niveaux 21 à 40", "liste : page suivante");
+await p.click("#l-retour");
+await p.click("#jouer");
+ok(!(await p.isVisible("#kit-banniere-simulee")), "pas de bannière pendant le jeu");
+ok(await p.isVisible("#fiche") && !(await p.isVisible("#bulle")), "niveau 1 : la rampe est expliquée avant le guidage");
+for (let i = 0; i < 19; i++) {
   const n = NIVEAUX[i];
-  let vues = 0;
-  while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
+  const vues = await fermerFiches();
   ok(vues === n.fiches.length, `niveau ${i + 1} : ${vues} élément(s) expliqué(s)`);
   if (i < 2) ok(await p.isVisible("#bulle"), `niveau ${i + 1} : guidage à la main`);
-  if (i === 5) {
+  if (i < 2) ok(await p.isDisabled("#indice"), `niveau ${i + 1} : pas d'indice pendant le guidage`);
+  if (i === 13) {
     await p.click("#lacher");
     ok((await resultat()) === "Presque !", "sans pièce, on rate : « " + (await p.textContent("#r-texte")) + " »");
     await p.click("#r-suite");
+    await p.waitForSelector("#resultat", { state: "hidden" });
     await toucher(2, 2); const a = await p.evaluate(() => __billes.pieces[0].d);
     await toucher(2, 2); const z = await p.evaluate(() => __billes.pieces[0].d);
     await toucher(2, 2);
     ok(a === 1 && z === -1 && (await nb()) === 0, "toucher une pièce : droite, gauche, puis retirée");
     await p.click("#aide");
     ok(await p.isVisible("#fiche"), "« ? » revoit les explications");
-    while (await p.isVisible("#fiche")) await p.click("#f-ok");
+    await fermerFiches();
   }
-  for (const s of n.solution) {
-    if (i === 0) { await glisserRampe(s.x, s.y); continue; }          // geste 1 : glisser
-    await p.click(`.piece[data-type="${s.type}"]`);                    // geste 2 : toucher la pièce, puis la case
-    await toucher(s.x, s.y);
-    if (i > 0 && s.d === -1) await toucher(s.x, s.y);
+  if (i === 12) {             // indice : sans réserve, une vidéo pose une pièce de la solution
+    await p.click("#indice");
+    await p.click('#kit-fenetre [data-act="video"]');
+    await p.waitForFunction(() => __billes.pieces.some((x) => x.indice));
+    const pi = await p.evaluate(() => __billes.pieces[0]);
+    ok(n.solution.some((s) => s.x === pi.x && s.y === pi.y && s.type === pi.type && s.d === pi.d), "indice : une vidéo pose une pièce bien placée");
+    await toucher(pi.x, pi.y);
+    ok((await nb()) === 1, "indice : la pièce posée ne bouge plus");
+    await p.click("#vider");
+    ok((await nb()) === 1, "« Vider » garde la pièce de l'indice");
+    await p.evaluate(() => { __billes.pieces.length = 0; });
   }
+  await poser(n, i === 0);
   ok((await nb()) === n.solution.length, `niveau ${i + 1} : pièces posées`);
   await p.click("#lacher");
   ok((await resultat()) === "Bravo !", `niveau ${i + 1} réussi avec sa solution`);
-  if (i < NIVEAUX.length - 1) await p.click("#r-suite");
+  await p.click("#r-suite");
 }
-await p.reload();
-ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 8, "la progression est gardée après rechargement");
-// une sauvegarde de la version 0.3 (5 niveaux réussis) garde sa progression
-await p.evaluate(() => localStorage.setItem("billes.v1", JSON.stringify({ reussis: { 1: true, 2: true }, vus: {} })));
-await p.addInitScript(() => {});
-await p.reload();
-ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).join() === "1,2,3,4,5", "ancienne sauvegarde : niveaux 1 et 2 devenus 4 et 5");
-// « Recommencer à zéro » : annuler ne change rien, confirmer efface la progression et fait revenir le tuto
-await p.click("#zero"); await p.click("#e-non");
-ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 5, "recommencer à zéro : annuler garde la progression");
-await p.click("#zero"); await p.click("#e-oui");
-await p.reload();
-ok(await p.evaluate(() => !Object.keys(__billes.save.reussis).length && !Object.keys(__billes.save.vus).length), "recommencer à zéro : progression effacée");
-await p.click("#jouer");
-ok(await p.isVisible("#fiche"), "recommencer à zéro : le tuto revient");
-// essais des nouveaux éléments : chacun joué avec sa solution, depuis l'accueil
-const ESSAIS = require("../essais.js");
-await p.reload();
-for (let i = 0; i < ESSAIS.length; i++) {
-  const n = ESSAIS[i];
-  const attendues = await p.evaluate((f) => f.filter((x) => !__billes.save.vus["f_" + x]).length, n.fiches);   // déjà vues : pas remontrées
-  await p.click(`#essais button >> nth=${i}`);
-  let vues = 0;
-  while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
-  ok(vues === attendues, `essai ${i + 1} : ${vues} élément(s) expliqué(s)`);
-  for (const s of n.solution) {
-    await p.click(`.piece[data-type="${s.type}"]`);
-    await toucher(s.x, s.y);
-    if (s.d === -1) await toucher(s.x, s.y);
-  }
+const pubs = await p.evaluate(() => __pubs);
+ok(pubs.video === 1 && pubs.inter >= 1 && pubs.inter <= 2, `pubs : ${pubs.inter} interstitielle(s) en 19 niveaux (une partie sur 3 dès le niveau 4, 2 min d'écart), ${pubs.video} vidéo`);
+// un niveau de chaque sorte : arrivée de chaque élément, grand et maxi plateaux, trois billes
+const sortes = [19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
+for (const i of sortes) {
+  const n = NIVEAUX[i];
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  await fermerFiches();
+  await poser(n);
   await p.click("#lacher");
-  ok((await resultat()) === "Bravo !", `essai ${i + 1} « ${n.nom} » réussi avec sa solution`);
+  ok((await resultat()) === "Bravo !", `niveau ${i + 1} (${n.classe}, ${n.l}×${n.h}${n.verte ? ", 3 billes" : ""}) réussi avec sa solution`);
   await p.click("#r-accueil");
+  await p.waitForSelector("#accueil:not([hidden])");
 }
-ok(Object.keys(await p.evaluate(() => __billes.save.essais)).length === ESSAIS.length, "essais : réussites enregistrées à part");
+// boutique : un lot d'indices acheté (paiement simulé), puis un indice utilisé sans vidéo
+await p.click("#boutique-btn");
+await p.click('[data-buy="billes_indices_s"]');
+await p.click('.kit-paiement [data-r="ok"]');
+await p.waitForSelector("#kit-fenetre.open .kit-surtitre"); await p.click('#kit-fenetre [data-act="close"]');
+await p.waitForFunction(() => __billes.save.indices === 5).catch(() => {});
+ok((await p.evaluate(() => __billes.save.indices)) === 5, "boutique : 5 indices achetés");
+await p.click("#b-retour");
+await p.evaluate(() => __billes.ouvrir(30));
+await fermerFiches();
+await p.click("#indice");
+ok((await p.evaluate(() => __billes.save.indices)) === 4 && (await nb()) === 1, "indice en réserve : utilisé sans vidéo");
+await p.click("#retour");
+await p.reload();
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 19 + sortes.length, "la progression est gardée après rechargement");
+// une sauvegarde du prototype à 8 niveaux : ses niveaux prennent leur place parmi les nouveaux
+await p.evaluate(() => localStorage.setItem("billes.v1", JSON.stringify({ reussis: { 1: true, 2: true, 3: true, 4: true, 5: true }, vus: {}, schema: 3, son: false })));
+await p.reload();
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).join() === "1,2,3,11,12", "ancienne sauvegarde : niveaux 4 et 5 devenus 11 et 12");
+ok(await p.evaluate(() => __billes.save.sound === false && !Kit.Sound.sfx), "ancienne sauvegarde : sons coupés gardés");
+ok((await p.textContent("#jouer")) === "Jouer · niveau 4", "« Jouer » mène au premier niveau pas encore réussi");
+// réglages › effacer ma progression : annuler ne change rien, confirmer efface et fait revenir le tuto
+await p.click("#reglages-btn"); await p.click('#kit-fenetre [data-act="reset"]'); await p.waitForSelector('#kit-fenetre [data-act="yes"]'); await p.click('#kit-fenetre [data-act="close"]');
+await p.waitForSelector("#kit-fenetre.open", { state: "detached" }).catch(() => {}); await p.waitForTimeout(300);
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 5, "effacer : annuler garde la progression");
+await p.click("#reglages-btn"); await p.click('#kit-fenetre [data-act="reset"]'); await p.click('#kit-fenetre [data-act="yes"]');
+await p.waitForFunction(() => !Object.keys(__billes.save.reussis).length);
+await p.reload();
+ok(await p.evaluate(() => !Object.keys(__billes.save.reussis).length && !Object.keys(__billes.save.vus).length), "effacer : progression effacée");
+await p.click("#jouer");
+ok(await p.isVisible("#fiche"), "effacer : le tuto revient");
 ok(!errs.length, "aucune erreur JavaScript" + (errs.length ? " : " + errs.join(" | ") : ""));
 await b.close(); srv.close();
 process.exit(echecs ? 1 : 0);
