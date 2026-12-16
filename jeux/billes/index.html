@@ -159,7 +159,7 @@ const save = sauvegarde.data, persist = () => sauvegarde.enregistrer();
 K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
 K.appliquerReglages(save);
 K.Stats.track("session_start", { reussis: Object.keys(save.reussis).length });
-$("version").textContent = "Version " + K.config().version;
+$("version").textContent = "Version " + K.config().version + (K.config().statut !== "production" ? " · développement : tous les niveaux ouverts" : "");
 
 /* ---------- sons (Web Audio) ---------- */
 let audio = null;
@@ -188,7 +188,10 @@ const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
 const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)] && !pieceEn(x, y);
 
 /* ---------- écrans ---------- */
-const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à N.length
+// En développement (statut « prototype » dans jeu.json), tous les niveaux sont ouverts ; en production, il faut
+// réussir le précédent. Passer le statut à « production » referme cette possibilité.
+const DEV = K.config().statut !== "production";
+const ouvert = (i) => DEV || i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à N.length
 const prochain = () => { const i = N.findIndex((n, k) => !save.reussis[k + 1]); return i < 0 ? N.length - 1 : i; };
 const ecran = (id) => {
   for (const e of ["accueil", "liste", "boutique", "jeu"]) $(e).hidden = e !== id;

@@ -43,6 +43,8 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **Boutique** : « Sans pub » 3,99 € (`billes_noads`), lots de 5, 15 et 50 indices (0,99 / 1,99 / 4,99 €).
 - **Pubs** : bannière sur l'accueil et la liste des niveaux seulement ; interstitielle en quittant l'écran de fin
   (`Kit.Ads.maybeInterstitial`, dès le niveau 4, une partie sur 3, 2 min d'écart).
+- **Mode développement** : tant que `jeu.json › statut` vaut `prototype`, tous les niveaux sont ouverts (demande de
+  Sébastien, 16/12) ; au passage en `production`, il faut de nouveau réussir le niveau précédent.
 - **Réglages** : fenêtre du kit (sons, vibrations, statistiques, comment jouer, revoir le tutoriel, restaurer,
   effacer ma progression). La musique n'existe pas encore (interrupteur sans effet).
 
