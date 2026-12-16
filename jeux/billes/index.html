@@ -216,6 +216,7 @@ function majStock() {
   }
   $("lacher").disabled = etat !== "pose";
   $("vider").disabled = etat !== "pose" || !!tuto;
+  $("aide").disabled = etat !== "pose";
 }
 for (const type of ["rampe", "bascule"]) {
   const b = document.createElement("button");
