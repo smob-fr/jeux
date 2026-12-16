@@ -16,36 +16,60 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - Une bille arrêtée reste en place et gêne la suivante.
 - Poser : glisser la pièce (la case visée s'éclaire) ou toucher la réserve puis la case. Toucher une pièce posée : droite, puis gauche, puis retirée.
 
 Avant tout développement : reformuler et montrer une maquette, puis attendre l'accord (voir `CLAUDE.md` racine).
 
+## Le jeu (0.7)
+
+- **100 niveaux** (`niveaux.js`) pour commencer (Sébastien, 16/12 : « que les 100 premiers ») ; le plan du générateur
+  va jusqu'à 500 (changer `TOTAL` dans `outils/generer-niveaux.cjs`). 1 à 10 : une seule bille ; la deuxième arrive au 11 ; la verte (3e) au 72, puis de
+  temps en temps. Chaque élément a sa fiche « Nouveau ! » au niveau où il apparaît (vérifié) : rampe vissée 6,
+  bouton 8, bascule 14, porte de couleur 24, tapis 36, tuyau 48, tremplin 60, verte 72.
+- **Difficulté** à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
+  le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
+  difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
+- **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 tous les 10 niveaux (35, 45…), **maxi** 8×11 tous les 40 (70, 110…),
+  plus longs que durs. Marqués « grand » / « maxi » dans la liste.
+- Les 8 niveaux du prototype et les essais validés par Sébastien sont à leur place (`outils/anciens-niveaux.cjs`) :
+  1, 2, 3, 11, 12, 14, 15, 17, puis 20 (exemple facile), 24, 36, 48, 60, 72 (2e essai de chaque élément), 64, 68
+  (exemples moyen et difficile), 75 (grand plateau). Sauvegarde 0.6 : réussites 1 à 8 → 1, 2, 3, 11, 12, 14, 15, 17.
+- Pas de vies, pas d'étoiles, pas de cadeau du jour (décision de Sébastien).
+- **Indice** (💡) : pose une pièce de la solution enregistrée à sa place (liseré doré, elle ne bouge plus ; « Vider »
+  la garde). Coûte un indice en réserve (`save.indices`), sinon une vidéo récompensée. Pas pendant le guidage.
+- **Boutique** : « Sans pub » 3,99 € (`billes_noads`), lots de 5, 15 et 50 indices (0,99 / 1,99 / 4,99 €).
+- **Pubs** : bannière sur l'accueil et la liste des niveaux seulement ; interstitielle en quittant l'écran de fin
+  (`Kit.Ads.maybeInterstitial`, dès le niveau 4, une partie sur 3, 2 min d'écart).
+- **Réglages** : fenêtre du kit (sons, vibrations, statistiques, comment jouer, revoir le tutoriel, restaurer,
+  effacer ma progression). La musique n'existe pas encore (interrupteur sans effet).
+
 ## Fichiers et commandes
 
 - `moteur.js` : simulation pure et recherche de toutes les solutions (navigateur et Node).
-- `niveaux.js` : les 8 niveaux, écrits à la main à partir d'une recherche automatique.
-- `essais.js` : 10 niveaux d'essai (2 par nouvel élément), sur l'accueil, réussites dans `save.essais`.
-  Trouvés par `outils/concevoir-essais.cjs <element> [graine]`, qui s'appuie sur `outils/generateur.cjs`.
-  Les 4 exemples (facile, moyen, difficile, grand plateau) viennent de `generateur.cjs › construire` (pièces posées
-  sur le trajet) puis `affiner` (ajoute des blocs jusqu'à supprimer les solutions plus courtes ou trop nombreuses).
-  Lent au-delà de 4 pièces : à accélérer avant les 500 niveaux.
+- `niveaux.js` : **généré** par `outils/generer-niveaux.cjs` (ne pas modifier à la main) :
+  - `plan` affiche la recette de chaque niveau (classe, taille, billes, pièces, éléments) ;
+  - `chercher [de] [a]` cherche les niveaux manquants dans `outils/gen/NNN.json` (ignoré par git ; on peut arrêter et
+    relancer ; en lancer 4 en parallèle, chacun prend le prochain niveau libre) ; graine par numéro : reproductible ;
+  - `assembler` écrit `niveaux.js`. Compter environ 1 h sur 4 cœurs pour 100 niveaux (les grands, maxi et difficiles sont lents).
+  Pour changer un niveau : effacer son `gen/NNN.json` (ou changer sa recette), relancer `chercher`, puis `assembler`.
+- `outils/generateur.cjs` : `construire` (pièces posées sur le trajet du moment, chacune sert) puis `affiner` (ajoute
+  des blocs jusqu'à supprimer les solutions plus courtes ou trop nombreuses).
+- `outils/concevoir-essais.cjs <element> [graine]` : cherche des niveaux pour présenter un nouvel élément.
 - `moteur.js › resoudreVite` : toutes les solutions minimales, en ne posant qu'aux cases touchées par le trajet
   (bien plus rapide que `resoudre`, vérifié égal par `verifier-niveaux.cjs`).
-- `index.html` : écrans (accueil, plateau, fiches « Nouveau ! », résultat), tutoriel, dessin canvas, sons.
-  `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
-- `outils/verifier-niveaux.cjs` : solvabilité, aucune pièce inutile, bascule et bouton nécessaires.
-- `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes`.
-- « Recommencer à zéro » (accueil, avec confirmation) efface `reussis` et `vus` : les tutos reviennent.
-- Sauvegarde `billes.v1` : uid, stats, son, reussis { numéro }, vus. Statistiques : `level_*`, mode `aventure`.
+- `index.html` : écrans (accueil, liste, boutique, plateau, fiches « Nouveau ! », résultat), tutoriel, indice, dessin
+  canvas, sons. `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
+- `outils/verifier-niveaux.cjs` : tous les niveaux (solution, aucune pièce inutile, bascule, tremplin et bouton
+  nécessaires, plancher de 3 pièces, fiches), `--tout` compte aussi toutes les solutions (lent).
+- `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes` (`ouvrir(i)`).
+- Sauvegarde `billes.v1` (schéma 4) : uid, stats, sound/music/haptics/notif (kit), reussis { numéro }, vus, indices,
+  noAds, bought. Statistiques : `level_*` (mode `aventure`), `hint_used`, `shop_open`.
 
 ## État et suite
 
-- 0.6.0 : nouveaux éléments jouables dans « Essais », à faire valider par Sébastien sur téléphone avant de
-  générer les 500 niveaux (décisions : voir la mémoire du projet et le fil de discussion).
-
-- Fait : 8 niveaux (1 à 3 avec une seule bille ; la deuxième arrive au niveau 4 ; une troisième, bien plus tard), une fiche animée par élément (`FICHES`), guidage à la main aux niveaux 1 et 2, sons, sauvegarde et statistiques du kit.
-- Volontairement absent : carte, étoiles, vies, pubs, achats, générateur de niveaux.
-- À décider après essai sur téléphone : le jeu est-il amusant ? Si oui, générateur et 100 à 200 niveaux.
+- 0.7.0 : jeu complet en prototype (100 niveaux, accueil, liste, réglages, pubs, indice, boutique), à essayer sur téléphone.
+- Nom provisoire : « Billes complices » ne plaît pas, aucun des noms proposés n'a été retenu (à choisir plus tard).
+- Avant publication : identifiants AdMob et RevenueCat réels, icône, `statut` à `production` (voir `CLAUDE.md` racine).

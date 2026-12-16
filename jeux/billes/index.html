@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Billes complices</title>
+<link rel="stylesheet" href="kit/kit.css">
 <style>
+  :root { --kit-texte: #fff4e0; --kit-texte-doux: rgba(255, 244, 224, .75); --kit-fond: #122431; --kit-panneau: rgba(18, 36, 49, .8);
+    --kit-bord: rgba(255, 210, 87, .3); --kit-accent: #ffd257; --kit-accent-clair: #ffe2ad; --kit-accent-fonce: #b9782f; --kit-accent-texte: #3b2417;
+    --kit-fenetre-fond: linear-gradient(180deg, #2f5d73 0%, #173040 100%); --kit-bulle-texte: #3b2417; --kit-police: "Trebuchet MS", system-ui, sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
   body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 15%, #2f5d73, #122431 85%); }
   [hidden] { display: none !important; }
-  .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+  .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, var(--kit-safe-t)) 14px calc(max(14px, var(--kit-safe-b)) + var(--kit-banniere-h)); }
   button { font: inherit; font-weight: bold; color: #3b2417; background: linear-gradient(#ffe2ad, #e7ac5c); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; box-shadow: 0 4px 0 #8a5a2b; cursor: pointer; }
   button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a2b; }
   button:disabled { filter: grayscale(.8) brightness(.75); }
@@ -18,11 +22,21 @@
   #accueil p { margin: 0; text-align: center; max-width: 320px; }
   #accueil { overflow-y: auto; }
   #accueil h2 { margin: 10px 0 0; font-size: 18px; }
-  #essais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 360px; }
-  #essais button { min-height: 44px; font-size: 13px; padding: 6px 8px; line-height: 1.15; }
-  #essais button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
-  #niveaux { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0; }
-  #niveaux button { width: 56px; height: 56px; padding: 0; font-size: 22px; }
+  #accueil .menu { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 300px; margin-top: 3vh; }
+  #jouer { font-size: 24px; min-height: 64px; }
+  .rang { display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .rang button { flex: 1; }
+  #grille { display: grid; grid-template-columns: repeat(4, 64px); gap: 12px; justify-content: center; margin: auto 0; }
+  #grille button { height: 64px; padding: 0; font-size: 22px; position: relative; }
+  #grille button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
+  #grille button small { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; opacity: .75; }
+  #l-page { min-width: 70px; text-align: center; font-weight: bold; }
+  #pages button { flex: 0 0 64px; }
+  #b-liste { width: 100%; max-width: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .art-boutique { font-size: 40px; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .art-boutique small { font-size: 16px; font-weight: bold; }
+  .art-boutique svg { width: 54px; height: 54px; }
+  #nb-indices:not(:empty) { margin-left: 3px; font-size: 13px; }
   .bas { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .barre { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #titre { text-align: center; font-weight: bold; }
@@ -54,24 +68,32 @@
 <main id="accueil" class="ecran">
   <h1>Billes complices</h1>
   <p>Place les pièces, puis lâche les billes : chacune doit tomber dans le trou de sa couleur.</p>
-  <button id="jouer">Jouer</button>
-  <div id="niveaux"></div>
-  <h2>Essais des nouveaux éléments</h2>
-  <p>Deux niveaux par élément, puis quatre exemples de niveaux, à tester avant les 500 niveaux.</p>
-  <div id="essais"></div>
-  <div class="bas">
-    <button class="petit" id="son"></button>
-    <button class="petit" id="stats-btn" hidden></button>
-    <button class="petit" id="zero">Recommencer à zéro</button>
+  <div class="menu">
+    <button id="jouer">Jouer</button>
+    <button id="tous">Tous les niveaux</button>
+    <div class="rang"><button class="petit" id="boutique-btn">🛒 Boutique</button><button class="petit" id="reglages-btn">⚙️ Réglages</button></div>
   </div>
-  <small id="version">Prototype</small>
+  <p id="a-indices"></p>
+  <small id="version" class="bas"></small>
+</main>
+
+<main id="liste" class="ecran" hidden>
+  <div class="barre"><button class="petit" id="l-retour">‹ Accueil</button><b id="l-titre"></b><span style="width: 84px"></span></div>
+  <div id="grille"></div>
+  <div class="rang" id="pages"><button id="l-prec" aria-label="Page précédente">‹</button><span id="l-page"></span><button id="l-suiv" aria-label="Page suivante">›</button></div>
+</main>
+
+<main id="boutique" class="ecran" hidden>
+  <div class="barre"><button class="petit" id="b-retour">‹ Retour</button><b>Boutique</b><span style="width: 84px"></span></div>
+  <p id="b-indices"></p>
+  <div id="b-liste"></div>
 </main>
 
 <main id="jeu" class="ecran" hidden>
   <div class="barre">
-    <button class="petit" id="retour" aria-label="Retour à l'accueil">‹ Accueil</button>
+    <button class="petit" id="retour" aria-label="Retour à l'accueil">‹</button>
     <div id="titre"></div>
-    <div class="outils"><button class="petit" id="aide" aria-label="Revoir les explications">?</button><button class="petit" id="vider">Vider</button></div>
+    <div class="outils"><button class="petit" id="indice" aria-label="Indice">💡<span id="nb-indices"></span></button><button class="petit" id="aide" aria-label="Revoir les explications">?</button><button class="petit" id="vider">Vider</button></div>
   </div>
   <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
   <div id="stock"></div>
@@ -85,10 +107,6 @@
 <div id="resultat" class="voile" hidden><div class="carte">
   <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-accueil">Accueil</button>
 </div></div>
-<div id="effacer" class="voile" hidden><div class="carte">
-  <h2>Tout effacer ?</h2><p>Tes niveaux réussis seront oubliés et les explications reviendront. Tes réglages sont gardés.</p>
-  <button id="e-oui">Oui, recommencer</button><button class="petit" id="e-non">Annuler</button>
-</div></div>
 <canvas id="confettis" aria-hidden="true"></canvas>
 <div id="bulle" hidden></div>
 <div id="main" hidden aria-hidden="true">👆</div>
@@ -96,13 +114,11 @@
 <script src="kit/kit.js"></script>
 <script src="moteur.js"></script>
 <script src="niveaux.js"></script>
-<script src="essais.js"></script>
 <script>
 (() => {
 "use strict";
 const B = window.Billes, K = window.Kit;
-const LISTES = { aventure: window.NIVEAUX, essais: window.ESSAIS };
-let mode = "aventure", N = LISTES.aventure;
+const N = window.NIVEAUX, mode = "aventure";
 const $ = (id) => document.getElementById(id);
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"], verte: ["#a6f5ae", "#21a047", "#0a4a1d"] };
@@ -119,10 +135,9 @@ function signe(c, couleur, x, y, r) {
 /* ---------- sauvegarde (billes.v1) et statistiques ---------- */
 const sauvegarde = K.creerSauvegarde({
   cle: "billes.v1",
-  defauts: () => ({ uid: "", stats: true, son: true, reussis: {}, essais: {}, vus: {} }),
+  defauts: () => ({ uid: "", stats: true, sound: true, music: true, haptics: true, notif: null, reussis: {}, vus: {}, indices: 0, schema: 4 }),
   completer: (d) => {
     if (!d.reussis || typeof d.reussis !== "object") d.reussis = {};
-    if (!d.essais || typeof d.essais !== "object") d.essais = {};
     if (!d.vus || typeof d.vus !== "object") d.vus = {};
     if (!(d.schema >= 2)) {          // les 5 niveaux de la version 0.3 sont devenus les niveaux 4 à 8
       const anciens = Object.keys(d.reussis).map(Number);
@@ -130,17 +145,26 @@ const sauvegarde = K.creerSauvegarde({
       d.schema = 2;
     }
     if (d.schema < 3) { delete d.vus.f_rampe; delete d.vus.f_bloc; d.schema = 3; }   // 0.5 : escalier et bloc à creux
+    if (d.schema < 4) {              // 0.7 : les 8 niveaux du prototype sont rangés parmi les nouveaux
+      const place = { 1: 1, 2: 2, 3: 3, 4: 11, 5: 12, 6: 14, 7: 15, 8: 17 };
+      d.reussis = Object.fromEntries(Object.keys(d.reussis).filter((k) => place[k]).map((k) => [place[k], true]));
+      if (d.son === false) d.sound = false;
+      delete d.son; delete d.essais;
+      d.schema = 4;
+    }
+    if (!(d.indices >= 0)) d.indices = 0;
   },
 });
 const save = sauvegarde.data, persist = () => sauvegarde.enregistrer();
 K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
+K.appliquerReglages(save);
 K.Stats.track("session_start", { reussis: Object.keys(save.reussis).length });
-$("version").textContent = "Prototype · version " + K.config().version;
+$("version").textContent = "Version " + K.config().version;
 
 /* ---------- sons (Web Audio) ---------- */
 let audio = null;
 function note(f, duree = .12, vol = .15, type = "sine", retard = 0) {
-  if (!save.son || document.hidden) return;
+  if (!K.Sound.sfx || document.hidden) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === "suspended") audio.resume();
@@ -164,40 +188,64 @@ const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
 const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)] && !pieceEn(x, y);
 
 /* ---------- écrans ---------- */
-const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à 8
-function accueil() {
+const ouvert = (i) => i === 0 || !!save.reussis[i] || !!save.reussis[i + 1];   // reussis : clés 1 à N.length
+const prochain = () => { const i = N.findIndex((n, k) => !save.reussis[k + 1]); return i < 0 ? N.length - 1 : i; };
+const ecran = (id) => {
+  for (const e of ["accueil", "liste", "boutique", "jeu"]) $(e).hidden = e !== id;
+  // bannière : seulement sur l'accueil et la liste des niveaux, jamais pendant le jeu
+  if (id === "accueil" || id === "liste") K.Ads.showBanner(); else K.Ads.hideBanner();
+};
+function arreter() {
   if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
   etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; guide();
-  $("accueil").hidden = false; $("jeu").hidden = $("resultat").hidden = $("fiche").hidden = true;
-  mode = "aventure"; N = LISTES.aventure;
-  $("essais").replaceChildren(...LISTES.essais.map((n, i) => {
-    const b = document.createElement("button");
-    b.textContent = `${save.essais[i + 1] ? "✓ " : ""}${i + 1}. ${n.nom}`;
-    b.classList.toggle("fait", !!save.essais[i + 1]);
-    b.onclick = () => ouvrir(i, "essais");
-    return b;
-  }));
-  $("niveaux").replaceChildren(...N.map((n, i) => {
-    const b = document.createElement("button");
-    b.textContent = save.reussis[i + 1] ? "✓" : String(i + 1);
-    b.setAttribute("aria-label", `Niveau ${i + 1}${save.reussis[i + 1] ? ", réussi" : ""}`);
+  $("resultat").hidden = $("fiche").hidden = true;
+}
+function accueil() {
+  arreter(); ecran("accueil");
+  const i = prochain();
+  $("jouer").textContent = save.reussis[N.length] ? "Rejouer" : i === 0 ? "Jouer" : `Jouer · niveau ${i + 1}`;
+  $("a-indices").textContent = save.indices ? `💡 ${save.indices} indice${save.indices > 1 ? "s" : ""} en réserve` : "";
+}
+let page = 0;
+function liste(p = page) {
+  arreter(); ecran("liste");
+  page = Math.max(0, Math.min(Math.ceil(N.length / 20) - 1, p));
+  const de = page * 20;
+  $("l-titre").textContent = `Niveaux ${de + 1} à ${Math.min(N.length, de + 20)}`;
+  $("l-page").textContent = `${page + 1} / ${Math.ceil(N.length / 20)}`;
+  $("l-prec").disabled = page === 0; $("l-suiv").disabled = de + 20 >= N.length;
+  $("grille").replaceChildren(...N.slice(de, de + 20).map((n, j) => {
+    const i = de + j, b = document.createElement("button"), fait = !!save.reussis[i + 1];
+    b.textContent = fait ? "✓" : String(i + 1);
+    if (fait) { const s = document.createElement("small"); s.textContent = i + 1; b.append(s); }
+    else if (n.classe === "g" || n.classe === "x") { const s = document.createElement("small"); s.textContent = n.classe === "x" ? "maxi" : "grand"; b.append(s); }
+    b.classList.toggle("fait", fait);
+    b.setAttribute("aria-label", `Niveau ${i + 1}${fait ? ", réussi" : ""}`);
     b.disabled = !ouvert(i); b.dataset.n = i + 1; b.onclick = () => ouvrir(i);
     return b;
   }));
-  $("son").textContent = "Sons : " + (save.son ? "activés" : "coupés");
-  const s = $("stats-btn");
-  s.hidden = !K.Stats.disponible; s.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées");
 }
-const progression = () => (mode === "essais" ? save.essais : save.reussis);
+let retourBoutique = null;
+function boutique(depuis) {
+  retourBoutique = depuis;
+  for (const e of ["accueil", "liste", "jeu"]) $(e).hidden = true;
+  $("boutique").hidden = false; K.Ads.hideBanner();
+  majIndices();
+  K.Boutique.afficher($("b-liste"));
+  K.Stats.track("shop_open", {});
+}
+function majIndices() {
+  $("nb-indices").textContent = save.indices ? String(save.indices) : "";
+  $("b-indices").textContent = `💡 Tes indices : ${save.indices}`;
+}
 const nbBilles = (n) => B.COULEURS.filter((c) => n[c]).length;
-function ouvrir(i, m = mode) {
-  mode = m; N = LISTES[m];
+function ouvrir(i) {
   num = i; niveau = N[i]; pieces = []; chute = null; etat = "pose";
   choisie = B.TYPES.find((t) => niveau.stock[t]) || "rampe";
-  $("accueil").hidden = $("resultat").hidden = true; $("jeu").hidden = false;
-  $("titre").textContent = `${mode === "essais" ? "Essai" : "Niveau"} ${i + 1} · ${niveau.nom}`;
+  $("resultat").hidden = true; ecran("jeu");
+  $("titre").textContent = `Niveau ${i + 1}${niveau.nom ? " · " + niveau.nom : ""}`;
   // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
-  tuto = mode !== "aventure" ? 0 : i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
+  tuto = i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
   K.Stats.debut(mode, String(i + 1));
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
@@ -227,7 +275,7 @@ const FICHES = {
     niveau: demoNiveau({ fixes: { "0,1": ">", "1,1": ">" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
   tuyau: { titre: "Le tuyau", texte: "La bille entre par le haut du tuyau et ressort par l'autre bout. Ailleurs, le tuyau l'arrête, et rien ne se pose dessus.",
     niveau: demoNiveau({ h: 4, fixes: { "0,1": "E1", "2,2": "S1" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
-  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Il lui faut de la place : la case d'arrivée et les deux cases au-dessus doivent être libres.",
+  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Il lui faut de la place : la case d'arrivée et les deux cases au-dessus doivent être libres, donc jamais sur la première ligne.",
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
@@ -264,6 +312,8 @@ function majStock() {
   $("lacher").disabled = etat !== "pose";
   $("vider").disabled = etat !== "pose" || !!tuto;
   $("aide").disabled = etat !== "pose";
+  $("indice").disabled = etat !== "pose" || !!tuto;
+  majIndices();
 }
 for (const type of B.TYPES) {
   const b = document.createElement("button");
@@ -322,6 +372,7 @@ cv.addEventListener("pointerdown", (e) => {
     return;
   }
   const p = pieceEn(x, y);
+  if (p && p.indice) { note(220, .08); return; }      // posée par un indice : elle reste
   if (p) {
     pieces.splice(pieces.indexOf(p), 1);
     glisse = { piece: { type: p.type, d: p.d }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false, dy: ecart(e) };
@@ -465,14 +516,14 @@ function finChute() {
   const { r } = chute; etat = "fin";
   const dernier = num === N.length - 1;
   if (r.gagne) {
-    progression()[num + 1] = true; persist(); K.Stats.gagne({});
+    save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
     [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
     $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
     const nb = nbBilles(niveau);
-    $("r-texte").textContent = dernier ? (mode === "essais" ? "Tu as fini les essais. Merci !" : `Tu as réussi les ${N.length} niveaux du prototype.`)
+    $("r-texte").textContent = dernier ? `Tu as réussi les ${N.length} niveaux. Chapeau !`
       : nb === 3 ? "Les trois billes sont arrivées." : nb === 2 ? "Les deux billes sont arrivées." : "La bille est arrivée.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
-    $("r-suite").onclick = () => (dernier ? accueil() : ouvrir(num + 1));
+    $("r-suite").onclick = () => apresPartie(() => (dernier ? accueil() : ouvrir(num + 1)));
   } else {
     K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
@@ -482,9 +533,50 @@ function finChute() {
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     $("r-suite").textContent = "Réessayer";
-    $("r-suite").onclick = () => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut(mode, String(num + 1)); majStock(); };
+    $("r-suite").onclick = () => apresPartie(() => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut(mode, String(num + 1)); majStock(); });
   }
   setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, r.gagne ? 500 : 1400);
+}
+
+/** En quittant l'écran de fin : parfois une pub (à partir du niveau 4, une partie sur 3, au moins 2 min d'écart). */
+let pubEnCours = false;
+async function apresPartie(suite) {
+  if (pubEnCours) return;
+  pubEnCours = true; $("resultat").hidden = true;
+  try { await K.Ads.maybeInterstitial(num + 1); } catch (e) { /* pas de pub */ }
+  pubEnCours = false; suite();
+}
+
+/* ---------- indice : une pièce de la solution posée à sa place, contre une vidéo ou un indice en réserve ---------- */
+const memePiece = (a, b) => a.x === b.x && a.y === b.y && a.type === b.type && a.d === b.d;
+function indice() {
+  if (etat !== "pose" || tuto) return;
+  const s = niveau.solution.find((s) => !pieces.some((p) => memePiece(p, s)));
+  if (!s) { K.informer("Tout est en place", "Les pièces des indices sont posées : lâche les billes !"); return; }
+  if (save.indices > 0) { save.indices--; persist(); return placerIndice(s); }
+  K.fenetre(`<div class="kit-fenetre-icone">💡</div><h2>Un indice ?</h2>
+    <p>Regarde une courte vidéo : une pièce se pose à la bonne place.</p>
+    <button class="kit-btn big reward" data-act="video">▶ Voir une vidéo</button>
+    <button class="kit-btn" data-act="shop">Des indices en boutique</button>
+    <button class="kit-btn ghost" data-act="close">Plus tard</button>`, async (act) => {
+    if (act === "shop") boutique("jeu");
+    if (act !== "video") return;
+    if (await K.Ads.rewarded("indice")) { if (etat === "pose") placerIndice(s); }
+    else K.informer("Pas d'indice", "La vidéo ne s'est pas terminée. Réessaie un peu plus tard.");
+  });
+}
+function placerIndice(s) {
+  // ce qui gêne s'en va : la pièce posée sur sa case, puis, s'il n'en reste plus de ce type, une pièce mal placée
+  pieces = pieces.filter((p) => p.x !== s.x || p.y !== s.y);
+  if (reste(s.type) <= 0) {
+    const mal = pieces.filter((p) => p.type === s.type && !p.indice);
+    const k = mal.find((p) => !niveau.solution.some((t) => memePiece(p, t))) || mal[0];
+    if (k) pieces.splice(pieces.indexOf(k), 1);
+  }
+  pieces.push({ x: s.x, y: s.y, type: s.type, d: s.d, indice: true });
+  K.Stats.track("hint_used", { level: num + 1 });
+  [660, 880].forEach((f, i) => note(f, .15, .15, "triangle", i * .08));
+  majStock();
 }
 
 /* ---------- dessin ---------- */
@@ -748,6 +840,11 @@ function dessiner(maintenant) {
     if (etat === "chute" && t >= chute.tr.duree + .1) finChute();
   }
   scene(ctx, niveau, { s: C, ox: OX, oy: OY, pieces, anim });
+  // pièces posées par un indice : un liseré doré (elles ne bougent plus)
+  if (!chute) for (const p of pieces) if (p.indice) {
+    ctx.strokeStyle = "#ffd257"; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.roundRect(OX + p.x * C + 2, OY + p.y * C + 2, C - 4, C - 4, 10); ctx.stroke(); ctx.setLineDash([]);
+  }
   // case éclairée du tutoriel
   if (tuto === 1 || tuto === 2) {
     const s = niveau.solution[0];
@@ -781,24 +878,44 @@ function dessiner(maintenant) {
 const cx = (x) => OX + (x + .5) * C, cy = (y) => OY + (y + .5) * C;
 
 /* ---------- boutons ---------- */
-$("jouer").onclick = () => { const i = LISTES.aventure.findIndex((n, k) => !save.reussis[k + 1]); ouvrir(i < 0 ? 0 : i, "aventure"); };
-$("retour").onclick = accueil; $("r-accueil").onclick = accueil;
-$("vider").onclick = () => { if (etat === "pose") { pieces = []; majStock(); } };
+$("jouer").onclick = () => ouvrir(prochain());
+$("tous").onclick = () => liste(Math.floor(prochain() / 20));
+$("l-retour").onclick = accueil;
+$("l-prec").onclick = () => liste(page - 1); $("l-suiv").onclick = () => liste(page + 1);
+$("boutique-btn").onclick = () => boutique("accueil");
+$("b-retour").onclick = () => { if (retourBoutique === "jeu" && etat !== "accueil") { $("boutique").hidden = true; ecran("jeu"); majStock(); } else accueil(); };
+$("retour").onclick = accueil;
+$("r-accueil").onclick = () => apresPartie(accueil);
+$("vider").onclick = () => { if (etat === "pose") { pieces = pieces.filter((p) => p.indice); majStock(); } };
 $("lacher").onclick = lacher;
+$("indice").onclick = indice;
 $("f-ok").onclick = fermerFiche;
 $("aide").onclick = () => { if (etat === "pose") montrerFiches(niveau.fiches.length ? niveau.fiches : nbBilles(niveau) > 1 ? ["ordre", "rampe", "bloc"] : ["rampe", "bloc"]); };
-$("zero").onclick = () => { $("effacer").hidden = false; };
-$("e-non").onclick = () => { $("effacer").hidden = true; };
-$("e-oui").onclick = () => {                 // comme au premier lancement ; sons, statistiques et identifiant gardés
-  save.reussis = {}; save.essais = {}; save.vus = {}; persist();
-  $("effacer").hidden = true; accueil();
-};
-$("son").onclick = () => { save.son = !save.son; persist(); accueil(); note(700); };
-$("stats-btn").onclick = () => { K.Stats.activer(save.stats === false); accueil(); };
+$("reglages-btn").onclick = () => K.ouvrirReglages({
+  data: save, enregistrer: persist,
+  actions: {
+    aide: () => montrerFiches(["rampe", "bloc", "ordre"]),
+    tutoriel: () => { delete save.vus.gestes; delete save.vus.retourner; delete save.vus.f_rampe; delete save.vus.f_bloc; delete save.vus.f_retourner; persist(); ouvrir(0); },
+    // comme au premier lancement ; réglages, indices et achats gardés
+    effacer: () => { save.reussis = {}; save.vus = {}; persist(); accueil(); },
+  },
+});
+
+/* ---------- boutique et publicités (simulées dans le navigateur) ---------- */
+K.Boutique.configurer({
+  data: save, enregistrer: persist,
+  art: (p) => (p.art === "noads" ? `<div class="art-boutique">${K.ICONS.noads}</div>` : `<div class="art-boutique">💡<small>×${p.contenu?.indices || ""}</small></div>`),
+  accorder: (p) => { if (p.contenu?.indices) save.indices += p.contenu.indices; },
+  apres: () => majIndices(),
+  effet: () => { if (!reduit) feter(); },
+});
+K.Ads.init();
+K.Store.init(K.Boutique.surSansPub);
 
 window.__billes = {
   get etat() { return etat; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
   centre: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
+  ouvrir: (i) => ouvrir(i),
 };
 accueil();
 requestAnimationFrame(dessiner);

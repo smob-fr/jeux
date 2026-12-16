@@ -1,9 +1,9 @@
 {
   "id": "billes",
   "nom": "Billes complices",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "statut": "prototype",
-  "description": "Prototype : place les rampes et les bascules pour que les deux billes rejoignent leur trou. 8 niveaux.",
+  "description": "Prototype : place les rampes, bascules et tremplins pour que chaque bille rejoigne son trou. 100 niveaux.",
   "statistiques": {
     "posthog": "phc_tYQQxGun3aD3jRuJY8dvLmE2STkP62vTh5jNDJuQ4kXr",
     "hote": "https://eu.i.posthog.com"
@@ -23,10 +23,59 @@
       "recompensee": "ca-app-pub-3940256099942544/1712485313"
     }
   },
+  "interstitielle": {
+    "toutesLes": 3,
+    "delaiMin": 120,
+    "aPartirDuNiveau": 4
+  },
   "revenuecat": {
     "android": "",
     "ios": "",
     "droitSansPub": "no_ads"
   },
-  "produits": []
+  "produits": [
+    {
+      "id": "billes_noads",
+      "type": "noads",
+      "titre": "Sans pub",
+      "prix": "3,99 €",
+      "art": "noads",
+      "badge": "Le plus demandé",
+      "description": "Fini les bannières et les pubs entre les niveaux. Les vidéos pour un indice restent disponibles."
+    },
+    {
+      "id": "billes_indices_s",
+      "type": "consumable",
+      "titre": "5 indices",
+      "prix": "0,99 €",
+      "art": "indices",
+      "description": "Chaque indice pose une pièce à la bonne place, sans vidéo.",
+      "contenu": {
+        "indices": 5
+      }
+    },
+    {
+      "id": "billes_indices_m",
+      "type": "consumable",
+      "titre": "15 indices",
+      "prix": "1,99 €",
+      "art": "indices",
+      "badge": "Bon plan",
+      "description": "Chaque indice pose une pièce à la bonne place, sans vidéo.",
+      "contenu": {
+        "indices": 15
+      }
+    },
+    {
+      "id": "billes_indices_l",
+      "type": "consumable",
+      "titre": "50 indices",
+      "prix": "4,99 €",
+      "art": "indices",
+      "description": "De quoi voir venir jusqu'au dernier niveau.",
+      "contenu": {
+        "indices": 50
+      }
+    }
+  ]
 }

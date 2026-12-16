@@ -2,3 +2,5 @@ node_modules/
 # générés par npm run build : kit commun installé, dossier web
 kit/
 www/
+# niveaux trouvés par outils/generer-niveaux.cjs avant assemblage dans niveaux.js
+outils/gen/

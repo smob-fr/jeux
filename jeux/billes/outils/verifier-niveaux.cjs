@@ -1,30 +1,51 @@
 // Vérifie chaque niveau par recherche de toutes les solutions. Code de sortie 1 en cas d'échec.
 const B = require("../moteur.js");
-const NIVEAUX = require("../niveaux.js"), ESSAIS = require("../essais.js");
+const NIVEAUX = require("../niveaux.js");
+const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
-const verifier = (nom) => (n, i) => {
-  const sols = B.resoudreVite(n).solutions;
-  const total = Object.values(n.stock).reduce((a, b) => a + b, 0);
-  const pb = [];
+const LIM = 2e6;
+const nbPieces = (n) => Object.values(n.stock).reduce((a, b) => a + b, 0);
+/** Plus petite solution : une recherche limitée à k − 1 pièces ne doit rien trouver (aucune pièce inutile). */
+const plusCourte = (n, stock = n.stock, k = nbPieces(n)) => B.resoudreVite(n, stock, LIM, 1, k - 1).solutions.length > 0;
+const verifier = (n, i) => {
+  const pb = [], k = nbPieces(n);
   if (B.simuler(n, []).gagne) pb.push("gagné sans rien poser");
-  if (!sols.length) pb.push("aucune solution");
-  if (sols.some((s) => s.length < total)) pb.push("une pièce est inutile");
   if (!B.simuler(n, n.solution).gagne) pb.push("la solution enregistrée échoue");
-  if (n.stock.bascule && B.resoudreVite(n, { ...n.stock, bascule: 0, rampe: (n.stock.rampe || 0) + n.stock.bascule }).solutions.length) pb.push("la bascule n'est pas nécessaire");
-  if (n.stock.tremplin && B.resoudreVite(n, { ...n.stock, tremplin: 0, rampe: (n.stock.rampe || 0) + n.stock.tremplin }).solutions.length) pb.push("le tremplin n'est pas nécessaire");
-  const bouton = Object.keys(n.fixes).find((k) => n.fixes[k] === "O");
+  if (n.solution.length !== k) pb.push("la solution n'utilise pas tout le stock");
+  if (plusCourte(n)) pb.push("une pièce est inutile");
+  const sans = (t) => ({ ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] });
+  if (n.stock.bascule && B.resoudreVite(n, sans("bascule"), LIM, 1).solutions.length) pb.push("la bascule n'est pas nécessaire");
+  if (n.stock.tremplin && B.resoudreVite(n, sans("tremplin"), LIM, 1).solutions.length) pb.push("le tremplin n'est pas nécessaire");
+  const bouton = Object.keys(n.fixes).find((c) => n.fixes[c] === "O");
   if (bouton) {
     const fixes = { ...n.fixes }; delete fixes[bouton];
-    if (B.resoudreVite({ ...n, fixes }).solutions.length) pb.push("le bouton n'est pas nécessaire");
+    if (B.resoudreVite({ ...n, fixes }, n.stock, LIM, 1).solutions.length) pb.push("le bouton n'est pas nécessaire");
   }
-  console.log(`${pb.length ? "✗" : "✓"} ${nom} ${i + 1} « ${n.nom} » : ${sols.length} solution(s)${pb.length ? " — " + pb.join(", ") : ""}`);
+  if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
+  if (i < 10 && n.bleue) pb.push("deux billes avant le niveau 11");
+  let sols = "";
+  if (TOUT) { const r = B.resoudreVite(n, n.stock, 2e7); sols = ` : ${r.solutions.length} solution(s)`; if (!r.solutions.length) pb.push("aucune solution"); }
+  if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1}${n.nom ? " « " + n.nom + " »" : ""}${sols}${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 };
-NIVEAUX.forEach(verifier("niveau"));
-ESSAIS.forEach(verifier("essai"));
+const t0 = Date.now();
+NIVEAUX.forEach(verifier);
+console.log(`${NIVEAUX.length === 100 ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+if (NIVEAUX.length !== 100) echecs++;
+// une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
+const vues = new Set();
+const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau" };
+NIVEAUX.forEach((n, i) => {
+  const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe"), n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
+  for (const f of n.fiches) vues.add(f);
+  for (const e of ici) if (!vues.has(e)) { console.log(`✗ niveau ${i + 1} : « ${e} » apparaît sans fiche`); echecs++; vues.add(e); }
+});
+console.log("✓ chaque élément est expliqué à sa première apparition");
+// plancher de difficulté : à partir du 20, jamais moins de 3 pièces (vérifié plus haut) ; pas deux difficiles de suite
+if (NIVEAUX.some((n, i) => i && n.classe === "d" && NIVEAUX[i - 1].classe === "d")) { console.log("✗ deux niveaux difficiles de suite"); echecs++; } else console.log("✓ jamais deux niveaux difficiles de suite");
 // la recherche rapide trouve les mêmes solutions minimales que la recherche complète
 const cleSol = (s) => s.map((p) => p.x + "," + p.y + p.type[0] + p.d).sort().join(" ");
-const memes = NIVEAUX.every((n) => {
+const memes = NIVEAUX.slice(0, 12).every((n) => {
   const tout = B.resoudre(n).map(cleSol), vite = B.resoudreVite(n).solutions.map(cleSol).sort();
   const minimales = tout.filter((a) => !tout.some((b) => b !== a && b.split(" ").every((p) => a.split(" ").includes(p)))).sort();
   return JSON.stringify(minimales) === JSON.stringify(vite);
@@ -41,6 +62,7 @@ for (const [nom, obtenu, attendu] of [
   ["tremplin : case d'arrivée prise, la bille reste dessus", trajetDe({ fixes: { "3,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
   ["tremplin : pas la place au-dessus, la bille reste dessus", trajetDe({ fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
   ["tremplin : bloc au-dessus de l'arrivée, la bille reste dessus", trajetDe({ fixes: { "3,1": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!bloc"],
+  ["tremplin sur la première ligne : la bille ne sort pas du cadre", trajetDe({ rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 0, type: "tremplin", d: 1 }]), "1,-1 1,0 1,0!mur"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
 ]) {
   console.log(`${obtenu === attendu ? "✓" : "✗"} ${nom}`);
