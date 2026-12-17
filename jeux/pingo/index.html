@@ -1322,7 +1322,7 @@ const NOUVEAUX = {
   or: { titre: "Le poisson d'or", texte: "Il vaut 5 poissons, et il est encore plus haut. Prends un maximum d'élan dans les descentes, puis vole !" },
   banquise: { titre: "La banquise", texte: "Elle fond derrière toi et te suit. Si elle te rattrape, plouf ! Glisse bien pour rester devant : la jauge « Banquise » se remplit quand elle se rapproche." },
   defi: { titre: "Plume te défie !", texte: "Tu sais glisser : Plume ne t'attend plus. Elle file vers l'igloo : arrive avant elle pour gagner la 3ᵉ étoile. La 2ᵉ, ce sont toujours les poissons." },
-  serie: { titre: "Les grandes séries", texte: "Chaque saut va plus loin que le précédent : 1 bosse, puis 2, 3 et 4 ! Doigt levé au sommet, retombe dans la descente en glisse parfaite : tu gardes ton élan et tu montes de plus en plus haut." },
+  descentes: { titre: "Les grandes descentes", texte: "Ici, les descentes sont longues de 4 à 6 bosses ! Doigt levé au sommet : Pingo s'envole par-dessus presque toute la descente. Trop loin ? Appuie en l'air pour piquer, et retombe dans une pente : glisse parfaite !" },
   eau: { titre: "La crevasse", texte: "Une crevasse pleine d'eau te sépare de la bosse d'en face. Prends assez d'élan pour la survoler : si tu tombes dedans, tu perds toute ta vitesse !" },
 };
 // Vignette de la fiche « Nouveau ! » : le poisson, ou une crevasse entre deux bosses.
@@ -1362,18 +1362,13 @@ function dessinerNouveau(cx, w, h, type) {
     }
     return;
   }
-  if (type === "serie") {   // des bosses, et des sauts de plus en plus grands (pointillés)
+  if (type === "descentes") {   // des bosses régulières sur une grande descente, et un long vol par-dessus (pointillés)
     cx.fillStyle = "#eaf6ff";
     cx.beginPath(); cx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 4) cx.lineTo(x, h * 0.62 + (x / w) * h * 0.25 - Math.max(0, Math.cos(x / 9.5)) * h * 0.1);
+    for (let x = 0; x <= w; x += 3) cx.lineTo(x, h * 0.3 + (x / w) * h * 0.5 - Math.max(0, Math.cos(x / 7)) * h * 0.08);
     cx.lineTo(w, h); cx.fill();
     cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.setLineDash([4, 4]);
-    let x0 = 10;
-    for (const [L, H] of [[28, 0.16], [44, 0.3], [62, 0.46]]) {
-      const y0 = h * 0.55 + (x0 / w) * h * 0.25;
-      cx.beginPath(); cx.moveTo(x0, y0); cx.quadraticCurveTo(x0 + L / 2, y0 - H * h * 2, x0 + L, y0 + h * 0.08); cx.stroke();
-      x0 += L + 4;
-    }
+    cx.beginPath(); cx.moveTo(8, h * 0.24); cx.quadraticCurveTo(w * 0.45, h * 0.0, w - 10, h * 0.7); cx.stroke();
     cx.setLineDash([]);
     return;
   }

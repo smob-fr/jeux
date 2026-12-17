@@ -67,31 +67,23 @@ const PREMIERS = {
   "1-10": { defi: 0.98, long: 3500, vmax: [1800, 2000], marge: 6, ...SANS_SAUT, poissons: { bleu: 0.45, or: 0.15 },
     parcours: { graine: GRAINES["1-10"], amplitude: [152, 162], demi: [500, 530], ...TRONCONS }, indulgence: IND },
 };
-// Monde 2 en relief « crescendo » : des figures (0.29.0, outils/crescendo.mjs), demande du propriétaire : « on s'ennuie,
-// on a l'impression de toujours faire le même monde ». Escalier et cadence au 2-1, montagnes russes au 2-3, grand
-// tremplin au 2-5 (puis toujours à la fin), escalier à l'envers au 2-7 ; jamais deux fois la même figure de suite,
-// pas de crevasses (plus tard, peut-être au monde 3). Défi de Plume et banquise un peu plus durs d'un niveau à l'autre.
-const FIGURES2 = {
-  "2-1": ["cadence", "escalier"],
-  "2-2": ["escalier", "cadence", "escalier"],
-  "2-3": ["escalier", "russes", "escalier"],
-  "2-4": ["cadence", "russes", "cadence", "escalier"],
-  "2-5": ["escalier", "russes", "tremplin"],
-  "2-6": ["cadence", "escalier", "russes", "tremplin"],
-  "2-7": ["escalier", "envers", "russes", "tremplin"],
-  "2-8": ["cadence", "envers", "russes", "escalier", "tremplin"],
-  "2-9": ["escalier", "russes", "envers", "cadence", "tremplin"],
-  "2-10": ["escalier", "envers", "russes", "cadence", "russes", "tremplin"],
-};
-// Retard de la banquise sur Plume (Médium) : l'écart mesuré du bon joueur (geste enseigné, piqué s'il retomberait dans
-// une montée) sur le chemin le plus rapide, plus 2,5 s au 2-1 → 1,5 s au 2-10 (eventail.mjs, 0.29.0).
-const MARGES2 = { "2-1": 4.8, "2-2": 4.7, "2-3": 8.3, "2-4": 9, "2-5": 7.5, "2-6": 8, "2-7": 8.7, "2-8": 7.1, "2-9": 6.2, "2-10": 8 };
-const GRAINES2 = { "2-1": 2101, "2-2": 2202, "2-3": 2303, "2-4": 2404, "2-5": 2505, "2-6": 2606, "2-7": 2707, "2-8": 2808, "2-9": 2909, "2-10": 3010 };
+// Monde 2 (0.30.0, choix A du propriétaire après la 0.29.0 : « les bosses ne sont pas régulières comme dans le
+// niveau 1 où on avait du plaisir à glisser […] les vitesses de saut sont aléatoires ») : relief « parcours » comme le
+// monde 1, mêmes bosses régulières un peu plus grandes, mais de grandes descentes (4-5 bosses au 2-1 → 5-6 au 2-10,
+// pentes -0,25 à -0,32 : plus raides, les joueurs un peu en retard ratent leurs atterrissages) qu'on survole d'un coup ; vitesse plafonnée stable. Altitude libre vers le bas (les grandes
+// descentes s'enchaînent). Plume (défi) et banquise : le parcours parfait propre, comme au monde 1. marge : écart du
+// bon joueur sur ce parcours, plus un peu (MARGES2). Graines choisies pour les joueurs imparfaits (eventail.mjs).
+// (Monde 2 « crescendo » de 0.28.0 et 0.29.0 : outils/crescendo.mjs, plus utilisé.)
+const GRAINES2 = { "2-1": 2102, "2-2": 2218, "2-3": 2310, "2-4": 2435, "2-5": 2515, "2-6": 2629, "2-7": 2708, "2-8": 2885, "2-9": 2926, "2-10": 3008 };
+const MARGES2 = { "2-1": 6.4, "2-2": 5.9, "2-3": 4.6, "2-4": 4.4, "2-5": 4.6, "2-6": 4.3, "2-7": 4.6, "2-8": 6, "2-9": 5.6, "2-10": 3.5 };
+const r1 = (v) => Math.round(v), r2 = (v) => Math.round(v * 100) / 100;
 for (let i = 1; i <= 10; i++) {
   const id = `2-${i}`, t = (i - 1) / 9;
-  PREMIERS[id] = { defi: Math.round((0.96 + 0.03 * t) * 100) / 100, vmax: Math.round(1400 + 150 * t), marge: MARGES2[id],
-    ...SANS_SAUT, poissons: { bleu: 0.45, or: Math.round((0.15 + 0.05 * t) * 100) / 100 },
-    crescendo: { figures: FIGURES2[id], tolerance: 0.94, descente: [1000, 1150], graine: GRAINES2[id] }, indulgence: IND };
+  PREMIERS[id] = { defi: r2(0.95 + 0.04 * t), long: r1(3000 + 700 * t), vmax: [r1(1900 + 100 * t), r1(2050 + 100 * t)], marge: MARGES2[id],
+    ...SANS_SAUT, poissons: { bleu: 0.45, or: r2(0.15 + 0.05 * t) },
+    parcours: { graine: GRAINES2[id], amplitude: [r1(158 + 12 * t), r1(166 + 12 * t)], demi: [r1(510 + 20 * t), r1(530 + 20 * t)],
+      descente: [i <= 4 ? 4 : 5, i <= 4 ? 5 : 6, r2(-0.29 - 0.03 * t), r2(-0.25 - 0.02 * t)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
+      altitude: [-8000, 500] }, indulgence: IND };
 }
 const MONDES = {
   1: {
