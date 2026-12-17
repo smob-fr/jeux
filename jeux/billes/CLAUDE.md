@@ -35,6 +35,11 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **Difficulté** à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
+- **Défis** (Sébastien, 17/12 : les 100 niveaux se finissaient en moins d'une heure) : un niveau sur dix, 29, 39… 99,
+  plus long à résoudre : 5 pièces et 2 billes (au plus 2 solutions), ou 4 pièces et 3 billes (solution unique), aucune
+  bille ne tombe seule. Bouton doré « ★ défi » dans la liste, petite annonce à l'ouverture. Recherche plus profonde
+  (limite 2e6) : quelques minutes par défi. Un défi qui résiste : `DEBUT_ESSAI=1000 GEN_DOSSIER=/tmp/x node outils/generer-niveaux.cjs chercher 39 39`
+  (autres essais, dans un autre dossier, en parallèle), puis copier le fichier trouvé dans `outils/gen/`.
 - **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 tous les 10 niveaux (35, 45…), **maxi** 8×11 tous les 40 (70, 110…),
   plus longs que durs. Marqués « grand » / « maxi » dans la liste.
 - Les 8 niveaux du prototype et les essais validés par Sébastien sont à leur place (`outils/anciens-niveaux.cjs`) :

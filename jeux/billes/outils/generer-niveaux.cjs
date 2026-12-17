@@ -10,7 +10,7 @@
 const fs = require("fs"), path = require("path");
 const B = require("../moteur.js"), G = require("./generateur.cjs");
 const ANCIENS = require("./anciens-niveaux.cjs");
-const DOSSIER = path.join(__dirname, "gen");
+const DOSSIER = process.env.GEN_DOSSIER || path.join(__dirname, "gen");
 const TOTAL = 100;   // Sébastien (16/12) : les 100 premiers niveaux pour commencer ; le plan va jusqu’à 500
 
 // Arrivée des éléments (fiche « Nouveau ! » au niveau indiqué)
@@ -29,6 +29,9 @@ function classes() {
     else { const t = r(); k = t < .45 ? "f" : t < .85 ? "m" : "d"; }
     c[n] = avant = k;
   }
+  // un niveau sur dix est un défi (29, 39… 99) : plus de pièces, très peu de solutions (Sébastien, 17/12).
+  // Posé après coup : le tirage des autres classes ne change pas.
+  for (let n = 29; n <= 500; n += 10) c[n] = "defi";
   return c;
 }
 const CLASSES = classes();
@@ -56,6 +59,15 @@ function recette(n) {
     return { ...S, blocs: S.blocs || [0, 2], classe: "debut" };
   }
   const k = CLASSES[n];
+  if (k === "defi") {
+    // 5 pièces et 2 billes (au plus 2 solutions), ou, une fois la verte arrivée, 4 pièces et 3 billes (solution unique)
+    const trois = deja("verte") && r() < .5;
+    const types = Array(trois ? 4 : 5).fill("rampe");     // pas de bascule : vérifier qu'elle sert prend des minutes
+    const possibles = ["visse", "bouton", "porte", "tapis"].filter(deja);
+    const elements = r.melange(possibles.slice()).slice(0, r.entier(0, 1));
+    return { l: 6, h: trois ? 7 : r.choix([6, 7]), billes: trois ? 3 : 2, types, maxSol: trois ? 1 : 2, elements, blocs: [1, 3],
+      classe: "defi", nom: "Défi", limite: 2e6, seule: 0 };
+  }
   // taille
   let l, h;
   if (k === "g") [l, h] = [7, 9];
@@ -117,13 +129,13 @@ function essai(spec, r) {
   };
   const brut = G.construire(g, r);
   if (!brut) return null;
-  const n = G.affiner(brut.niveau, brut.pieces, { maxSol: spec.maxSol, limite: 4e5, tours: 30 }, r);
+  const n = G.affiner(brut.niveau, brut.pieces, { maxSol: spec.maxSol, limite: spec.limite || 4e5, tours: spec.classe === "defi" ? 40 : 30 }, r);
   if (!n) return null;
-  const lim = 4e5;
+  const lim = spec.limite || 4e5;
   if (B.simuler(n, []).gagne) return null;
   // à deux billes ou plus, au plus une tombe seule dans son trou
   const vide = B.simuler(n, []);
-  if (spec.billes > 1 && Object.values(vide.raisons).filter((x) => x === "ok").length > 1) return null;
+  if (spec.billes > 1 && Object.values(vide.raisons).filter((x) => x === "ok").length > (spec.seule ?? 1)) return null;   // défi : aucune
   if (n.stock.bascule && B.resoudreVite(n, { ...n.stock, bascule: 0, rampe: (n.stock.rampe || 0) + n.stock.bascule }, lim).solutions.length) return null;
   if (n.stock.tremplin && B.resoudreVite(n, { ...n.stock, tremplin: 0, rampe: (n.stock.rampe || 0) + n.stock.tremplin }, lim).solutions.length) return null;
   const bt = Object.keys(n.fixes).find((c) => n.fixes[c] === "O");
@@ -178,12 +190,14 @@ function chercher(de, a) {
     const spec = recette(n);
     if (spec.fixe) { fs.writeFileSync(fichier(n), JSON.stringify(spec.fixe)); fs.rmSync(fichier(n) + ".verrou", { force: true }); continue; }
     const t0 = Date.now();
-    let niveau = null, tentative = 0;
+    let niveau = null, tentative = +(process.env.DEBUT_ESSAI || 0);
     for (; !niveau; tentative++) {
       const r = G.hasard(n * 100003 + tentative);
       // après beaucoup d'échecs, la recette s'assouplit un peu (un élément de moins, un peu plus de solutions)
       // puis, s'il le faut, la bascule redevient une rampe quand il y a déjà un tremplin
-      let s = tentative > 400 ? { ...spec, elements: (spec.elements || []).slice(0, 1), maxSol: spec.maxSol + 1 } : spec;
+      let s = tentative > 400 ? { ...spec, elements: (spec.elements || []).slice(0, 1), maxSol: spec.maxSol + (spec.classe === "defi" ? 0 : 1) } : spec;
+      // défi : après 120 essais, la bascule redevient une rampe et l'élément disparaît (sinon trop long à trouver)
+      if (tentative > 120 && s.classe === "defi") s = { ...s, types: s.types.map(() => "rampe"), elements: [] };
       if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
       niveau = essai(s, r);
     }
