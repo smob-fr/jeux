@@ -1,6 +1,7 @@
 // Vérifie chaque niveau par recherche de toutes les solutions. Code de sortie 1 en cas d'échec.
 const B = require("../moteur.js");
 const NIVEAUX = require("../niveaux.js");
+const { estDefi } = require("./generer-niveaux.cjs");
 const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
 const LIM = 2e6;
@@ -22,6 +23,8 @@ const verifier = (n, i) => {
     if (B.resoudreVite({ ...n, fixes }, n.stock, LIM, 1).solutions.length) pb.push("le bouton n'est pas nécessaire");
   }
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
+  if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
+  if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
   if (i < 10 && n.bleue) pb.push("deux billes avant le niveau 11");
   let sols = "";
   if (TOUT) { const r = B.resoudreVite(n, n.stock, 2e7); sols = ` : ${r.solutions.length} solution(s)`; if (!r.solutions.length) pb.push("aucune solution"); }

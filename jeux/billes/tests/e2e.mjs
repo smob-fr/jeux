@@ -54,7 +54,11 @@ const glisserRampe = async (x, y) => {
   await glisser({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: c[0].x, y: c[0].y + (c[1].y - c[0].y) * .8 });
   await p.waitForTimeout(150);
 };
-const fermerFiches = async () => { let vues = 0; while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; } return vues; };
+const fermerFiches = async () => {
+  let vues = 0; while (await p.isVisible("#fiche")) { await p.click("#f-ok"); vues++; }
+  if (await p.isVisible("#kit-fenetre.open")) { await p.click('#kit-fenetre [data-act="close"]'); await p.waitForSelector("#kit-fenetre.open", { state: "detached" }).catch(() => {}); await p.waitForTimeout(300); }
+  return vues;
+};
 const poser = async (n, glisse) => {
   for (const s of n.solution) {
     if (glisse) { await glisserRampe(s.x, s.y); continue; }          // geste 1 : glisser
@@ -116,7 +120,12 @@ for (let i = 0; i < 19; i++) {
 const pubs = await p.evaluate(() => __pubs);
 ok(pubs.video === 1 && pubs.inter >= 1 && pubs.inter <= 2, `pubs : ${pubs.inter} interstitielle(s) en 19 niveaux (une partie sur 3 dès le niveau 4, 2 min d'écart), ${pubs.video} vidéo`);
 // un niveau de chaque sorte : arrivée de chaque élément, grand et maxi plateaux, trois billes
-const sortes = [19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
+// niveau défi : annonce à l'ouverture
+await p.evaluate(() => __billes.ouvrir(27));
+ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre")).includes("Niveau défi"), "niveau 28 : un défi, annoncé à l'ouverture");
+await fermerFiches();
+await p.click("#retour");
+const sortes = [27, 19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
 for (const i of sortes) {
   const n = NIVEAUX[i];
   await p.evaluate((i) => __billes.ouvrir(i), i);

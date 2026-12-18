@@ -35,8 +35,17 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **Difficulté** à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
-- **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 tous les 10 niveaux (35, 45…), **maxi** 8×11 tous les 40 (70, 110…),
-  plus longs que durs. Marqués « grand » / « maxi » dans la liste.
+- **Défis** (Sébastien, 17/12 puis 18/12, maquette_defis_v2) : un tous les 8 niveaux dès le 20 (20, 28, 36…, décalé au
+  suivant s'il tombe sur un niveau écrit à la main : 21, 28, 37, 44, 52, 61, 69, 76, 84, 92, 100), plus long à résoudre :
+  5 pièces et 2 billes (au plus 2 solutions), ou dès le 84, 4 pièces et 3 billes (solution unique), aucune
+  bille ne tombe seule. Bouton doré « ★ défi » dans la liste, petite annonce à l'ouverture. Recherche plus profonde
+  (limite 2e6) : quelques minutes par défi. Un défi qui résiste : `DEBUT_ESSAI=1000 GEN_DOSSIER=/tmp/x node outils/generer-niveaux.cjs chercher 37 37`
+  (autres essais, dans un autre dossier, en parallèle), puis copier le fichier trouvé dans `outils/gen/`.
+- **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 au 30, 35, 40, 45 puis environ un sur 3 dès le 50 (`GRANDS`, puis numéros
+  en 0, 3, 5, 8 après 100), **maxi** 8×11 tous les 20 dès le 70 (70, 90…), plus longs que durs. Grands plateaux :
+  tremplin (ou bascule avant le 60), qui redevient une rampe si la recherche traîne (bascule après 120 essais, tout
+  après 300). **3 billes** : 73, 74, 77, 80, 83, 87, 89, 94, 97 et les défis dès le 84 (`troisBilles`), jamais sur
+  5 de large. **Pièces** : dès le 50, au moins 2 sortes (rampe + bascule ou tremplin), dès le 70 souvent les 3. Marqués « grand » / « maxi » dans la liste.
 - Les 8 niveaux du prototype et les essais validés par Sébastien sont à leur place (`outils/anciens-niveaux.cjs`) :
   1, 2, 3, 11, 12, 14, 15, 17, puis 20 (exemple facile), 24, 36, 48, 60, 72 (2e essai de chaque élément), 64, 68
   (exemples moyen et difficile), 75 (grand plateau). Sauvegarde 0.6 : réussites 1 à 8 → 1, 2, 3, 11, 12, 14, 15, 17.

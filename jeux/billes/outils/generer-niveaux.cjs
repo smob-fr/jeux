@@ -10,26 +10,44 @@
 const fs = require("fs"), path = require("path");
 const B = require("../moteur.js"), G = require("./generateur.cjs");
 const ANCIENS = require("./anciens-niveaux.cjs");
-const DOSSIER = path.join(__dirname, "gen");
+const DOSSIER = process.env.GEN_DOSSIER || path.join(__dirname, "gen");
 const TOTAL = 100;   // Sébastien (16/12) : les 100 premiers niveaux pour commencer ; le plan va jusqu’à 500
 
 // Arrivée des éléments (fiche « Nouveau ! » au niveau indiqué)
 const ARRIVEE = { visse: 6, bouton: 8, bascule: 14, porte: 24, tapis: 36, tuyau: 48, tremplin: 60, verte: 72 };
 
 /** Classe de chaque niveau à partir du 20 : f(acile), m(oyen), d(ifficile), mélangées au hasard, jamais deux
- *  difficiles de suite, toujours un facile juste après un difficile. g : grand plateau, x : maxi plateau. */
+ *  difficiles de suite. g : grand plateau, x : maxi plateau, defi : niveau défi.
+ *  Plan validé par Sébastien le 18/12 (maquette_defis_v2) :
+ *  - un défi tous les 8 niveaux dès le 20 (20, 28, 36…), décalé au suivant s'il tombe sur un niveau écrit à la main ;
+ *  - grands plateaux au 30, 35, 40, 45, puis dès le 50 environ un sur 3 (numéros en 0, 3, 5, 8) ; maxi au 70, 90, 110… */
+function estDefi(n) {
+  if (n < 20) return false;
+  if ((n - 20) % 8 === 0) return !ANCIENS[n];
+  return (n - 21) % 8 === 0 && !!ANCIENS[n - 1];
+}
+const GRANDS = new Set([30, 35, 40, 45, 50, 53, 55, 58, 63, 65, 73, 78, 80, 83, 85, 88, 95, 98]);
 function classes() {
-  const r = G.hasard(20261216), c = {};
+  const r = G.hasard(+(process.env.GRAINE || 20261224)), c = {};
   let avant = "f";
   for (let n = 20; n <= 500; n++) {
     let k;
-    if (n % 40 === 30 && n >= 70) k = "x";                       // maxi plateau, rare
-    else if (n % 10 === 5 && n >= 25 && n !== 25) k = "g";       // grand plateau, régulier
-    else if (avant === "d") k = "f";
+    if (estDefi(n)) k = "defi";
+    else if (n >= 70 && n % 20 === 10) k = "x";
+    else if (n <= 100 ? GRANDS.has(n) : [0, 3, 5, 8].includes(n % 10)) k = "g";
+    else if (avant === "d" || avant === "defi") k = "f";
     else { const t = r(); k = t < .45 ? "f" : t < .85 ? "m" : "d"; }
     c[n] = avant = k;
   }
   return c;
+}
+/** Niveaux à 3 billes (dès le 73) : environ un sur deux ou trois, et les défis dès le 84. */
+const TROIS = new Set([73, 74, 77, 80, 83, 87, 89, 94, 97]);
+function troisBilles(n, k, r) {
+  if (n < 73) return false;
+  if (k === "defi") return n >= 84;
+  if (n <= 100) return TROIS.has(n);
+  return r() < .4;
 }
 const CLASSES = classes();
 
@@ -56,21 +74,38 @@ function recette(n) {
     return { ...S, blocs: S.blocs || [0, 2], classe: "debut" };
   }
   const k = CLASSES[n];
-  // taille
+  if (k === "defi") {
+    // 5 pièces et 2 billes (au plus 2 solutions), ou, dès le 84, 4 pièces et 3 billes (solution unique)
+    const trois = troisBilles(n, k, r);
+    const types = Array(trois ? 4 : 5).fill("rampe");     // pas de bascule : vérifier qu'elle sert prend des minutes
+    const possibles = ["visse", "bouton", "porte", "tapis"].filter(deja);
+    const elements = r.melange(possibles.slice()).slice(0, r.entier(0, 1));
+    return { l: 6, h: trois ? 7 : r.choix([6, 7]), billes: trois ? 3 : 2, types, maxSol: trois ? 1 : 2, elements, blocs: [1, 3],
+      classe: "defi", nom: "Défi", limite: 2e6, seule: 0 };
+  }
+  // billes : 2, ou 3 selon le plan (troisBilles)
+  const billes = troisBilles(n, k, r) ? 3 : 2;
+  // taille (3 billes : jamais sur 5 de large)
   let l, h;
   if (k === "g") [l, h] = [7, 9];
   else if (k === "x") [l, h] = [8, 11];
-  else [l, h] = r.choix([[5, 6], [6, 6], [6, 7], [5, 7], [6, 6]]);
-  // billes : 2, parfois 3 une fois la verte arrivée (plus souvent sur les grands plateaux)
-  const p3 = !deja("verte") ? 0 : k === "x" ? .7 : k === "g" ? .45 : l === 5 ? 0 : .12;
-  const billes = r() < p3 || recent("verte") && l > 5 ? 3 : 2;
+  else [l, h] = r.choix(billes === 3 ? [[6, 6], [6, 7]] : [[5, 6], [6, 6], [6, 7], [5, 7], [6, 6]]);
   // pièces : jamais moins de 3 à partir du 20
   const nb = k === "f" ? 3 : k === "m" ? r.choix([3, 4]) : 4;
   const maxSol = { f: n < 150 ? 6 : 4, m: nb === 3 ? 2 : 4, d: 1, g: 12, x: 20 }[k];   // grands plateaux : plus longs, pas plus durs
   const types = Array(nb).fill("rampe");
-  const grand = k === "g" || k === "x";       // grands plateaux : plus longs, pas plus durs (rampes surtout, un élément)
-  if (deja("bascule") && !grand && r() < (recent("bascule") ? .7 : .3)) types[0] = "bascule";
-  if (deja("tremplin") && r() < (recent("tremplin") ? .8 : .25)) types[nb - 1] = "tremplin";
+  const grand = k === "g" || k === "x";
+  if (n < 50) {
+    if (deja("bascule") && !grand && r() < (recent("bascule") ? .7 : .3)) types[0] = "bascule";
+    if (deja("tremplin") && r() < (recent("tremplin") ? .8 : .25)) types[nb - 1] = "tremplin";
+  } else {
+    // dès le 50 : au moins 2 sortes de pièces (Sébastien, 18/12) ; dès le 70, souvent 3 (rampe, bascule, tremplin)
+    // grands plateaux : un tremplin ou une bascule, pas les deux (vérifier que chacun sert serait trop long)
+    const autres = ["bascule", "tremplin"].filter(deja);
+    if (grand) types[0] = deja("tremplin") ? "tremplin" : "bascule";   // bascule sur grand plateau : recherche très lente
+    else if (n >= 70 && autres.length === 2 && r() < .5) { types[0] = "bascule"; types[nb - 1] = "tremplin"; }
+    else types[0] = r.choix(autres);
+  }
   // éléments fixes : 0 à 2, avec le dernier arrivé plus souvent
   const possibles = ["visse", "bouton", "porte", "tapis", "tuyau"].filter(deja);
   const elements = [];
@@ -117,13 +152,13 @@ function essai(spec, r) {
   };
   const brut = G.construire(g, r);
   if (!brut) return null;
-  const n = G.affiner(brut.niveau, brut.pieces, { maxSol: spec.maxSol, limite: 4e5, tours: 30 }, r);
+  const n = G.affiner(brut.niveau, brut.pieces, { maxSol: spec.maxSol, limite: spec.limite || 4e5, tours: spec.classe === "defi" ? 40 : 30 }, r);
   if (!n) return null;
-  const lim = 4e5;
+  const lim = spec.limite || 4e5;
   if (B.simuler(n, []).gagne) return null;
   // à deux billes ou plus, au plus une tombe seule dans son trou
   const vide = B.simuler(n, []);
-  if (spec.billes > 1 && Object.values(vide.raisons).filter((x) => x === "ok").length > 1) return null;
+  if (spec.billes > 1 && Object.values(vide.raisons).filter((x) => x === "ok").length > (spec.seule ?? 1)) return null;   // défi : aucune
   if (n.stock.bascule && B.resoudreVite(n, { ...n.stock, bascule: 0, rampe: (n.stock.rampe || 0) + n.stock.bascule }, lim).solutions.length) return null;
   if (n.stock.tremplin && B.resoudreVite(n, { ...n.stock, tremplin: 0, rampe: (n.stock.rampe || 0) + n.stock.tremplin }, lim).solutions.length) return null;
   const bt = Object.keys(n.fixes).find((c) => n.fixes[c] === "O");
@@ -178,13 +213,19 @@ function chercher(de, a) {
     const spec = recette(n);
     if (spec.fixe) { fs.writeFileSync(fichier(n), JSON.stringify(spec.fixe)); fs.rmSync(fichier(n) + ".verrou", { force: true }); continue; }
     const t0 = Date.now();
-    let niveau = null, tentative = 0;
+    let niveau = null, tentative = +(process.env.DEBUT_ESSAI || 0);
     for (; !niveau; tentative++) {
       const r = G.hasard(n * 100003 + tentative);
       // après beaucoup d'échecs, la recette s'assouplit un peu (un élément de moins, un peu plus de solutions)
       // puis, s'il le faut, la bascule redevient une rampe quand il y a déjà un tremplin
-      let s = tentative > 400 ? { ...spec, elements: (spec.elements || []).slice(0, 1), maxSol: spec.maxSol + 1 } : spec;
+      let s = tentative > 400 ? { ...spec, elements: (spec.elements || []).slice(0, 1), maxSol: spec.maxSol + (spec.classe === "defi" ? 0 : 1) } : spec;
+      // défi : après 120 essais, la bascule redevient une rampe et l'élément disparaît (sinon trop long à trouver)
+      if (tentative > 120 && s.classe === "defi") s = { ...s, types: s.types.map(() => "rampe"), elements: [] };
       if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
+      // grands plateaux : la bascule peut rendre la recherche très longue ; après 120 essais elle redevient une rampe
+      if (tentative > 120 && (s.classe === "g" || s.classe === "x")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
+      // grand plateau à 3 billes : le tremplin aussi peut bloquer la recherche ; après 300 essais il redevient une rampe
+      if (tentative > 300 && (s.classe === "g" || s.classe === "x")) s = { ...s, types: s.types.map(() => "rampe") };
       niveau = essai(s, r);
     }
     niveau = doublerPorte(niveau, n);
@@ -232,7 +273,7 @@ function assembler() {
   console.log(`niveaux.js : ${tous.length} niveaux`);
 }
 
-module.exports = { recette, CLASSES, ARRIVEE, _essai: (s, r) => essai(s, r) };
+module.exports = { recette, CLASSES, ARRIVEE, estDefi, _essai: (s, r) => essai(s, r) };
 if (require.main === module) {
   const [, , quoi = "plan", de = "1", a = String(TOTAL)] = process.argv;
   if (quoi === "plan") plan();

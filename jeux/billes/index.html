@@ -28,6 +28,7 @@
   .rang button { flex: 1; }
   #grille { display: grid; grid-template-columns: repeat(4, 64px); gap: 12px; justify-content: center; margin: auto 0; }
   #grille button { height: 64px; padding: 0; font-size: 22px; position: relative; }
+  #grille button.defi { background: linear-gradient(#ffe9a6, #f2b632); box-shadow: 0 4px 0 #9a6a12, 0 0 0 3px #fff4e0 inset; }
   #grille button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
   #grille button small { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; opacity: .75; }
   #l-page { min-width: 70px; text-align: center; font-weight: bold; }
@@ -221,7 +222,10 @@ function liste(p = page) {
     const i = de + j, b = document.createElement("button"), fait = !!save.reussis[i + 1];
     b.textContent = fait ? "✓" : String(i + 1);
     if (fait) { const s = document.createElement("small"); s.textContent = i + 1; b.append(s); }
-    else if (n.classe === "g" || n.classe === "x") { const s = document.createElement("small"); s.textContent = n.classe === "x" ? "maxi" : "grand"; b.append(s); }
+    else if (n.classe === "g" || n.classe === "x" || n.classe === "defi") {
+      const s = document.createElement("small"); s.textContent = { x: "maxi", g: "grand", defi: "★ défi" }[n.classe]; b.append(s);
+    }
+    b.classList.toggle("defi", n.classe === "defi" && !fait);
     b.classList.toggle("fait", fait);
     b.setAttribute("aria-label", `Niveau ${i + 1}${fait ? ", réussi" : ""}`);
     b.disabled = !ouvert(i); b.dataset.n = i + 1; b.onclick = () => ouvrir(i);
@@ -253,6 +257,10 @@ function ouvrir(i) {
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
   if (neuves.length) montrerFiches(neuves); else { $("fiche").hidden = true; guide(); }
+  // niveau défi (29, 39… 99) : une petite annonce à l'ouverture
+  if (niveau.classe === "defi" && !neuves.length) K.fenetre(`<div class="kit-fenetre-icone" style="font-size:44px">★</div><h2>Niveau défi</h2>
+    <p>Plus de pièces à placer, et très peu de bonnes façons de faire. Prends ton temps : il n'y a pas de chrono.</p>
+    <button class="kit-btn big" data-act="close">C'est parti</button>`);
 }
 
 /* ---------- une explication animée par élément (le moteur du jeu joue la démonstration) ---------- */
