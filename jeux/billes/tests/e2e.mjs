@@ -121,11 +121,11 @@ const pubs = await p.evaluate(() => __pubs);
 ok(pubs.video === 1 && pubs.inter >= 1 && pubs.inter <= 2, `pubs : ${pubs.inter} interstitielle(s) en 19 niveaux (une partie sur 3 dès le niveau 4, 2 min d'écart), ${pubs.video} vidéo`);
 // un niveau de chaque sorte : arrivée de chaque élément, grand et maxi plateaux, trois billes
 // niveau défi : annonce à l'ouverture
-await p.evaluate(() => __billes.ouvrir(28));
-ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre")).includes("Niveau défi"), "niveau 29 : un défi, annoncé à l'ouverture");
+await p.evaluate(() => __billes.ouvrir(27));
+ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre")).includes("Niveau défi"), "niveau 28 : un défi, annoncé à l'ouverture");
 await fermerFiches();
 await p.click("#retour");
-const sortes = [28, 19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
+const sortes = [27, 19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
 for (const i of sortes) {
   const n = NIVEAUX[i];
   await p.evaluate((i) => __billes.ouvrir(i), i);
