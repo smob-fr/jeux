@@ -222,42 +222,30 @@ retombe dans une descente et on repart) ; vitesse **plafonnée** ; bosses de **f
 - Premier essai écarté : `outils/vols.mjs` (relief dessiné sous l'enveloppe des vols de l'éventail, petites
   bosses en escalier) ; le propriétaire préfère des bosses semblables.
 
-### Monde 2 : relief « crescendo » en figures (`plan.crescendo`, `outils/crescendo.mjs`, 0.28.0 puis 0.29.0)
+### Monde 2 : bosses régulières et grandes descentes (relief « parcours », 0.30.0)
 
-Demande du propriétaire (0.28.0) : « Pingo devrait glisser première bosse, ensuite deuxième bosse, pour aller chercher
-la 4e bosse […] pour aller de plus en plus haut », en faisant « très attention au plaisir de glisse ». Retour sur 0.28.0
-(séries de 4 sauts séparées par une grande colline) : « on s'ennuie, on a l'impression de toujours faire le même
-monde », colline inutile, Plume « largement battue », banquise « jamais une menace ». **0.29.0 (choix 1A, validé sur
-maquette)** :
-- **Des figures** (`FIGURES` de `crescendo.mjs`), jamais la même deux fois de suite (`FIGURES2` de `plans-niveaux.mjs`) :
-  | Figure | Sauts | Arrive au |
-  |---|---|---|
-  | `escalier` | 1, 2, 3 puis 4 bosses survolées, chacun plus haut | 2-1 |
-  | `cadence` | 4 sauts pareils (1 bosse) : le rythme | 2-1 |
-  | `russes` (montagnes russes) | petits bonds (descente cible courte) entre de courtes remontées douces où l'élan s'estompe (vitesse ~1 100 au lieu de ~2 100 ; sans elles, les bonds redevenaient de grands sauts) | 2-3 |
-  | `tremplin` (grand tremplin) | une bosse, puis une envolée au-dessus de 5 bosses ; toujours la dernière figure, à partir du 2-5 | 2-5 |
-  | `envers` (escalier à l'envers) | 3, 2, 1, 1 bosses : de plus en plus courts | 2-7 |
-  Plus de colline. Les montagnes russes et l'envers demandent de l'élan : jamais en premier. 2 figures au 2-1 → 6 au 2-10
-  (Plume 26 à 43 s).
-- **Chaque saut part d'une vraie bosse de décollage** (montée raide, 300 px en général) : jamais de bosse « molle ».
-  Mesuré au monde 1 (bon joueur) : après un grand saut et une glisse parfaite, 1 saut suivant sur 4 montait moins de
-  moitié aussi haut, parti d'une bosse prise dans une longue descente (montée de 150 px à 27°). Monde 1 inchangé.
-- **Construit par le vol** : le relief est posé au fur et à mesure en faisant jouer le geste enseigné **sans piqué**
-  avec le moteur. Pour chaque saut : rampe de décollage, vol calculé à `tolerance` (0,94) × la vitesse ; la crête de la
-  bosse cible est 110 px sous ce vol lent, là où il est descendu de la « chute » du saut ; k − 1 bosses en escalier bien
-  sous le vol (280 px) ; la descente cible (pente 0,95) est allongée jusqu'à ce que le vol à pleine vitesse y retombe
-  aussi (aux trois quarts au plus). 6 % de vitesse en moins retombe ~900 px plus tôt. Un saut impossible (bosses trop
-  serrées, pentes trop raides) devient une bosse ordinaire et la figure s'arrête là (`DEBUG=1` le dit).
-- **Plume (défi), les poissons et la banquise suivent le chemin le plus rapide, avec piqués** (faisceau sans « Boum »,
-  comme au monde 1 ; en 0.28.0 ils suivaient le geste de construction, trop lent). Défi × 0,96 au 2-1 → × 0,99 au 2-10.
-- **Banquise** : marge par niveau (`MARGES2`) = l'écart mesuré du bon joueur sur ce chemin + 2,5 s (2-1) → 1,5 s (2-10),
-  soit 4,7 à 9 s. Mesures (`eventail.mjs`, Médium) : le bon joueur arrive partout (28 à 51 s, 0 à 1 « Boum ») mais
-  Plume le bat (sauf en piquant mieux qu'elle) ; avec 0,1 s de retard au sol, il arrive ; 0,2 s : rattrapé aux 2-1 à 2-4
-  et 2-7 ; débutant (il fait presque le geste de construction) : arrive, sauf aux 2-6 et 2-9.
-- Vitesse maximale basse (1 400 au 2-1 → 1 550 au 2-10) : la vitesse se gagne par les glisses parfaites (~2 100).
-- **Pas de crevasses** au monde 2 (choix du propriétaire : peut-être au monde 3). Fiche « Nouveau ! » du 2-1 :
-  « Les grandes séries » (`NOUVEAUX.serie`) ; la fiche « La crevasse » reste pour plus tard.
-- (`eventail.mjs` : sans `--svg dossier`, le premier niveau donné est ignoré ; passer `--svg`.)
+Choix A du propriétaire (maquette validée), après la 0.29.0 : « les bosses ne sont pas régulières comme dans le
+niveau 1 où on avait du plaisir à glisser, là c'est galère, les vitesses de saut sont aléatoires ».
+- **Même relief que le monde 1** (`outils/parcours.mjs`) : bosses presque identiques, un peu plus grandes (2-1
+  [158, 166] / [510, 530] … 2-10 [170, 178] / [530, 550]), vitesse plafonnée [1 900, 2 050] → [2 000, 2 150],
+  3 000 → 3 700 m.
+- **La nouveauté : de grandes descentes** de 4-5 bosses (2-1 à 2-4) puis 5-6 bosses, pente -0,25 à -0,32
+  (`descente` de `parcours`), qu'on survole d'un coup (bon joueur : 3,5 à 4,3 bosses par vol, jusqu'à 5). Altitude libre
+  vers le bas (`altitude: [-8000, 500]`), sinon les remontées forcées coupaient les grandes descentes. Essai écarté : pentes
+  -0,3 à -0,42 (les joueurs avec 0,1 / 0,2 s de retard ratent beaucoup plus d'atterrissages).
+- Graines (`GRAINES2`) choisies parmi 40 à 90 comme au monde 1 : le bon joueur sans « Boum », puis la meilleure note
+  des joueurs avec 0,1 / 0,2 s de retard au sol.
+- **Plume (défi × 0,95 → × 0,99) et la banquise** suivent le parcours parfait propre, comme au monde 1 (29,6 à 36,7 s).
+  Marge (`MARGES2`) : l'écart mesuré du bon joueur + 3,5 s (2-1) → 2,5 s (2-10), soit 3,5 à 6,4 s.
+- Mesures (`eventail.mjs`, Médium) : bon joueur 32,5 → 37,7 s, 85 à 100 % des atterrissages en descente, 0 « Boum »,
+  il arrive partout ; avec 0,1 / 0,2 s de retard au sol, 2 à 3,4 bosses par vol mais rattrapé presque partout (comme
+  aux 1-8 et 1-10, encore plus durs pour eux).
+- Fiche « Nouveau ! » du 2-1 : « Les grandes descentes » (`NOUVEAUX.descentes`, vignette d'un vol au-dessus d'une
+  descente de bosses). **Pas de crevasses** au monde 2 (peut-être au monde 3).
+- **Historique** : 0.28.0, relief « crescendo » (`outils/crescendo.mjs`, plus utilisé) : séries de sauts de 1, 2, 3
+  puis 4 bosses séparées par une grande colline (« on s'ennuie », colline inutile, Plume « largement battue »,
+  banquise « jamais une menace ») ; 0.29.0, figures de sauts (escalier, cadence, montagnes russes, grand tremplin,
+  escalier à l'envers), une bosse calculée par saut et une vitesse qui variait de 1 100 à 2 100 : refusé (ci-dessus).
 
 ### Arrivée dans l'igloo (0.29.0)
 
@@ -423,12 +411,12 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | | Bosses | Sauts | Crevasses | Banquise |
 |---|---|---|---|---|
 | 1-1 → 1-10 | **parcours** réguliers (voir plus haut), 2 400 → 3 500 m, vitesse [1 500, 1 700] → [1 800, 2 000] | par-dessus 3 à 4 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 4,5 s (après le geste enseigné) |
-| 2-1 → 2-10 | **crescendo en figures** (voir plus haut), 2 à 6 figures, vitesse 1 400 → 1 550 | 1 à 5 bosses par saut | non | 4,7 à 9 s (après le chemin le plus rapide) |
+| 2-1 → 2-10 | **parcours** réguliers avec de grandes descentes (voir plus haut), 3 000 → 3 700 m, vitesse [1 900, 2 050] → [2 000, 2 150] | par-dessus 4 à 5 bosses dans les grandes descentes | non | 6,4 → 3,5 s (après Plume) |
 | monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, figures au 2-1 (fiche « Les grandes séries » ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes au 2-1 (fiche « Les grandes descentes » ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -454,7 +442,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.29.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.30.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -504,8 +492,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
   voulait piquer, une touche de moins de 0,17 s) ; **salto de joie** automatique, pour le spectacle, **en l'air** :
   **à l'apogée** (0.25.0, demande du propriétaire : en fin de vol, il gênait le piqué) d'un **grand saut** seulement
   (plus de 1 250 px au-dessus de la neige au sommet, `SALTO_HAUT`, 0.25.1 : « pas tout le temps » ; le bon joueur vole à 500-1 100 px
-  presque à chaque bosse au monde 1, au-delà de 1 250 px c'est 1 à 3 sauts par niveau ; au monde 2, les sauts 2 à 4 de chaque série
-  le dépassent : seuil à confirmer par le propriétaire après essai), sans appuyer, s'il reste assez de temps avant l'atterrissage, il fait
+  presque à chaque bosse au monde 1, au-delà de 1 250 px c'est 1 à 3 sauts par niveau ; au monde 2, surtout dans les grandes descentes : seuil à confirmer par le propriétaire après essai), sans appuyer, s'il reste assez de temps avant l'atterrissage, il fait
   un tour complet en 0,5 s **centré sur le sommet** (0.28.0 : avant, il commençait au sommet et se faisait en redescendant ; le sommet est
   prévu pendant la montée, dans vy / G secondes ; lent au début et à la fin, tête en bas pile au plus haut)
   (`majSaltoJoie`, `g.atterrissagePrevu().t` ; un par vol ; dessin seulement, la physique ne change pas ; pas avec

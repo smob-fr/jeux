@@ -1,3 +1,4 @@
+// PLUS UTILISÉ depuis 0.30.0 (monde 2 revenu au relief « parcours », bosses régulières) : gardé pour mémoire.
 // Relief « crescendo » (plan.crescendo, monde 2) : un niveau enchaîne des figures de sauts (FIGURES, 0.29.0 : demande du
 // propriétaire, « on s'ennuie, on a l'impression de toujours faire le même monde ») : escalier (1, 2, 3 puis 4 bosses
 // survolées), cadence (4 sauts pareils), montagnes russes (petits bonds entre de courtes remontées), grand tremplin
