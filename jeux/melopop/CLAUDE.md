@@ -34,7 +34,7 @@ www/js/levels.js         60 niveaux en 6 mondes
 www/js/fx.js             décor animé et particules (canvas)
 www/js/sons.js           sons propres au jeu (swap, match, special, boom), ajoutés au Sound du kit
 www/kit/                 GÉNÉRÉ par npm run build (kit/ de la racine + jeu.js) : ne jamais modifier
-tests/e2e.mjs            13 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
+tests/e2e.mjs            14 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
 assets/                  sources de l'icône et de l'écran de démarrage
 ```
 
@@ -69,6 +69,10 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.2.3 (décembre 2026) : écran figé sur le plateau après la victoire et une interstitielle (retour
+  testeur, fin du niveau 17 ; les statistiques montrent le même blocage aux niveaux 18 et 19, toujours après
+  une pub). Le kit attend maintenant la fermeture de l'interstitielle et redessine l'écran ensuite ; un niveau
+  terminé resté sans fenêtre se quitte par le bouton pause (`sortieDeSecours`, statistique `end_rescue`).
 - Version 2.2.2 (décembre 2026) : jeu bloqué après « +5 coups » quand la vidéo était fermée avant la fin
   (retour testeur, niveau 17). Le plugin AdMob ne répondait jamais : le kit écoute maintenant la fermeture.
 - Version 2.2 (décembre 2026) : les cases givrées deviennent des notes gelées (retour testeur : on

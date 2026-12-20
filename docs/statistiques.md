@@ -45,7 +45,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 - **Mélo Pop** : `level_*` avec `mode: "level"`, `level` (1 à 60), `moves`, `colors`, `goal` (`score`,
   `collect`, `ice`), `tutorial`, `boosters` (bonus utilisés) ; `level_win` : `stars`, `score`, `record`,
   `first`, `gains`. Autres : `booster_used { kind, level }`, `tutorial_done`, `booster_tutorial_done`,
-  `gift_open { kind }`, `shop_open { from }`, `reminder_set { on }`. Vidéos : `place` = `vie`, `bonus`, `coups`.
+  `gift_open { kind }`, `shop_open { from }`, `reminder_set { on }`, `end_rescue { level, issue }` (bouton pause
+  touché sur un niveau terminé resté sans fenêtre : signe d'un écran figé). Vidéos : `place` = `vie`, `bonus`, `coups`.
 - **Ça Roule** : mêmes événements qu'avant le kit (continuité des tableaux de bord) : `level_*` avec
   `mode` (`run`, `puzzle`, `daily`), `level`, `opt`, `bumps`, `hints`, `undos`, `revives` ; `home_choice`,
   `hint_used`, `ad_shown`/`ad_closed` (avec l'emplacement), `skin_equip`, `reminder_set`,

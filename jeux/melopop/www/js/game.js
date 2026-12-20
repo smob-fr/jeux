@@ -62,6 +62,8 @@ let grid = [];  // grid[r][c] = tuile | null
 let score = 0, shownScore = 0, moves = 0, combo = 0;
 let collected = {};
 let busy = false, ended = true, extraMovesUsed = false;
+/** Issue du niveau terminé, pour la sortie de secours du bouton pause : null, "gagne", "plusDeCoups" ou "perdu". */
+let issue = null;
 let hintTimer = 0, nextId = 1, cell = 40;
 let booster = null; // "hammer" quand le marteau est armé
 let tut = null;     // état du tutoriel en cours
@@ -1135,7 +1137,7 @@ async function startLevel(index, { replayTutorial = false } = {}) {
   Stats.debut("level", level.number, { moves: level.moves, colors: level.colors, boosters: 0,
     goal: level.ice.length ? "ice" : Object.keys(level.collect).length ? "collect" : "score",
     tutorial: !!(level.tutorial && (!save.tutorialDone || replayTutorial)) });
-  score = 0; shownScore = 0; moves = level.moves; collected = {}; ended = false; busy = true; extraMovesUsed = false;
+  score = 0; shownScore = 0; moves = level.moves; collected = {}; ended = false; busy = true; extraMovesUsed = false; issue = null;
   booster = null;
   btut = null;
   FX.setHue(worldOf(index).hue);
@@ -1240,7 +1242,7 @@ async function checkEnd() {
     ended = true;
     clearHint();
     updateHud();
-    if (won) { await finale(); onWin(); } else { await sleep(500); Stats.echec({ score }); onOutOfMoves(); }
+    if (won) { await finale(); onWin(); } else { await sleep(500); Stats.echec({ score }); issue = "plusDeCoups"; onOutOfMoves(); }
   }
 }
 
@@ -1285,6 +1287,7 @@ async function finale() {
 }
 
 function onWin() {
+  issue = "gagne";
   const i = level.number - 1;
   const stars = Math.max(1, starsFor(score));
   const prevBest = save.best[i] || 0;
@@ -1308,7 +1311,10 @@ function onWin() {
       <button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>
       ${level.number < LEVEL_COUNT ? `<button class="kit-btn big" data-act="next">Suivant ${ICONS.play}</button>` : ""}
     </div>`, async (act) => {
+    const fini = level;
     await Ads.maybeInterstitial(level.number);
+    // pendant la pub, le joueur a pu repartir par la sortie de secours : on ne rouvre rien par-dessus
+    if (level !== fini || issue !== "gagne") return;
     if (level.number >= 2 && save.notif === null && Notify.supported) await askNotifications();
     if (act === "next") levelCard(level.number); else openMap();
   });
@@ -1341,7 +1347,7 @@ function onOutOfMoves() {
     <button class="kit-btn ghost" data-act="giveup">Abandonner</button>`, async (act) => {
     if (act === "usemoves") {
       save.boosters.moves--; persist(); updateBoosters();
-      moves += 3; ended = false; updateHud(); scheduleHint();
+      moves += 3; ended = false; issue = null; updateHud(); scheduleHint();
       banner("+3 coups !");
       return;
     }
@@ -1349,7 +1355,7 @@ function onOutOfMoves() {
       const ok = await Ads.rewarded("coups");
       if (ok) {
         extraMovesUsed = true;
-        moves += 5; ended = false; updateHud(); scheduleHint();
+        moves += 5; ended = false; issue = null; updateHud(); scheduleHint();
         banner("+5 coups !");
         return;
       }
@@ -1358,6 +1364,7 @@ function onOutOfMoves() {
     }
     Stats.quitter("giveup");
     loseLife();
+    issue = "perdu";
     onLose();
   });
 }
@@ -1372,7 +1379,9 @@ function onLose() {
     <p>${save.lives ? "Il te reste " + save.lives + (save.lives > 1 ? " vies." : " vie.") : "Tu n'as plus de vie pour l'instant."}</p>
     <div class="kit-rang"><button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>
     <button class="kit-btn big" data-act="retry">Réessayer</button></div>`, async (act) => {
+    const fini = level;
     await Ads.maybeInterstitial(level.number);
+    if (level !== fini || issue !== "perdu") return; // déjà reparti par la sortie de secours
     if (act === "retry") startLevel(level.number - 1); else openMap();
   });
 }
@@ -1534,7 +1543,8 @@ function closeHelp() {
 }
 
 function pause() {
-  if (ended || busy || tut) return;
+  if (busy || tut) return;
+  if (ended) { if (issue) sortieDeSecours(); return; }
   Sound.tap();
   modal(`<h2>Pause</h2>
     <button class="kit-btn big" data-act="close">${ICONS.play} Reprendre</button>
@@ -1547,6 +1557,25 @@ function pause() {
   });
 }
 function resumeGame() { scheduleHint(); }
+
+/**
+ * Niveau terminé mais plus aucune fenêtre à l'écran : le bouton pause permet d'en sortir.
+ * Retour testeur : après la victoire du niveau 17 et une pub, l'écran restait figé sur le plateau,
+ * sans fenêtre, et il fallait fermer l'appli (le bouton pause ne faisait plus rien une fois le niveau fini).
+ */
+function sortieDeSecours() {
+  Sound.tap();
+  Stats.track("end_rescue", { level: level.number, issue });
+  if (issue === "plusDeCoups") { onOutOfMoves(); return; }
+  if (issue === "perdu") { onLose(); return; }
+  const st = save.stars[level.number - 1] || 0;
+  modal(`<small class="kit-surtitre">Niveau ${level.number}</small><h2>Niveau réussi !</h2>
+    <div class="stars small">${[1, 2, 3].map((n) => `<span class="star ${n <= st ? "on" : ""}">${ICONS.star}</span>`).join("")}</div>
+    ${level.number < LEVEL_COUNT ? `<button class="kit-btn big" data-act="next">Niveau suivant ${ICONS.play}</button>` : ""}
+    <button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>`, (act) => {
+    if (act === "next") levelCard(level.number); else openMap();
+  });
+}
 
 /* ---------------------------------------------------------------------- */
 /* Boutique                                                               */
@@ -1705,5 +1734,7 @@ async function coupRobot() {
 }
 
 window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended, gelees: notesGelees() }; },
-  startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v),
+  startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v), get issue() { return issue; },
+  /** Tests : niveau terminé dont la fenêtre de fin a disparu (écran figé après une pub). */
+  finirSansFenetre: (i) => { ended = true; issue = i; clearHint(); },
   finaleAvec: (n) => { moves = n; ended = true; return finale(); } };
