@@ -208,19 +208,25 @@ test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux p
   } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
 });
 
+const ecoutesActives = (e) => Object.entries(e).filter(([k]) => k !== "prepares").flatMap(([, v]) => v).length;
+
 /** Plugin AdMob simulé, comme dans l'appli : `show` décide de ce que fait showRewardVideoAd(). */
-function admobNatif(show) {
+function admobNatif(show, montrerInter = async () => {}) {
   const ecoutes = {};
+  const prepares = [];
   const AdMob = {
+    prepares,
+    showInterstitial: () => montrerInter(emettre),
     initialize: async () => {},
     requestConsentInfo: async () => ({ status: "OBTAINED", canRequestAds: true }),
-    prepareInterstitial: async () => {},
-    prepareRewardVideoAd: async () => {},
+    prepareInterstitial: async () => { prepares.push("interstitielle"); },
+    prepareRewardVideoAd: async () => { prepares.push("recompensee"); },
     addListener: (nom, f) => { (ecoutes[nom] ||= []).push(f); return Promise.resolve({ remove: async () => { ecoutes[nom] = ecoutes[nom].filter((g) => g !== f); } }); },
     showRewardVideoAd: () => show(emettre),
   };
   const emettre = (nom) => (ecoutes[nom] || []).forEach((f) => f({}));
   globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { AdMob } };
+  ecoutes.prepares = prepares;
   return ecoutes;
 }
 
@@ -235,7 +241,7 @@ test("vidéo récompensée (appli) : fermée avant la fin, le jeu n'attend pas p
   const ecoutes = admobNatif((emettre) => { setTimeout(() => emettre("onRewardedVideoAdDismissed"), 10); return new Promise(() => {}); });
   await Ads.init();
   assert.equal(await Ads.rewarded(), false);
-  assert.equal(Object.values(ecoutes).flat().length, 0, "les écoutes sont retirées");
+  assert.equal(ecoutesActives(ecoutes), 0, "les écoutes sont retirées");
 });
 
 test("vidéo récompensée (appli) : récompense puis fermeture, sans réponse du plugin", async () => {
@@ -252,4 +258,47 @@ test("vidéo récompensée (appli) : refus du plugin (fermée, pas prête) ou é
   admobNatif((emettre) => { setTimeout(() => emettre("onRewardedVideoAdFailedToShow"), 10); return new Promise(() => {}); });
   await Ads.init();
   assert.equal(await Ads.rewarded(), false);
+});
+
+/** Interstitielle native : les 3 premières parties à partir du niveau 4, la 3ᵉ déclenche la pub. */
+async function interstitielleNative(montrer, { delai } = {}) {
+  const ecoutes = admobNatif(async () => true, montrer);
+  if (delai) Ads.delaiSecoursInterstitielle = delai;
+  await Ads.init();
+  await Ads.maybeInterstitial(10);
+  await Ads.maybeInterstitial(10);
+  return { ecoutes, attente: Ads.maybeInterstitial(10) };
+}
+
+test("interstitielle (appli) : le jeu attend la fermeture de la pub, puis prépare la suivante", async () => {
+  let fermer;
+  const { ecoutes, attente } = await interstitielleNative(async (emettre) => { fermer = () => emettre("interstitialAdDismissed"); });
+  const avant = ecoutes.prepares.length;
+  let fini = false;
+  attente.then(() => (fini = true));
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(fini, false, "le jeu ne doit pas reprendre tant que la pub est à l'écran");
+  assert.equal(ecoutes.prepares.length, avant, "pas de nouvelle pub préparée pendant l'affichage");
+  fermer();
+  assert.equal(await attente, true);
+  assert.equal(ecoutes.prepares.at(-1), "interstitielle", "la suivante est préparée après la fermeture");
+  assert.equal(ecoutesActives(ecoutes), 0, "les écoutes sont retirées");
+});
+
+test("interstitielle (appli) : fermeture jamais signalée, le jeu repart après le délai de secours", async () => {
+  try {
+    const { ecoutes, attente } = await interstitielleNative(async () => {}, { delai: 40 });
+    assert.equal(await attente, true);
+    assert.equal(ecoutesActives(ecoutes), 0);
+  } finally { Ads.delaiSecoursInterstitielle = 90000; }
+});
+
+test("interstitielle (appli) : pub pas prête ou échec d'affichage, le jeu n'attend pas", async () => {
+  const debut = Date.now();
+  let r = await interstitielleNative(() => Promise.reject(new Error("No Interstitial can be shown")));
+  assert.equal(await r.attente, false, "rien à montrer (pas d'autopromo configurée)");
+  Ads._reinitialiser();
+  r = await interstitielleNative(async (emettre) => { setTimeout(() => emettre("interstitialAdFailedToShow"), 10); });
+  assert.equal(await r.attente, false);
+  assert.ok(Date.now() - debut < 2000, "pas d'attente du délai de secours");
 });

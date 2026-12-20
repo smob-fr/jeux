@@ -238,6 +238,38 @@ const TESTS = [
     },
   },
   {
+    nom: "Sortie de secours : niveau fini sans fenêtre, le bouton pause permet de continuer",
+    save: { ...DEJA_JOUE, unlocked: 6 },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => window.__melopop.startLevel(4));
+      await page.waitForFunction(() => !window.__melopop.state.busy, null, { timeout: 15000 });
+      await page.waitForTimeout(2500);
+      // gagné, puis l'écran de fin a disparu (pub, écran figé…) : avant, le bouton pause ne faisait plus rien
+      await page.evaluate(() => window.__melopop.finirSansFenetre("gagne"));
+      await clic(page, "#pause");
+      await fenetre(page);
+      const texte = await page.textContent("#kit-fenetre-boite");
+      verifier(texte.includes("Niveau réussi"), `fenêtre de secours attendue, vu : ${texte}`);
+      await bouton(page, "next");
+      await fenetre(page);
+      const carte = await page.textContent("#kit-fenetre-boite");
+      verifier(carte.includes("Niveau 6"), `fiche du niveau suivant attendue, vu : ${carte}`);
+      await bouton(page, "play");
+      await page.waitForFunction(() => window.__melopop.state.level.number === 6 && !window.__melopop.state.ended, null, { timeout: 15000 });
+      // perdu (vie déjà retirée) : la fenêtre « Niveau échoué » revient, sans retirer une autre vie
+      const vies = (await lireSauvegarde(page)).lives;
+      await page.waitForFunction(() => !window.__melopop.state.busy, null, { timeout: 15000 });
+      await page.waitForTimeout(2500);
+      await page.evaluate(() => window.__melopop.finirSansFenetre("perdu"));
+      await clic(page, "#pause");
+      await fenetre(page);
+      verifier((await page.textContent("#kit-fenetre-boite")).includes("Niveau échoué"), "fenêtre « Niveau échoué » attendue");
+      verifier((await lireSauvegarde(page)).lives === vies, "la sortie de secours ne doit pas coûter de vie");
+      return "gagné → « Niveau réussi » → niveau 6 lancé ; perdu → « Niveau échoué »";
+    },
+  },
+  {
     nom: "Finale : les coups restants sautent en une seule vague, sans perdre de points",
     save: DEJA_JOUE,
     async run(page) {

@@ -33,6 +33,7 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `level_quit` | abandon | `reason` : `restart`, `switch` (autre niveau), `home`, `menu`, `pause`, `giveup`, `skip`, **`closed`** (jeu fermé en pleine partie, compté au lancement suivant) |
 | `ad_reward` | vidéo récompensée | `place`, `completed` |
 | `ad_interstitial` | interstitielle montrée | `level` |
+| `ad_interstitial_closed` | interstitielle refermée, le jeu reprend (appli seulement) | `level`, `via` (`fermee` : fermeture signalée par AdMob ; `visible` ou `delai` : jamais signalée, le jeu a repris grâce à un secours), `ms` (durée à l'écran) |
 | `promo_vue` | autopromotion : fiche d'un autre de nos jeux montrée à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
 | `promo_clic` | le joueur a touché « Découvrir » sur cette fiche | `cible` |
 | `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` ; en cas d'échec, aussi `reason` (`cle_manquante`, `plugin_absent`, `erreur_init`, `boutique_indisponible`, `produit_introuvable`, `erreur_store`, `annule`), `products_loaded` (produits renvoyés par le store) et, quand RevenueCat donne une erreur, `code`, `code_lisible`, `message`, `message_store` |
@@ -44,7 +45,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 - **Mélo Pop** : `level_*` avec `mode: "level"`, `level` (1 à 60), `moves`, `colors`, `goal` (`score`,
   `collect`, `ice`), `tutorial`, `boosters` (bonus utilisés) ; `level_win` : `stars`, `score`, `record`,
   `first`, `gains`. Autres : `booster_used { kind, level }`, `tutorial_done`, `booster_tutorial_done`,
-  `gift_open { kind }`, `shop_open { from }`, `reminder_set { on }`. Vidéos : `place` = `vie`, `bonus`, `coups`.
+  `gift_open { kind }`, `shop_open { from }`, `reminder_set { on }`, `end_rescue { level, issue }` (bouton pause
+  touché sur un niveau terminé resté sans fenêtre : signe d'un écran figé). Vidéos : `place` = `vie`, `bonus`, `coups`.
 - **Ça Roule** : mêmes événements qu'avant le kit (continuité des tableaux de bord) : `level_*` avec
   `mode` (`run`, `puzzle`, `daily`), `level`, `opt`, `bumps`, `hints`, `undos`, `revives` ; `home_choice`,
   `hint_used`, `ad_shown`/`ad_closed` (avec l'emplacement), `skin_equip`, `reminder_set`,

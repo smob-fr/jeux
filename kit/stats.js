@@ -11,7 +11,7 @@
 // après 30 min en arrière-plan), $current_url, $host et $pathname. Un $pageview part au lancement et
 // au début de chaque nouvelle session. Événements communs : session_start, level_start, level_win, level_fail, level_quit
 // (raison : home, restart, switch, closed…), et, envoyés par le kit lui-même : ad_reward,
-// ad_interstitial, purchase, restore. Chaque jeu ajoute les siens avec Stats.track().
+// ad_interstitial, ad_interstitial_closed, purchase, restore. Chaque jeu ajoute les siens avec Stats.track().
 import { config } from "./config.js";
 import { estNatif } from "./plateforme.js";
 
