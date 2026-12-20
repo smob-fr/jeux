@@ -33,10 +33,69 @@ const ids = () => {
 };
 const AdMob = () => plugin("AdMob");
 
-async function preload() {
+/** Prépare les pubs suivantes. `quoi` : "interstitielle", "recompensee" ou les deux (par défaut). */
+async function preload(quoi) {
   if (!estNatif() || !canRequestAds) return;
-  try { await AdMob().prepareInterstitial({ adId: ids().interstitielle, isTesting: testing() }); } catch (e) { /* réessayé plus tard */ }
-  try { await AdMob().prepareRewardVideoAd({ adId: ids().recompensee, isTesting: testing() }); } catch (e) { /* idem */ }
+  if (quoi !== "recompensee") {
+    try { await AdMob().prepareInterstitial({ adId: ids().interstitielle, isTesting: testing() }); } catch (e) { /* réessayé plus tard */ }
+  }
+  if (quoi !== "interstitielle") {
+    try { await AdMob().prepareRewardVideoAd({ adId: ids().recompensee, isTesting: testing() }); } catch (e) { /* idem */ }
+  }
+}
+
+/**
+ * Au retour d'une pub plein écran : force la vue web à se redessiner. Sur certains Android, l'écran du jeu
+ * restait figé sur l'image d'avant la pub alors que le jeu continuait dessous (retour testeur, Mélo Pop,
+ * fin du niveau 17). Un changement de style invisible et un « resize » obligent le navigateur à repeindre.
+ */
+function redessiner() {
+  const doc = globalThis.document;
+  if (!doc?.documentElement) return;
+  const el = doc.documentElement;
+  el.style.opacity = "0.999";
+  const raf = globalThis.requestAnimationFrame || ((f) => setTimeout(f, 16));
+  raf(() => raf(() => { el.style.opacity = ""; }));
+  try { globalThis.dispatchEvent?.(new Event("resize")); } catch (e) { /* pas de fenêtre */ }
+}
+
+/**
+ * Interstitielle dans l'appli. showInterstitial() répond dès que la pub s'affiche, pas quand le joueur la
+ * ferme : le jeu continuait sous la pub et préparait déjà la suivante pendant qu'elle était à l'écran.
+ * On attend donc sa fermeture (événement du plugin), avec deux secours pour ne jamais rester suspendu :
+ * le jeu redevient visible (la pub a quitté l'écran) ou un délai maximal.
+ * Résout { montree, via, ms } ; via : "fermee", "visible", "delai", ou "echec" (pub pas prête, pas affichée).
+ */
+function montrerInterstitielle() {
+  const A = AdMob();
+  const doc = globalThis.document;
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    let fini = false, cache = false, minuteur = null;
+    const ecoutes = [];
+    const surVisibilite = () => {
+      if (doc.hidden) cache = true;
+      // revenu au premier plan après avoir été caché par la pub : petit délai pour laisser passer l'événement
+      else if (cache) setTimeout(() => finir("visible"), 1500);
+    };
+    const finir = (via) => {
+      if (fini) return;
+      fini = true;
+      clearTimeout(minuteur);
+      doc?.removeEventListener?.("visibilitychange", surVisibilite);
+      for (const e of ecoutes) Promise.resolve(e).then((h) => h?.remove?.()).catch(() => {});
+      resolve({ montree: via !== "echec", via, ms: Date.now() - t0 });
+    };
+    const ecouter = (nom, f) => { try { ecoutes.push(A.addListener(nom, f)); } catch (e) { /* plugin sans événements */ } };
+    ecouter("interstitialAdDismissed", () => finir("fermee"));
+    ecouter("interstitialAdFailedToShow", () => finir("echec"));
+    doc?.addEventListener?.("visibilitychange", surVisibilite);
+    minuteur = setTimeout(() => finir("delai"), Ads.delaiSecoursInterstitielle);
+    let montre;
+    try { montre = Promise.resolve(A.showInterstitial()); } catch (e) { montre = Promise.reject(e); }
+    // la promesse est tenue dès l'affichage : seule la fermeture (ou un secours) termine l'attente
+    montre.catch(() => finir("echec"));
+  });
 }
 
 /**
@@ -263,9 +322,14 @@ export const Ads = {
     Stats.track("ad_interstitial", { level: levelNumber });
     if (!estNatif()) { await this.simulateur.pub({ title: "Pub interstitielle", seconds: 3, closable: false }); return true; }
     if (!canRequestAds) return montrerAutopromo(this, levelNumber);
+    const r2 = await montrerInterstitielle();
+    // la suivante seulement une fois celle-ci partie de l'écran
+    preload("interstitielle");
     // pas de pub prête chez la régie (hors ligne…) : on montre plutôt un de nos jeux
-    try { await AdMob().showInterstitial(); } catch (e) { preload(); return montrerAutopromo(this, levelNumber); }
-    preload();
+    if (!r2.montree) return montrerAutopromo(this, levelNumber);
+    redessiner();
+    // via ≠ « fermee » : le plugin n'a pas signalé la fermeture (piste du jeu figé après une pub)
+    Stats.track("ad_interstitial_closed", { level: levelNumber, via: r2.via, ms: r2.ms });
     return true;
   },
 
@@ -277,11 +341,15 @@ export const Ads = {
     else if (canRequestAds) {
       ok = await montrerRecompensee();
       preload();
+      redessiner();
     }
     lastAdAt = Date.now(); // évite d'enchaîner avec une interstitielle
     Stats.track("ad_reward", { place, completed: ok });
     return ok;
   },
+
+  /** Délai maximal d'attente de la fermeture d'une interstitielle (ms), au cas où le plugin ne la signale pas. */
+  delaiSecoursInterstitielle: 90000,
 
   /** Remet les compteurs à zéro (tests). */
   _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; },
