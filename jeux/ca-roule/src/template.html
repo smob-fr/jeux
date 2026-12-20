@@ -4616,8 +4616,11 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
     const b = $('win-chest');
     b.hidden = !chestsReady();
   }
+  /* coffre ouvert depuis la fenêtre de victoire : à la fermeture, on y revient (sinon le joueur restait sur le plateau vide, sans « Niveau suivant ») */
+  let chestFromWin = false;
   function openChest() {
     if (!chestsReady()) return;
+    chestFromWin = !$('win').hidden;
     S.chest++;
     const r = Math.random(), thumbs = 3 + ((r * 3) | 0), aid = r < 0.5 ? 'fuel' : 'reverse';
     S.boost.n += thumbs;
@@ -4636,6 +4639,11 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
     show($('chest'));
     Snd.chime();
     setTimeout(() => { $('chest-card').classList.add('opened'); Snd.win(3); celebrate(); }, reduce ? 0 : 700);
+  }
+
+  function closeChest() {
+    hide($('chest'));
+    if (chestFromWin) { chestFromWin = false; chestCheck(); show($('win')); }
   }
 
   const MISSIONS = {
@@ -4710,7 +4718,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
   ['home-chest', 'cmap-chest'].forEach(id => $(id).addEventListener('click', () => { if (chestsReady()) openChest(); else toast('<b>Coffre à étoiles</b><span>Encore ' + (CHEST_EVERY - (courseStars() % CHEST_EVERY)) + ' ★ en Course pour l\'ouvrir.</span>'); }));
   ['home-missions', 'cmap-missions'].forEach(id => $(id).addEventListener('click', openMissions));
   $('win-chest').addEventListener('click', openChest);
-  $('chest-close').addEventListener('click', () => { hide($('chest')); });
+  $('chest-close').addEventListener('click', closeChest);
   $('mis-close').addEventListener('click', () => hide($('missions')));
 
   /* ---------- événements ---------- */
@@ -4871,7 +4879,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
     else if (!$('garage').hidden) hide($('garage'));
     else if (!$('shop').hidden) hide($('shop'));
     else if (!$('intro').hidden) $('intro-ok').click();
-    else if (!$('chest').hidden) hide($('chest'));
+    else if (!$('chest').hidden) closeChest();
     else if (!$('missions').hidden) hide($('missions'));
     else if (!$('aid').hidden) hide($('aid'));
     else if (!$('notif').hidden) hide($('notif'));
