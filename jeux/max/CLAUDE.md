@@ -164,6 +164,8 @@ npm test                           # build, régénère les niveaux (levels.js d
   clé `gains.amulettes`, compteur de statistiques `amulettes`, identifiants HTML `btn-…-amulette`.
 - **Retours de décembre (suite)** :
   - 1-1 plus doux (`n.doux` : pas de passage difficile dans `allonger`, 160 cases ; `pimenter(…, maximum=3)`).
+    Le 21/12, encore plus doux : plus de suite générée (`n.motifs = None`), 98 cases, sol plein après la seconde
+    liane (7 cases de vide comme la première), pics toujours sur une seule case, `pimenter(…, maximum=1)`.
   - « Repartir d'ici » : endroit sûr mémorisé sur tous les sols stables (`SOL_SUR`) et dans les colonnes de
     bulles ; `solEncoreLa` recule si le sol a disparu ; air et chaleur remis au maximum. Test dans `kit.test.js`.
   - Écran noir après une pub plein écran (Android) : les caches du décor vidés par le navigateur n'étaient
