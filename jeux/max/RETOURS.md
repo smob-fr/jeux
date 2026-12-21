@@ -106,6 +106,13 @@ secrète) mais devient une vraie découverte : 160 cases, pas de passage diffici
 pics seuls), 2 pièges surprises seulement, plus de sols qui s'effondrent. Les autres niveaux ne
 changent pas.
 
+**Retour (21/12)** : « encore assez rude pour un premier niveau ». La seconde moitié restait fabriquée
+par le générateur : piliers étroits au-dessus du vide, sauts de marche en marche, sol qui se dérobe.
+
+**Fait** : plus de partie générée dans le 1-1. Après la seconde liane (7 cases de vide, comme la
+première), sol plein jusqu'à la porte : une marche, un serpent, des pics. Plus aucun double pic :
+chaque pic tient sur une seule case. Une seule surprise (un pic seul qui se décale). 98 cases.
+
 ## « Repartir d'ici » avec une vidéo renvoyait au début
 
 **Retour** : « après la vidéo, je revenais toujours au début, pas à l'endroit où je suis morte ».

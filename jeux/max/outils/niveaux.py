@@ -1904,15 +1904,18 @@ def monde_inca():
     n = I("Le seuil", "exploration", ammo=(6, 0))
     # retours de décembre : le 1-1 était plus dur que les suivants (fosse à 3 pics, sols qui s'effondrent
     # juste après). Il reste une découverte : plus court, sans passage difficile, peu de pièges surprises.
-    n.doux = True; n.cible = 140
+    # 21/12 : encore trop rude. Plus de suite générée (piliers au-dessus du vide), sol plein après la
+    # seconde liane, pics toujours sur une seule case, une seule surprise.
+    n.doux = True; n.motifs = None
     n.depart(4); n.plat(4); n.astuce("Saute par-dessus les pics", n.x - 3)
-    n.pics(2); n.plat(5, objet="t"); n.astuce("Ramasse la dynamite", n.x - 4)
+    n.pics(1); n.plat(5, objet="t"); n.astuce("Ramasse la dynamite", n.x - 4)
     n.plat(7, ennemi="s"); n.astuce("Saute sur le serpent, ou assomme-le avec ta massue", n.x - 8)
     n.plat(2); n.mur_fissure(3); n.astuce("Pose la dynamite contre le mur fissuré, puis recule", n.x - 4)
     n.plat(5); n.liane(7, 5); n.astuce("Saute sur la liane, puis appuie sur SAUT pour lâcher", n.x - 9)
     n.plat(5); n.salle_secrete("plafond"); n.astuce("Une corde monte dans le plafond…", n.x - 6, max=0)
     n.plat(4, ennemi="s"); n.pics(1); n.plat(4)
-    n.liane(9, 5); n.plat(3); n.pics(2); n.plat(4); n.porte(4)
+    n.liane(7, 5); n.plat(6); n.pics(1); n.plat(5); n.monte(1); n.plat(5, objet="t")
+    n.descend(1); n.plat(6, ennemi="s"); n.pics(1); n.plat(4); n.porte(4)
     L.append(n.fini())
 
     # 2 — Le couloir honnête : le sol cède, la porte s'enfuit deux fois (la seconde vers le haut)
@@ -4600,7 +4603,7 @@ def main():
         lv["triggers"] = [tr for tr in lv["triggers"] if tr["act"]]
         adoucir(lv)
         if not lv.get("boss") and not lv.get("mirror"):
-            lv["_pieges"] = pimenter(lv, 1000 + i, maximum=3 if i == 0 else None)
+            lv["_pieges"] = pimenter(lv, 1000 + i, maximum=1 if i == 0 else None)
         drapeaux(lv)
         pieces(lv)
     # Monde 3 : les 3 premiers niveaux sont les essais des abysses (ils remplacent 3 anciens niveaux)
