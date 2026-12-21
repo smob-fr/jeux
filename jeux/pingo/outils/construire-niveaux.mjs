@@ -23,7 +23,7 @@ const { SOUS_PAS, PAS_ENTREE, PX_PER_M } = Pingo;
 const PAR_TRANCHE = Math.round(PAS_ENTREE / SOUS_PAS);
 const FICHIER = fileURLToPath(new URL("../niveaux-construits.js", import.meta.url));
 import { plans } from "./plans-niveaux.mjs";
-import { poserObjets } from "./objets.mjs";
+import { candidats, libre, ordreReparti } from "./objets.mjs";
 import { pointsParcours } from "./parcours.mjs";
 import { pointsCrescendo } from "./crescendo.mjs";
 const PLANS = plans();
@@ -329,16 +329,22 @@ function construire(id, plan) {
       while (gb.etat === "jeu" && gb.time < 200) { gb.hold = robot(gb); gb.step(Pingo.SOUS_PAS); }
       return gb.etat === "gagne" ? b : 99;
     };
-    let mieux = null;
-    // sinon, un objet de moins (d'un type qui en a au moins 2)
-    const essais = [plan.objets, ...Object.keys(plan.objets).filter((k) => plan.objets[k] >= 2).map((k) => ({ ...plan.objets, [k]: plan.objets[k] - 1 }))];
-    essai: for (const objets of essais) for (let v = 0; v < 16; v++) {
-      const zones = poserObjets({ ...plan, objets }, niveau.points, finX, v), b = boums(zones);
-      if (!mieux || b < mieux.b) mieux = { zones, b, v };
-      if (b === 0) break essai;
+    // un objet à la fois, dans l'ordre de préférence (réparti sur le niveau) : gardé seulement si le bon joueur ne
+    // fait toujours aucun « Boum » (un tremplin mal placé l'envoie trop loin, une poudreuse le ralentit avant un saut)
+    const C = candidats(niveau.points, finX), zones = [];
+    for (const type of ["t", "p", "g"]) {
+      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace" }[type]] || 0;
+      let mis = 0;
+      for (const i of ordreReparti(C[type].length, n)) {
+        if (mis >= n) break;
+        const [a, b] = C[type][i];
+        if (!libre(zones, a, b)) continue;
+        const z = [...zones, [type, Math.round(a), Math.round(b)]].sort((u, v) => u[1] - v[1]);
+        if (boums(z) === 0) { zones.splice(0, zones.length, ...z); mis++; }
+      }
     }
-    niveau.zones = mieux.zones;
-    console.log(`  ${id} : objets ${mieux.zones.map((z) => z[0]).join("")} (répartition ${mieux.v}, bon joueur ${mieux.b} « Boum »)`);
+    niveau.zones = zones;
+    console.log(`  ${id} : objets ${zones.map((z) => z[0]).join("")} (bon joueur sans « Boum »)`);
   }
   if (process.env.DEBUG) {     // contrôle : le faisceau d'une traite sur le terrain fini
     const g0 = Pingo.creerPartie({ niveau: { ...spec, points: pts.map((q) => [q.x, q.y]) }, rejeu: true });
