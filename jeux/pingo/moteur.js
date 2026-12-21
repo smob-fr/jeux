@@ -34,6 +34,11 @@ const INDULGENCE = {
   //     retombaient dans l'enchaînement raté → lent → raté (essayé : rattrapés par la banquise dès le 1-3).
 };
 const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
+// Objets sur la piste (niveau.zones, monde 2, 0.31.0) : [type, x début, x fin].
+//   "g" plaque de glace : au sol, pas de frottement, une poussée vers l'avant, et la vitesse maximale un peu plus haute ;
+//   "t" tremplin de glace : un décollage depuis le tremplin part plus haut ;
+//   "p" poudreuse : au sol, elle freine (mieux vaut la survoler).
+const GLACE = { pousse: 450, vmax: 250 }, TREMPLIN_VY = 520, POUDRE = 1.1;
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -221,6 +226,8 @@ function creerPartie(opts = {}) {
   const construit = !!(niveau && niveau.points);
   if (construit && !calcul) for (const [x, y, type] of niveau.poissonsFixes || []) fishes.push({ x, y, type, got: false, wob: (x * 7) % 6 });
   const eaux = (niveau && niveau.eaux) || [];   // crevasses : [x début, x fin, niveau de l'eau]
+  const zones = (niveau && niveau.zones) || [];   // objets sur la piste : [type, x début, x fin]
+  const zoneEn = (x) => { for (const z of zones) if (x >= z[1] && x <= z[2]) return z[0]; return null; };
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
   // Terrain d'essai (opts.essai : relief et vmax choisis à la main, sans fin, sans banquise).
@@ -245,7 +252,7 @@ function creerPartie(opts = {}) {
   const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
   const g = {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
-    tempsParfait: parfait ? parfait.temps : null, eaux,
+    tempsParfait: parfait ? parfait.temps : null, eaux, zones, zoneEn,
     etat: "jeu",              // jeu → plouf (rattrapé) ou gagne (arrivé à l'igloo)
     fonte: opts.fonte !== false && !calcul && !opts.rejeu && !essai && !(niveau && niveau.sansBanquise),
     meltX: trace ? -RETARD_FONTE : F.debut, meltV: F.v0, recul: 0, time: 0,
@@ -376,10 +383,14 @@ function creerPartie(opts = {}) {
       if (ty > 0 && niveau && IND.monteeElan != null) grSol -= G * (1 - IND.monteeElan);   // la montée freine moins
       s += -grSol * ty * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
-      s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
+      // Objets : plaque de glace (pas de frottement, poussée vers l'avant), poudreuse (elle freine).
+      const z = enJeu && zones.length ? zoneEn(p.x) : null;
+      if (z === "g") s += GLACE.pousse * dt;
+      else s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
+      if (z === "p") s *= 1 - POUDRE * dt;
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
-      const lim = VMAX;
+      const lim = VMAX + (z === "g" ? GLACE.vmax : 0);
       if (s > lim) {
         const b = Math.min(s, Math.max(avant, lim));
         // garderDescente : dans une descente, l'élan est gardé (la pente n'ajoute rien au-delà, mais ne freine pas)
@@ -396,7 +407,9 @@ function creerPartie(opts = {}) {
       const nx = p.x + p.vx * dt;
       if (k < 0 && s * s * -k > gr * tx && !hold && !dansEau) {
         p.ground = false; p.x = nx; p.y += p.vy * dt; p.flipsAir = 0; p.air = 0; p.maxH = 0;
-        on("decollage", { vitesse: s });
+        const tremplin = z === "t";
+        if (tremplin) p.vy += TREMPLIN_VY;   // tremplin de glace : il envoie plus haut
+        on("decollage", { vitesse: s, tremplin });
       } else {
         p.x = nx; p.y = terrain.h(p.x);
       }
@@ -494,7 +507,8 @@ const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
 const EXTRAS = {
   "1-1": { tuto: true, sansBanquise: true }, "1-2": { nouveau: "banquise" }, "1-3": { nouveau: "bleu" },   // plus d'aides « Appuie ! / Lâche ! » ni « salto » (12/12)
-  "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: "descentes" },   // crevasses retirées du monde 2 (16/12), peut-être au monde 3
+  "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: ["descentes", "glace"] },   // crevasses retirées du monde 2 (16/12), peut-être au monde 3
+  "2-4": { nouveau: "tremplin" }, "2-6": { nouveau: "poudre" },   // objets sur la piste (0.31.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */

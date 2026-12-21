@@ -56,6 +56,9 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .toast { position: fixed; z-index: 3; left: 50%; top: 32%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
   font-size: 30px; font-weight: 800; color: #fff; text-shadow: 0 3px 0 var(--sea), 0 0 18px rgba(11, 35, 64, .6); opacity: 0; }
 .toast.show { animation: toast 1.1s ease-out forwards; }
+.toast.titre { white-space: pre-line; text-align: center; line-height: 1.15; font-size: 28px; }   /* nom du niveau au départ, sur deux lignes */
+.toast.titre::first-line { font-size: 20px; color: #ffe7b8; }
+.toast.titre.show { animation-duration: 2.2s; }
 
 /* ---------- écrans ---------- */
 .panel { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; background: rgba(6, 22, 44, .55); backdrop-filter: blur(3px);
@@ -484,6 +487,7 @@ const Sound = (() => {
     ding: (k = 1) => { tone(880 * k, 0.18, "triangle", 0.1); tone(1320 * k, 0.12, "sine", 0.05); },
     gros: (k = 1) => { [1, 1.25, 1.5, 2].forEach((m, i) => tone(660 * k * m, 0.16, "triangle", 0.09, 0, i * 0.06)); },
     whoosh: () => tone(300, 0.25, "sine", 0.06, 2.2),
+    tremplin: () => { tone(420, 0.3, "triangle", 0.07, 2.6); tone(840, 0.18, "sine", 0.04, 1.5, 0.09); },
     pique: () => tone(700, 0.22, "sine", 0.05, 0.45),
     bump: () => tone(140, 0.2, "triangle", 0.15, 0.5),
     splash: () => { tone(400, 0.5, "sine", 0.15, 0.25); tone(90, 0.6, "triangle", 0.12, 0.5); },
@@ -592,7 +596,12 @@ function surEvenement(type, d) {
       toast("Plouf ! Trop court…"); Sound.splash();
       for (let k = 0; k < 22; k++) particles.push({ x: p.x, y: d.y, vx: (Math.random() - .5) * 420, vy: 150 + Math.random() * 360, life: .9, r: 3 + Math.random() * 4, c: "foam" });
       break;
-    case "decollage": if (d.vitesse > 700) Sound.whoosh(); break;
+    case "decollage":
+      if (d.tremplin) {   // tremplin de glace : éclats bleus et un son qui monte
+        Sound.tremplin();
+        for (let k = 0; k < 16; k++) particles.push({ x: p.x, y: p.y, vx: (Math.random() - .3) * 380, vy: 120 + Math.random() * 380, life: .7, r: 2.5 + Math.random() * 3, c: "blue" });
+      } else if (d.vitesse > 700) Sound.whoosh();
+      break;
     case "pique": Sound.pique(); break;
     case "salto": Sound.whoosh(); if (aide) aide.saltoFait = true; break;
     case "saltoReussi": Sound.ding(1.2); break;
@@ -843,6 +852,140 @@ function drawFalaise(t, meltS) {
 
 /* ---------------- Dessin ---------------- */
 const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, s: 0.3 + Math.random() * 0.7 }));
+/* ---------------- Décor lointain de chaque niveau (monde 2, 0.31.0) ----------------
+   Une couche en parallaxe derrière les collines, propre au niveau (niveau.decor) : on reconnaît le niveau à son
+   paysage. Dessinée en coordonnées d'écran ; chaque élément revient tous les `P` px d'écran, avec un tirage fixe
+   par élément (h(i)) pour varier les tailles. */
+const hDec = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+function drawMerLointaine(sky, yb, k) {
+  ctx.fillStyle = rgb(mix(sky.far, [120, 90, 150], 0.5), 0.75); ctx.fillRect(0, yb - 4 * k, W, H - yb + 4 * k);
+  ctx.strokeStyle = "rgba(255,230,200,.45)"; ctx.lineWidth = 1.5 * k;
+  for (let i = 0; i < 7; i++) { const x = W * 0.62 + Math.sin(i * 2.1) * 30 * k; ctx.beginPath(); ctx.moveTo(x - (40 - i * 4) * k, yb + (2 + i * 6) * k); ctx.lineTo(x + (40 - i * 4) * k, yb + (2 + i * 6) * k); ctx.stroke(); }
+}
+function falaiseLoin(x, yb, w, h, c) {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, yb);
+  ctx.lineTo(x + w * 0.18, yb - h * 0.9); ctx.lineTo(x + w * 0.3, yb - h); ctx.lineTo(x + w * 0.48, yb - h * 0.82);
+  ctx.lineTo(x + w * 0.66, yb - h * 1.04); ctx.lineTo(x + w * 0.85, yb - h * 0.6); ctx.lineTo(x + w, yb); ctx.fill();
+}
+function sapin(x, yb, h, c) {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, yb - h);
+  for (const [f, l] of [[0.35, 0.22], [0.62, 0.3], [0.9, 0.38]]) { ctx.lineTo(x + h * l, yb - h + h * f); ctx.lineTo(x + h * l * 0.45, yb - h + h * f); }
+  ctx.lineTo(x + h * 0.08, yb); ctx.lineTo(x - h * 0.08, yb);
+  for (const [f, l] of [[0.9, 0.38], [0.62, 0.3], [0.35, 0.22]]) { ctx.lineTo(x - h * l * 0.45, yb - h + h * f); ctx.lineTo(x - h * l, yb - h + h * f); }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,248,240,.85)";   // neige sur les branches
+  for (const [f, l] of [[0.35, 0.22], [0.62, 0.3], [0.9, 0.38]]) { ctx.beginPath(); ctx.ellipse(x, yb - h + h * f - h * 0.05, h * l * 0.7, h * 0.035, 0, 0, Math.PI * 2); ctx.fill(); }
+}
+const DECORS = {
+  fjord: { P: 520, mer: true, el(x, yb, k, i, sky) { falaiseLoin(x - 260 * k, yb, (320 + 120 * hDec(i)) * k, (150 + 80 * hDec(i + 7)) * k, rgb(mix(sky.far, [120, 60, 100], 0.35), 0.85)); } },
+  phare: { P: 640, mer: true, el(x, yb, k, i, sky, t) {
+    falaiseLoin(x - 150 * k, yb, 260 * k, 90 * k, rgb(mix(sky.far, [120, 60, 100], 0.35), 0.85));
+    const px = x - 10 * k, top = yb - 90 * k - 120 * k;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";    // faisceau qui tourne
+    const a = t / 1600 + i, l = 420 * k, dir = Math.cos(a);
+    const gl = ctx.createLinearGradient(px, top, px + dir * l, top); gl.addColorStop(0, "rgba(255,240,170,.55)"); gl.addColorStop(1, "rgba(255,240,170,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(px, top + 6 * k); ctx.lineTo(px + dir * l, top - 40 * k); ctx.lineTo(px + dir * l, top + 50 * k); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#fff6ee"; ctx.beginPath(); ctx.moveTo(px - 16 * k, yb - 88 * k); ctx.lineTo(px - 10 * k, top + 14 * k); ctx.lineTo(px + 10 * k, top + 14 * k); ctx.lineTo(px + 16 * k, yb - 88 * k); ctx.fill();
+    ctx.fillStyle = "#e0505a"; for (const f of [0.25, 0.6]) { const y = yb - 88 * k - (yb - 88 * k - top - 14 * k) * f; ctx.fillRect(px - 15 * k + f * 5 * k, y - 8 * k, 30 * k - f * 10 * k, 12 * k); }
+    ctx.fillStyle = "#ffe68a"; ctx.fillRect(px - 9 * k, top, 18 * k, 14 * k);
+    ctx.fillStyle = "#7a3b4a"; ctx.beginPath(); ctx.moveTo(px - 12 * k, top); ctx.lineTo(px, top - 12 * k); ctx.lineTo(px + 12 * k, top); ctx.fill();
+  } },
+  barques: { P: 420, mer: true, el(x, yb, k, i, sky, t) {
+    const y = yb + (10 + 14 * hDec(i)) * k + Math.sin(t / 700 + i) * 2 * k, s = (0.8 + 0.4 * hDec(i + 3)) * k;
+    ctx.fillStyle = ["#b8564e", "#3f6f9a", "#d9a441"][i % 3]; ctx.beginPath(); ctx.moveTo(x - 34 * s, y - 10 * s); ctx.lineTo(x + 34 * s, y - 10 * s); ctx.lineTo(x + 24 * s, y); ctx.lineTo(x - 24 * s, y); ctx.fill();
+    ctx.strokeStyle = "#4a3040"; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(x, y - 10 * s); ctx.lineTo(x, y - 52 * s); ctx.stroke();
+    ctx.strokeStyle = "rgba(80,50,70,.6)"; ctx.lineWidth = 1 * s;   // filet qui pend
+    ctx.beginPath(); ctx.moveTo(x, y - 48 * s); ctx.lineTo(x + 30 * s, y - 12 * s); for (let j = 1; j < 4; j++) { ctx.moveTo(x + j * 7 * s, y - (48 - j * 9) * s); ctx.lineTo(x + j * 7 * s, y - 10 * s); } ctx.stroke();
+    ctx.fillStyle = "rgba(255,246,238,.9)"; ctx.beginPath(); ctx.moveTo(x - 2 * s, y - 50 * s); ctx.lineTo(x - 26 * s, y - 14 * s); ctx.lineTo(x - 2 * s, y - 14 * s); ctx.fill();
+  } },
+  glacier: { P: 560, mer: true, el(x, yb, k, i, sky) {
+    const w = (300 + 120 * hDec(i)) * k, h = (100 + 40 * hDec(i + 2)) * k, x0 = x - w / 2;
+    const gl = ctx.createLinearGradient(0, yb - h, 0, yb); gl.addColorStop(0, "rgba(200,236,255,.95)"); gl.addColorStop(1, "rgba(110,175,225,.95)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x0 + w * 0.08, yb - h * 0.9); ctx.lineTo(x0 + w * 0.3, yb - h); ctx.lineTo(x0 + w * 0.55, yb - h * 0.92); ctx.lineTo(x0 + w * 0.8, yb - h); ctx.lineTo(x0 + w * 0.95, yb - h * 0.7); ctx.lineTo(x0 + w, yb); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.5 * k;
+    for (let j = 1; j < 7; j++) { const xx = x0 + w * j / 7; ctx.beginPath(); ctx.moveTo(xx, yb - h * 0.9); ctx.lineTo(xx - 6 * k, yb - 4 * k); ctx.stroke(); }
+    ctx.fillStyle = "rgba(190,230,255,.9)"; for (let j = 0; j < 3; j++) { const bx = x0 + w + (20 + j * 26) * k, bs = (10 + 8 * hDec(i + j)) * k; ctx.fillRect(bx, yb + 6 * k - bs, bs * 1.3, bs); }
+  } },
+  cascade: { P: 560, mer: false, el(x, yb, k, i, sky, t) {
+    const c = rgb(mix(sky.far, [120, 60, 100], 0.35), 0.9);
+    falaiseLoin(x - 200 * k, yb, 180 * k, 210 * k, c); falaiseLoin(x + 10 * k, yb, 180 * k, 200 * k, c);
+    const top = yb - 190 * k;   // la cascade gelée entre les deux falaises : colonnes de glace
+    for (let j = 0; j < 7; j++) {
+      const cx = x - 26 * k + j * 9 * k, l = (150 + 40 * hDec(i + j)) * k;
+      const gl = ctx.createLinearGradient(0, top, 0, top + l); gl.addColorStop(0, "rgba(235,250,255,.95)"); gl.addColorStop(1, "rgba(140,205,245,.9)");
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(cx - 5 * k, top); ctx.lineTo(cx + 5 * k, top); ctx.lineTo(cx + 2 * k, top + l); ctx.lineTo(cx, top + l + 10 * k); ctx.lineTo(cx - 2 * k, top + l); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(200,236,255,.95)"; ctx.beginPath(); ctx.ellipse(x, yb - 6 * k, 60 * k, 14 * k, 0, Math.PI, 0); ctx.fill();
+    if ((t / 400 + i) % 3 < 0.4) { ctx.fillStyle = "#fff"; ctx.fillRect(x - 10 * k + 20 * k * hDec(i + Math.floor(t / 1200)), top + 60 * k, 3 * k, 3 * k); }   // éclat
+  } },
+  phoques: { P: 300, mer: true, el(x, yb, k, i, sky, t) {
+    if (i % 3 === 2) {   // une baleine qui souffle
+      const y = yb + 18 * k;
+      ctx.fillStyle = "#5b5f80"; ctx.beginPath(); ctx.ellipse(x, y, 40 * k, 10 * k, 0, Math.PI, 0); ctx.fill();
+      const f = (t / 1800 + i) % 1;
+      if (f < 0.5) { ctx.strokeStyle = `rgba(255,255,255,${0.9 - f * 1.6})`; ctx.lineWidth = 2.5 * k; for (const d of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(x, y - 9 * k); ctx.quadraticCurveTo(x + d * k, y - (25 + 40 * f) * k, x + d * 1.8 * k, y - (34 + 50 * f) * k); ctx.stroke(); } }
+      return;
+    }
+    const y = yb + 10 * k;
+    ctx.fillStyle = "rgba(110,90,110,.9)"; ctx.beginPath(); ctx.ellipse(x, y, 80 * k, 18 * k, 0, Math.PI, 0); ctx.fill();
+    for (const d of [-30, 22]) {
+      const px = x + d * k, py = y - 18 * k;
+      ctx.fillStyle = "#8a7f8f"; ctx.beginPath(); ctx.ellipse(px, py, 22 * k, 8 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(px + 18 * k, py - 3 * k, 7 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = `700 ${Math.round(11 * k)}px ${POLICE}`; const z = (t / 900 + d) % 3;
+      ctx.globalAlpha = 1 - z / 3; ctx.fillText("z", px + 22 * k + z * 4 * k, py - 12 * k - z * 8 * k); ctx.globalAlpha = 1;
+    }
+  } },
+  sapins: { P: 70, mer: false, el(x, yb, k, i, sky) {
+    const h = (70 + 70 * hDec(i)) * k, rang = hDec(i + 5) < 0.5;
+    sapin(x + 20 * hDec(i + 9) * k, yb + (rang ? 0 : 14) * k, h * (rang ? 1 : 1.25), rgb(mix([40, 80, 80], sky.far, rang ? 0.45 : 0.2), 0.95));
+  } },
+  pont: { P: 600, mer: true, el(x, yb, k, i, sky) {
+    const w = 320 * k, h = 150 * k, e = 34 * k;   // arche de glace naturelle au-dessus de la mer
+    const gl = ctx.createLinearGradient(0, yb - h - e, 0, yb); gl.addColorStop(0, "rgba(215,242,255,.95)"); gl.addColorStop(1, "rgba(120,185,230,.9)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(x - w / 2 - 30 * k, yb); ctx.quadraticCurveTo(x, yb - 2 * h - e, x + w / 2 + 30 * k, yb);
+    ctx.lineTo(x + w / 2 - 10 * k, yb); ctx.quadraticCurveTo(x, yb - 2 * h + e, x - w / 2 + 10 * k, yb); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(x - w / 2 - 20 * k, yb - 10 * k); ctx.quadraticCurveTo(x, yb - 2 * h - e + 8 * k, x + w / 2 + 20 * k, yb - 10 * k); ctx.stroke();
+    for (let j = -3; j <= 3; j++) { const xx = x + j * 30 * k, yy = yb - h - e / 2 + Math.abs(j) * Math.abs(j) * 8 * k + 16 * k; ctx.fillStyle = "rgba(200,236,255,.9)"; ctx.beginPath(); ctx.moveTo(xx - 4 * k, yy); ctx.lineTo(xx + 4 * k, yy); ctx.lineTo(xx, yy + (10 + 10 * hDec(i + j)) * k); ctx.fill(); }
+  } },
+  brouillard: { P: 520, mer: false, el(x, yb, k, i, sky) {
+    ctx.fillStyle = rgb(mix(sky.far, sky.bot, 0.45), 0.8); ctx.beginPath(); ctx.ellipse(x, yb, (200 + 80 * hDec(i)) * k, (120 + 60 * hDec(i + 1)) * k, 0, Math.PI, 0); ctx.fill();
+    if (hDec(i + 4) < 0.6) for (let j = 0; j < 4; j++) sapin(x - 60 * k + j * 34 * k, yb - (60 - Math.abs(j - 1.5) * 14) * k, (40 + 10 * hDec(i + j)) * k, rgb(mix([70, 70, 90], sky.bot, 0.55), 0.8));
+  },
+    apres(yb, k, sky, t) {   // nappes de brume qui passent
+      for (let j = 0; j < 3; j++) {
+        const y = yb - (40 - j * 40) * k, dx = ((t / (60 + j * 25)) % (W + 600)) - 300;
+        const gl = ctx.createLinearGradient(0, y - 40 * k, 0, y + 40 * k); gl.addColorStop(0, "rgba(255,240,236,0)"); gl.addColorStop(0.5, "rgba(255,240,236,.45)"); gl.addColorStop(1, "rgba(255,240,236,0)");
+        ctx.fillStyle = gl; ctx.fillRect(0, y - 40 * k, W, 80 * k);
+        ctx.fillStyle = "rgba(255,244,240,.25)"; ctx.beginPath(); ctx.ellipse(W - dx, y, 260 * k, 26 * k, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } },
+  village: { P: 220, mer: true, el(x, yb, k, i, sky, t) {
+    const r = (22 + 14 * hDec(i)) * k, y = yb + 6 * k;
+    ctx.fillStyle = "rgba(255,244,236,.97)"; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = "rgba(220,180,190,.8)"; ctx.lineWidth = 1 * k; for (const f of [0.35, 0.68]) { ctx.beginPath(); ctx.arc(x, y, r, Math.PI + 0.1, -0.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - r * Math.sqrt(1 - f * f), y - r * f); ctx.lineTo(x + r * Math.sqrt(1 - f * f), y - r * f); ctx.stroke(); }
+    ctx.fillStyle = "#ffcf6b"; ctx.beginPath(); ctx.arc(x - r * 0.45, y, r * 0.3, Math.PI, 0); ctx.fill();
+    for (let j = 0; j < 3; j++) {   // fumée
+      const f = (t / 2200 + j / 3 + hDec(i)) % 1;
+      ctx.fillStyle = `rgba(235,230,240,${0.7 * (1 - f)})`; ctx.beginPath(); ctx.arc(x + 6 * k + f * 14 * k, y - r - 6 * k - f * 50 * k, (4 + f * 7) * k, 0, Math.PI * 2); ctx.fill();
+    }
+    // guirlande de lanternes jusqu'à l'igloo suivant
+    const P = this.P * k;
+    ctx.strokeStyle = "#6b4a2b"; ctx.lineWidth = 1.2 * k; ctx.beginPath(); ctx.moveTo(x + r, y - r * 0.6); ctx.quadraticCurveTo(x + P / 2, y - r * 0.2, x + P - r, y - r * 0.6); ctx.stroke();
+    for (let j = 1; j < 6; j++) { const f = j / 6, lx = x + r + (P - 2 * r) * f, ly = y - r * 0.6 + Math.sin(Math.PI * f) * r * 0.25; ctx.fillStyle = ["#ffcf6b", "#ff8a7a", "#7fd6ff"][(i + j) % 3]; ctx.beginPath(); ctx.arc(lx, ly + 4 * k, 3.5 * k, 0, Math.PI * 2); ctx.fill(); }
+  } },
+};
+const DEC_PROF = 0.3;   // vitesse de défilement du décor (parallaxe)
+function drawDecor(t, sky) {
+  const D = DECORS[g.niveau && g.niveau.decor];
+  if (!D) return false;
+  const k = Math.max(0.6, Math.min(1.2, H / 800)), yb = H * 0.6, P = D.P * k;
+  if (D.mer) drawMerLointaine(sky, yb, k);
+  const o = camera.x * camera.scale * DEC_PROF;
+  for (let i = Math.floor((o - 500 * k) / P); i * P - o < W + 500 * k; i++) D.el(i * P - o, yb, k, i, sky, t);
+  if (D.apres) D.apres(yb, k, sky, t);
+  return true;
+}
+
 function draw(t) {
   const T = g.terrain, p = g.p;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -870,8 +1013,9 @@ function draw(t) {
     for (let k = 0; k < 40; k++) { const x = (k * 97.3) % W, y = (k * 53.7) % (H * 0.5); ctx.fillRect(x, y, 1.6, 1.6); }
   }
 
-  // Icebergs lointains (parallaxe)
-  for (const [depth, alpha, amp, hgt] of [[0.18, 0.55, 70, 0.52], [0.38, 0.8, 50, 0.62]]) {
+  // Icebergs lointains (parallaxe) ; un niveau qui a son décor ne garde que la rangée la plus lointaine
+  const decor = g.niveau && DECORS[g.niveau.decor];
+  for (const [depth, alpha, amp, hgt] of decor ? [[0.18, 0.55, 70, 0.52]] : [[0.18, 0.55, 70, 0.52], [0.38, 0.8, 50, 0.62]]) {
     ctx.fillStyle = rgb(mix(sky.far, sky.bot, 1 - alpha));
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let x = 0; x <= W + 20; x += 20) {
@@ -881,6 +1025,7 @@ function draw(t) {
     }
     ctx.lineTo(W, H); ctx.fill();
   }
+  if (decor) drawDecor(t, sky);
 
   if (course) drawVoies(t, sky);
 
@@ -915,6 +1060,7 @@ function draw(t) {
     const y = sy(T.h(wx)) + 18 + (k * 37 % 50) * camera.scale;
     if ((k + Math.floor(t / 300)) % 4 === 0) ctx.fillRect(x, y, 2, 2);
   }
+  drawZones(t, x0);
   drawBandes(x0);
   drawFalaise(t, meltS);
   drawCrevasses(t);
@@ -1180,10 +1326,13 @@ function drawAide(x, y, s, t) {
 // « Boum ! » et le numéro du niveau au départ s'affichent (les fiches « Nouveau ! » et les repères de Plume restent).
 const TEXTES_GARDES = ["Glisse parfaite !", "Boum !"];
 function peuDeTexte() { const n = niveauEnCours; return !!(n && n.monde && (n.monde > 1 || n.numero >= 3)); }
-function toast(text) {
+/** « 2-3 · Les Barques des Pêcheurs » (niveaux qui ont un nom, monde 2), sinon « Niveau 1-3 ». */
+const titreNiveau = (n) => n.nom ? `${n.id} · ${n.nom}` : `Niveau ${n.id}`;
+function toast(text, garde = false) {
   if (!text || ecran !== "jeu") return;
-  if (peuDeTexte() && !TEXTES_GARDES.includes(text) && !text.startsWith("Niveau ")) return;
+  if (peuDeTexte() && !garde && !TEXTES_GARDES.includes(text)) return;
   const el = $("toast");
+  el.classList.toggle("titre", text.includes("\n"));
   el.textContent = text;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
 }
@@ -1323,6 +1472,9 @@ const NOUVEAUX = {
   banquise: { titre: "La banquise", texte: "Elle fond derrière toi et te suit. Si elle te rattrape, plouf ! Glisse bien pour rester devant : la jauge « Banquise » se remplit quand elle se rapproche." },
   defi: { titre: "Plume te défie !", texte: "Tu sais glisser : Plume ne t'attend plus. Elle file vers l'igloo : arrive avant elle pour gagner la 3ᵉ étoile. La 2ᵉ, ce sont toujours les poissons." },
   descentes: { titre: "Les grandes descentes", texte: "Ici, les descentes sont longues de 4 à 6 bosses ! Doigt levé au sommet : Pingo s'envole par-dessus presque toute la descente. Trop loin ? Appuie en l'air pour piquer, et retombe dans une pente : glisse parfaite !" },
+  glace: { titre: "La plaque de glace", texte: "Une bande bleue et brillante sur la neige : c'est de la glace ! Glisse dessus au sol : Pingo file beaucoup plus vite." },
+  tremplin: { titre: "Le tremplin de glace", texte: "Une rampe de glace bleue au sommet d'une bosse : doigt levé, Pingo s'envole bien plus haut, par-dessus toute la descente. Trop loin ? Appuie en l'air pour piquer !" },
+  poudre: { titre: "La poudreuse", texte: "De la neige épaisse et moelleuse : au sol, Pingo s'y enfonce et ralentit. Mieux vaut la survoler !" },
   eau: { titre: "La crevasse", texte: "Une crevasse pleine d'eau te sépare de la bosse d'en face. Prends assez d'élan pour la survoler : si tu tombes dedans, tu perds toute ta vitesse !" },
 };
 // Vignette de la fiche « Nouveau ! » : le poisson, ou une crevasse entre deux bosses.
@@ -1372,6 +1524,30 @@ function dessinerNouveau(cx, w, h, type) {
     cx.setLineDash([]);
     return;
   }
+  if (type === "glace" || type === "tremplin" || type === "poudre") {   // une pente de neige et l'objet dessus
+    const sol = (x) => h * 0.45 + (x / w) * h * 0.3 - (type === "tremplin" ? Math.max(0, 1 - Math.abs(x - 50) / 30) * h * 0.25 : 0);
+    cx.fillStyle = "#eaf6ff"; cx.beginPath(); cx.moveTo(0, h); for (let x = 0; x <= w; x += 2) cx.lineTo(x, sol(x)); cx.lineTo(w, h); cx.fill();
+    if (type === "poudre") {
+      cx.fillStyle = "#ffffff"; cx.beginPath(); cx.moveTo(60, sol(60) + 3); for (let x = 60; x <= 140; x += 2) cx.lineTo(x, sol(x) - 6 - Math.abs(Math.sin(x / 6)) * 3); cx.lineTo(140, sol(140) + 3); cx.fill();
+      cx.fillStyle = "rgba(200,175,200,.8)"; for (let x = 62; x < 140; x += 5) { cx.beginPath(); cx.arc(x, sol(x) - 2 - (x * 7 % 5), 1, 0, 7); cx.fill(); }
+      cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(18, sol(18) - 10); cx.quadraticCurveTo(90, h * 0.05, 150, sol(150) - 6); cx.stroke(); cx.setLineDash([]);
+      return;
+    }
+    const a = type === "glace" ? 30 : 20, b = type === "glace" ? 130 : 80;
+    cx.strokeStyle = "#7fd6ff"; cx.lineWidth = 7; cx.lineCap = "round"; cx.beginPath(); for (let x = a; x <= b; x += 2) cx.lineTo(x, sol(x) + 3); cx.stroke();
+    cx.strokeStyle = "#fff"; cx.lineWidth = 1.5; for (let x = a + 12; x < b - 10; x += 26) { cx.beginPath(); cx.moveTo(x, sol(x) + 2); cx.lineTo(x + 10, sol(x + 10) + 2); cx.stroke(); }
+    if (type === "tremplin") { cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(80, sol(80) - 8); cx.quadraticCurveTo(110, -h * 0.25, w - 6, sol(w - 6) - 4); cx.stroke(); cx.setLineDash([]); }
+    else { cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; for (let k = 0; k < 3; k++) { cx.beginPath(); cx.moveTo(40 - k * 10, sol(40) - 12 - k * 5); cx.lineTo(62 - k * 10, sol(62) - 12 - k * 5); cx.stroke(); } }
+    const px = type === "glace" ? 90 : 62, py = sol(px);
+    cx.save(); cx.translate(px, py - 6); cx.rotate(Math.atan2(sol(px + 2) - sol(px - 2), 4));
+    cx.fillStyle = "#14243a"; cx.beginPath(); cx.ellipse(0, 0, 13, 7, 0, 0, 7); cx.fill();
+    cx.fillStyle = "#ffffff"; cx.beginPath(); cx.ellipse(1, 3, 10, 4, 0, 0, Math.PI); cx.fill();
+    cx.fillStyle = "#ff5a4e"; cx.fillRect(-16, -5, 9, 3);
+    cx.fillStyle = "#14243a"; cx.beginPath(); cx.arc(11, -3, 5, 0, 7); cx.fill();
+    cx.fillStyle = "#ff9d2e"; cx.beginPath(); cx.moveTo(15, -4); cx.lineTo(20, -2); cx.lineTo(15, 0); cx.fill();
+    cx.restore();
+    return;
+  }
   if (type !== "eau") return drawFish(w / 2, h / 2 + 4, 1.25, type, 300, cx);
   cx.fillStyle = "#5fb6ea"; cx.fillRect(40, h * 0.55, w - 80, h * 0.45);
   cx.fillStyle = "#eaf6ff";
@@ -1384,17 +1560,18 @@ function lancerNiveau(monde, i) {
   const n = P.niveau(monde, i);
   if (!n) return allerCarte();
   niveauEnCours = n;
-  if (n.nouveau && !save.vus[n.nouveau]) {
-    const N = NOUVEAUX[n.nouveau];
-    save.vus[n.nouveau] = true; persist();
+  const nv = [].concat(n.nouveau || []).find((x) => !save.vus[x]);   // plusieurs fiches possibles : l'une après l'autre
+  if (nv) {
+    const N = NOUVEAUX[nv];
+    save.vus[nv] = true; persist();
     $("nouveau-titre").textContent = N.titre;
     $("nouveau-texte").textContent = N.texte;
     const art = $("nouveau-art"), cx = art.getContext("2d");
     cx.clearRect(0, 0, art.width, art.height);
-    dessinerNouveau(cx, art.width, art.height, n.nouveau);
+    dessinerNouveau(cx, art.width, art.height, nv);
     ecran = "carte";
     montrer("nouveau");
-    $("b-nouveau-ok").onclick = () => { Sound.clic(); jouerNiveau(n); };
+    $("b-nouveau-ok").onclick = () => { Sound.clic(); lancerNiveau(monde, i); };
     return;
   }
   jouerNiveau(n);
@@ -1427,7 +1604,7 @@ function demarrerNiveau(n, voirTuto = false) {
   $("goal-meter").hidden = false;
   commencer();
   if (K) K.Stats.debut(n.monde ? "aventure" : "essai", n.id, { monde: n.monde });
-  toast(n.monde ? `Niveau ${n.id}` : n.id === "editeur" ? "Mes bosses" : n.id === "course" ? "Course : premier à l'igloo !" : "Niveau test");
+  toast(n.monde ? (n.nom ? `Niveau ${n.id}\n${n.nom}` : `Niveau ${n.id}`) : n.id === "editeur" ? "Mes bosses" : n.id === "course" ? "Course : premier à l'igloo !" : "Niveau test", true);
   if (plume && n.tuto && voirTuto && K && K.Tutoriel) { plume.present = false; lancerTuto(); }
   else if (plume) setTimeout(() => { if (plume && plume.present && g.time < 4) toast(plume.defi ? "Plume te défie : arrive avant elle !" : "Fais comme Plume !"); }, 1400);
 }
@@ -1603,6 +1780,56 @@ function drawPlume(t) {
   ctx.restore();
 }
 // Bandes bleues sur la neige : « bleu, j'appuie ; blanc, je lâche » (niveaux avec Plume).
+/* ---------------- Objets sur la piste (monde 2, 0.31.0) : niveau.zones [type, x début, x fin] ----------------
+   glace : bande bleue brillante dans la neige ; tremplin : glace bleue translucide avec un rebord au sommet et des
+   chevrons ; poudreuse : neige épaisse et granuleuse, un peu au-dessus de la piste (on s'y enfonce). */
+function drawZones(t, x0) {
+  const Z = g.zones;
+  if (!Z || !Z.length) return;
+  const T = g.terrain, k = camera.scale, a = camera.x + x0 / camera.scale, b = camera.x + (W + 6) / camera.scale;
+  const trace = (d, f, dy, pas = 8) => { for (let x = d; x <= f; x += pas) { const X = sx(x), Y = sy(T.h(x)) + dy; x === d ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y); } const X = sx(f); ctx.lineTo(X, sy(T.h(f)) + dy); };
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [type, z0, z1] of Z) {
+    if (z1 < a || z0 > b) continue;
+    const d = Math.max(z0, a - 40), f = Math.min(z1, b + 40);
+    if (type === "g" || type === "t") {
+      const ep = type === "t" ? Math.max(13, 30 * k) : Math.max(10, 22 * k);
+      ctx.beginPath(); trace(d, f, -1); for (let x = f; x >= d; x -= 8) ctx.lineTo(sx(x), sy(T.h(x)) + ep); ctx.lineTo(sx(d), sy(T.h(d)) + ep); ctx.closePath();
+      const yg = sy(T.h((d + f) / 2));
+      const gl = ctx.createLinearGradient(0, yg - 20 * k, 0, yg + ep + 20 * k);
+      gl.addColorStop(0, type === "t" ? "rgba(150,225,255,.95)" : "rgba(160,228,255,.95)"); gl.addColorStop(1, type === "t" ? "rgba(70,160,230,.8)" : "rgba(95,185,240,.85)");
+      ctx.fillStyle = gl; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.5, 3 * k); ctx.beginPath(); trace(d, f, 1); ctx.stroke();
+      // reflets qui glissent sur la glace
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1, 2 * k);
+      for (let x = z0 + ((t * 0.25) % 160); x < z1 - 40; x += 160) {
+        if (x < d || x > f) continue;
+        ctx.beginPath(); ctx.moveTo(sx(x), sy(T.h(x)) + ep * 0.45); ctx.lineTo(sx(x + 30), sy(T.h(x + 30)) + ep * 0.3); ctx.stroke();
+      }
+      if (type === "t") {
+        // rebord au sommet et chevrons qui montent : « ça envoie en l'air »
+        const xs = z1 - 40, ys = sy(T.h(xs)), xe = sx(z1);
+        ctx.fillStyle = "rgba(170,232,255,.95)"; ctx.beginPath(); ctx.moveTo(sx(xs - 60), sy(T.h(xs - 60))); ctx.quadraticCurveTo(xe - 6 * k, ys - 4 * k, xe + 4 * k, ys - 16 * k); ctx.lineTo(xe + 6 * k, ys + 8 * k); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = Math.max(1.5, 3 * k);
+        for (let j = 0; j < 3; j++) {
+          const x = z0 + (z1 - z0) * (0.25 + j * 0.22), X = sx(x), Y = sy(T.h(x)) + ep * 0.55, c = 7 * k;
+          ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t / 180 - j); ctx.beginPath(); ctx.moveTo(X - c, Y + c * 0.6); ctx.lineTo(X, Y - c * 0.4); ctx.lineTo(X + c, Y + c * 0.6); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else if (type === "p") {
+      // poudreuse : une couche moelleuse au-dessus de la piste, bord en vaguelettes, grains
+      const h = Math.max(9, 18 * k);
+      ctx.beginPath(); trace(d, f, 6 * k);
+      for (let x = f; x >= d; x -= 14) ctx.lineTo(sx(x), sy(T.h(x)) - h - Math.abs(Math.sin(x / 23)) * Math.max(4, 8 * k) * Math.min(1, (x - z0) / 120, (z1 - x) / 120));
+      ctx.closePath(); ctx.fillStyle = "#fffdfb"; ctx.fill();
+      ctx.strokeStyle = "rgba(175,145,180,.9)"; ctx.lineWidth = Math.max(1.5, 2.5 * k); ctx.stroke();
+      ctx.fillStyle = "rgba(200,175,200,.65)";
+      for (let x = Math.ceil(d / 11) * 11; x <= f; x += 11) { const r = Math.sin(x * 12.9898) * 43758.5; const u = r - Math.floor(r); ctx.beginPath(); ctx.arc(sx(x), sy(T.h(x)) - h * u + 3 * k, Math.max(0.8, 1.6 * k), 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  ctx.restore();
+}
 function drawBandes(x0) {
   if (!plume || !plume.present || ecran === "accueil" || ecran === "carte") return;
   const T = g.terrain, a = camera.x + x0 / camera.scale, b = camera.x + (W + 6) / camera.scale;
@@ -1776,7 +2003,7 @@ function mettrePause() {
   ecran = "pause"; hold = false;
   if (tuto) K.Tutoriel.fermer();
   if (g.mode === "essai") return ouvrirEssai();
-  $("pause-texte").textContent = niveauEnCours ? `Niveau ${niveauEnCours.id} · ${nf(g.m)} m sur ${nf(niveauEnCours.long)}` : `${nf(g.m)} m · record ${nf(save.best)} m`;
+  $("pause-texte").textContent = niveauEnCours ? `${titreNiveau(niveauEnCours)} · ${nf(g.m)} m sur ${nf(niveauEnCours.long)}` : `${nf(g.m)} m · record ${nf(save.best)} m`;
   $("b-quitter").textContent = niveauEnCours ? (niveauEnCours.monde ? "Carte" : "Réglages") : "Accueil";
   montrer("pause");
   $("b-reprendre").focus();
@@ -1953,7 +2180,7 @@ function perdu() {
     if (K) K.Stats.echec({ m, fish: g.score });
     $("over-title").textContent = "Plouf !";
     txt = `La banquise t'a rattrapé à ${nf(Math.max(0, niveauEnCours.long - m))} m de l'igloo.`;
-    $("s-best").textContent = niveauEnCours.monde ? `Niveau ${niveauEnCours.id}` : "Niveau test";
+    $("s-best").textContent = niveauEnCours.monde ? titreNiveau(niveauEnCours) : "Niveau test";
     $("again").textContent = "Réessayer";
     $("over-menu").textContent = niveauEnCours.monde ? "Carte" : "Réglages";
   } else {

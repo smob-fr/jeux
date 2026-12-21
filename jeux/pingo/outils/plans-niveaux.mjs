@@ -76,6 +76,21 @@ const PREMIERS = {
 // (Monde 2 « crescendo » de 0.28.0 et 0.29.0 : outils/crescendo.mjs, plus utilisé.)
 const GRAINES2 = { "2-1": 2102, "2-2": 2218, "2-3": 2310, "2-4": 2435, "2-5": 2515, "2-6": 2629, "2-7": 2708, "2-8": 2885, "2-9": 2926, "2-10": 3008 };
 const MARGES2 = { "2-1": 6.4, "2-2": 5.9, "2-3": 4.6, "2-4": 4.4, "2-5": 4.6, "2-6": 4.3, "2-7": 4.6, "2-8": 6, "2-9": 5.6, "2-10": 3.5 };
+// Noms, décors et objets sur la piste (0.31.0, pistes A et B validées sur maquette) : chaque niveau a son nom, affiché au
+// départ, et son paysage au loin (decor, dessiné par index.html) ; les objets arrivent un par un (plaque de glace au 2-1,
+// tremplin de glace au 2-4, poudreuse au 2-6), puis se mélangent (outils/objets.mjs).
+const IDENTITES2 = {
+  "2-1": { nom: "L'Entrée du Fjord", decor: "fjord", objets: { glace: 2 } },
+  "2-2": { nom: "Le Phare", decor: "phare", objets: { glace: 3 } },
+  "2-3": { nom: "Les Barques des Pêcheurs", decor: "barques", objets: { glace: 4 } },
+  "2-4": { nom: "Le Glacier Bleu", decor: "glacier", objets: { tremplin: 2 } },
+  "2-5": { nom: "La Cascade Gelée", decor: "cascade", objets: { tremplin: 2, glace: 2 } },
+  "2-6": { nom: "La Baie des Phoques", decor: "phoques", objets: { poudre: 2 } },
+  "2-7": { nom: "Les Grands Sapins", decor: "sapins", objets: { poudre: 2, glace: 2 } },
+  "2-8": { nom: "Le Pont de Glace", decor: "pont", objets: { tremplin: 2, poudre: 2 } },
+  "2-9": { nom: "Le Brouillard du Soir", decor: "brouillard", objets: { tremplin: 1, poudre: 2, glace: 2 } },
+  "2-10": { nom: "Le Village des Pingouins", decor: "village", objets: { tremplin: 2, poudre: 2, glace: 3 } },
+};
 const r1 = (v) => Math.round(v), r2 = (v) => Math.round(v * 100) / 100;
 for (let i = 1; i <= 10; i++) {
   const id = `2-${i}`, t = (i - 1) / 9;
@@ -83,7 +98,7 @@ for (let i = 1; i <= 10; i++) {
     ...SANS_SAUT, poissons: { bleu: 0.45, or: r2(0.15 + 0.05 * t) },
     parcours: { graine: GRAINES2[id], amplitude: [r1(158 + 12 * t), r1(166 + 12 * t)], demi: [r1(510 + 20 * t), r1(530 + 20 * t)],
       descente: [i <= 4 ? 4 : 5, i <= 4 ? 5 : 6, r2(-0.29 - 0.03 * t), r2(-0.25 - 0.02 * t)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
-      altitude: [-8000, 500] }, indulgence: IND };
+      altitude: [-8000, 500] }, indulgence: IND, ...IDENTITES2[id] };
 }
 const MONDES = {
   1: {

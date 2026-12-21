@@ -247,6 +247,45 @@ niveau 1 où on avait du plaisir à glisser, là c'est galère, les vitesses de 
   banquise « jamais une menace ») ; 0.29.0, figures de sauts (escalier, cadence, montagnes russes, grand tremplin,
   escalier à l'envers), une bosse calculée par saut et une vitesse qui variait de 1 100 à 2 100 : refusé (ci-dessus).
 
+### Monde 2 : un nom, un décor et des objets par niveau (0.31.0)
+
+Retour du propriétaire : « on ne reconnaît pas les niveaux entre eux, les mondes sont monotones ». Pistes A et B
+validées sur maquette.
+- **A, identité** (`IDENTITES2` de `plans-niveaux.mjs` → `niveau.nom`, `niveau.decor`) : au départ, « Niveau 2-3 » puis le
+  nom sur une 2ᵉ ligne (`titreNiveau`, toast `.titre`, 2,2 s ; aussi dans la pause et l'écran de fin) ; derrière les
+  collines, sous le ciel du couchant, un **décor lointain** propre au niveau (`DECORS` et `drawDecor` d'`index.html`,
+  parallaxe `DEC_PROF` 0,3, à la place de la rangée d'icebergs la plus proche) :
+
+  | Niveau | Nom | Décor (`decor`) | Objets |
+  |---|---|---|---|
+  | 2-1 | L'Entrée du Fjord | `fjord` : falaises, mer | glace 2 |
+  | 2-2 | Le Phare | `phare` : phare rayé, faisceau qui tourne | glace 3 |
+  | 2-3 | Les Barques des Pêcheurs | `barques` : barques, mâts et filets | glace 4 |
+  | 2-4 | Le Glacier Bleu | `glacier` : front de glacier, blocs | tremplin 2 |
+  | 2-5 | La Cascade Gelée | `cascade` : colonnes de glace entre deux falaises | tremplin 2, glace 2 |
+  | 2-6 | La Baie des Phoques | `phoques` : phoques endormis (« z »), baleine qui souffle | poudreuse 2 |
+  | 2-7 | Les Grands Sapins | `sapins` : forêt de sapins enneigés | poudreuse 2, glace 2 |
+  | 2-8 | Le Pont de Glace | `pont` : arche de glace naturelle | tremplin 2, poudreuse 2 (1 tremplin posé) |
+  | 2-9 | Le Brouillard du Soir | `brouillard` : silhouettes et nappes de brume | les trois |
+  | 2-10 | Le Village des Pingouins | `village` : igloos, fumées, guirlande de lanternes | les trois |
+
+- **B, objets sur la piste** (`niveau.zones`, `[type, x début, x fin]`, moteur : `GLACE`, `TREMPLIN_VY`, `POUDRE`) :
+  - **plaque de glace** (`g`, bande bleue brillante, reflets) : au sol, +450/s de poussée et +250 de vitesse maximale
+    (essai à +900 / +450 : le bon joueur arrivait trop vite et cognait la montée suivante) ; sur deux bosses d'un replat
+    ou d'une remontée ;
+  - **tremplin de glace** (`t`, glace bleue avec un rebord au sommet, chevrons) : au décollage, +520 de vitesse vers le
+    haut (éclats bleus et son `Sound.tremplin`) ; sur la crête qui ouvre une descente ;
+  - **poudreuse** (`p`, neige épaisse et granuleuse) : au sol, freine (×(1 − 1,1/s)) ; de la 2ᵉ à la 4ᵉ crête d'une
+    descente : on la survole.
+  - Posés par `outils/objets.mjs` (`poserObjets`) sur le relief construit, avant le parcours parfait (Plume, poissons
+    et banquise en tiennent compte). Le constructeur essaie 16 répartitions, puis un objet de moins d'un type qui en a 2,
+    et garde la première où le **robot `bon` ne fait aucun « Boum »** (sinon, mesuré : 1 à 3 « Boum » et rattrapé au 2-5).
+  - Fiches « Nouveau ! » (`NOUVEAUX`, vignettes) : glace au 2-1 (après « Les grandes descentes » : `nouveau` peut être
+    une liste, les fiches passent l'une après l'autre), tremplin au 2-4, poudreuse au 2-6.
+- Mesures (`eventail.mjs`, Médium) : bon joueur 32,3 → 37,6 s, 0 « Boum », il arrive partout ; joueurs avec 0,1 s de
+  retard au sol : arrivent aux 2-1 et 2-2, rattrapés ensuite (comme en 0.30.0).
+- À venir, chacun avec sa maquette : monde 1 (noms et décors seulement), monde 3 (nuit, vent).
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -416,7 +455,7 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes au 2-1 (fiche « Les grandes descentes » ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -442,7 +481,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.30.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.31.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et

@@ -23,6 +23,7 @@ const { SOUS_PAS, PAS_ENTREE, PX_PER_M } = Pingo;
 const PAR_TRANCHE = Math.round(PAS_ENTREE / SOUS_PAS);
 const FICHIER = fileURLToPath(new URL("../niveaux-construits.js", import.meta.url));
 import { plans } from "./plans-niveaux.mjs";
+import { poserObjets } from "./objets.mjs";
 import { pointsParcours } from "./parcours.mjs";
 import { pointsCrescendo } from "./crescendo.mjs";
 const PLANS = plans();
@@ -314,7 +315,31 @@ function construire(id, plan) {
     points: pts.map((q) => [Math.round(q.x), Math.round(q.y)]),
     poissonsFixes: poissons.filter(([x]) => x < finX - 250),
     eaux: eaux.slice(),
+    ...(plan.decor ? { decor: plan.decor } : {}),
   };
+  // objets sur la piste (monde 2, 0.31.0) : plaques de glace, tremplins, poudreuse (outils/objets.mjs) ; posés avant le
+  // parcours parfait, qui en tient compte (Plume, poissons, banquise)
+  // parcours parfait sur le niveau fini, qui en tient compte (Plume, poissons, banquise). Plusieurs façons de les
+  // répartir : on garde la première où le bon joueur (geste enseigné, robot `bon`) ne fait aucun « Boum ».
+  if (plan.objets) {
+    const boums = (zones) => {
+      let b = 0;
+      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if (t === "atterrissage" && d.type === "boum") b++; } });
+      const robot = R.bon();
+      while (gb.etat === "jeu" && gb.time < 200) { gb.hold = robot(gb); gb.step(Pingo.SOUS_PAS); }
+      return gb.etat === "gagne" ? b : 99;
+    };
+    let mieux = null;
+    // sinon, un objet de moins (d'un type qui en a au moins 2)
+    const essais = [plan.objets, ...Object.keys(plan.objets).filter((k) => plan.objets[k] >= 2).map((k) => ({ ...plan.objets, [k]: plan.objets[k] - 1 }))];
+    essai: for (const objets of essais) for (let v = 0; v < 16; v++) {
+      const zones = poserObjets({ ...plan, objets }, niveau.points, finX, v), b = boums(zones);
+      if (!mieux || b < mieux.b) mieux = { zones, b, v };
+      if (b === 0) break essai;
+    }
+    niveau.zones = mieux.zones;
+    console.log(`  ${id} : objets ${mieux.zones.map((z) => z[0]).join("")} (répartition ${mieux.v}, bon joueur ${mieux.b} « Boum »)`);
+  }
   if (process.env.DEBUG) {     // contrôle : le faisceau d'une traite sur le terrain fini
     const g0 = Pingo.creerPartie({ niveau: { ...spec, points: pts.map((q) => [q.x, q.y]) }, rejeu: true });
     g.restaurer(g0.sauver()); faisceau = [{ e: g.sauver(), bits: null, note: 0 }];
