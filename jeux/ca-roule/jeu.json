@@ -1,7 +1,7 @@
 {
   "id": "caroule",
   "nom": "Ça Roule",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "statut": "production",
   "description": "Le casse-tête du parking : 75 niveaux de Course, 50 énigmes et un défi expert chaque jour.",
   "statistiques": {
@@ -9,7 +9,7 @@
     "hote": "https://eu.i.posthog.com"
   },
   "admob": {
-    "test": true,
+    "test": false,
     "android": {
       "appli": "ca-app-pub-3211511860416654~2592649839",
       "banniere": "ca-app-pub-3211511860416654/6751386699",
