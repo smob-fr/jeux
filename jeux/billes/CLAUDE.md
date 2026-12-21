@@ -21,6 +21,15 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
 - **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
+- **Rampe de couleur** (pièce, `rampeR` / `rampeB`) : elle n'écarte que la bille de sa couleur ; les autres passent au
+  travers comme si elle n'était pas là.
+- **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
+- **Porte relais** (`x`, `y`, `z` ; porte cerclée d'or) : seule sa bille la traverse ; une fois passée, la porte reste ouverte
+  (pointillé) pour toutes les billes. Idée de Sébastien (21/12) ; variante possible plus tard : elle prend la couleur de l'autre bille.
+- **Boutons de couleur** : le bouton orange `P` n'ouvre que les portes orange `Q`, le violet `O` que les violettes `T`.
+- **Inverseur** (`I`, disque jaune) : une bille qui passe dessus retourne tous les tapis roulants pour les suivantes.
+- **Tout est déjà posé** (niveau avec `poses`, stock vide) : 6 ou 7 pièces en place, qu'on ne peut que retourner (pointillé et ⇄) ;
+  une seule orientation gagne.
 - Une bille arrêtée reste en place et gêne la suivante.
 - Poser : glisser la pièce (la case visée s'éclaire) ou toucher la réserve puis la case. Toucher une pièce posée : droite, puis gauche, puis retirée.
 
@@ -31,7 +40,12 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **100 niveaux** (`niveaux.js`) pour commencer (Sébastien, 16/12 : « que les 100 premiers ») ; le plan du générateur
   va jusqu'à 500 (changer `TOTAL` dans `outils/generer-niveaux.cjs`). 1 à 10 : une seule bille ; la deuxième arrive au 11 ; la verte (3e) au 72, puis de
   temps en temps. Chaque élément a sa fiche « Nouveau ! » au niveau où il apparaît (vérifié) : rampe vissée 6,
-  bouton 8, bascule 14, porte de couleur 24, tapis 36, tuyau 48, tremplin 60, verte 72.
+  bouton 8, bascule 14, porte de couleur 24, tapis 36, tuyau 48, tremplin 60, verte 72 ; nouveautés du 21/12 (maquette
+  `maquette_variete_pieces`, validée sauf les « pièces en trop », qui rendaient les niveaux plus faciles) : portes de plusieurs
+  couleurs 54, rampe de couleur 57, porte relais 62, tout est posé 66 (puis 79, 91, et après 100 les numéros en 12k + 7), rampe de
+  verre 78, boutons de couleur 86, inverseur 94. Ces 7 niveaux sont ceux de la maquette (`anciens-niveaux.cjs`). Ensuite, le
+  générateur en remet souvent juste après leur arrivée (rampe de couleur, verre : une rampe sur 3 environ ; éléments : 0 à 2 par
+  niveau, pas de relais, boutons de couleur ni inverseur sur les grands plateaux).
 - **Difficulté** à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
@@ -41,7 +55,7 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   bille ne tombe seule. Bouton doré « ★ défi » dans la liste, petite annonce à l'ouverture. Recherche plus profonde
   (limite 2e6) : quelques minutes par défi. Un défi qui résiste : `DEBUT_ESSAI=1000 GEN_DOSSIER=/tmp/x node outils/generer-niveaux.cjs chercher 37 37`
   (autres essais, dans un autre dossier, en parallèle), puis copier le fichier trouvé dans `outils/gen/`.
-- **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 au 30, 35, 40, 45 puis environ un sur 3 dès le 50 (`GRANDS`, puis numéros
+- **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 (4 pièces : 5 rendait la recherche trop longue) au 30, 35, 40, 45 puis environ un sur 3 dès le 50 (`GRANDS`, puis numéros
   en 0, 3, 5, 8 après 100), **maxi** 8×11 tous les 20 dès le 70 (70, 90…), plus longs que durs. Grands plateaux :
   tremplin (ou bascule avant le 60), qui redevient une rampe si la recherche traîne (bascule après 120 essais, tout
   après 300). **3 billes** : 73, 74, 77, 80, 83, 87, 89, 94, 97 et les défis dès le 84 (`troisBilles`), jamais sur
@@ -84,6 +98,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.8.0 (21/12) : nouvelles pièces après le 50 (rampe de couleur, rampe de verre, porte relais, boutons de couleur,
+  inverseur, « tout est posé »), niveaux 50 à 100 regénérés sauf les défis ; les grands plateaux 70, 73, 88, 90, 95 et 98
+  (et le 97 si sa recherche n'aboutit pas) reprennent ceux de la 0.7, trop longs à chercher de nouveau. Niveau 86 : un autre
+  que celui de la maquette (l'orange n'y servait pas).
 - 0.7.0 : jeu complet en prototype (100 niveaux, accueil, liste, réglages, pubs, indice, boutique), à essayer sur téléphone.
 - Nom provisoire : « Billes complices » ne plaît pas, aucun des noms proposés n'a été retenu (à choisir plus tard).
 - Avant publication : identifiants AdMob et RevenueCat réels, icône, `statut` à `production` (voir `CLAUDE.md` racine).

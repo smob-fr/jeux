@@ -7,12 +7,19 @@
 //   ">"/"<" tapis roulant : il pousse la bille vers la droite/gauche, case après case, puis elle tombe
 //   "E1"…"E9" entrée de tuyau (par le haut), "S1"…"S9" sa sortie : le tuyau descend sous l'entrée puis file à
 //   l'horizontale jusqu'à la sortie ; les cases qu'il traverse sont prises.
-// Pièces du joueur : { x, y, type: "rampe" | "bascule" | "tremplin", d: 1 (droite) | -1 (gauche) }.
+//   "x"/"y"/"z" porte relais rouge/bleue/verte : seule sa bille la traverse ; une fois traversée, elle reste ouverte pour toutes
+//   "P" bouton orange : ouvre les trappes orange "Q" (le bouton violet "O" n'ouvre que les trappes violettes "T")
+//   "I" inverseur : une bille qui passe dessus retourne tous les tapis roulants (pour les billes suivantes)
+// Pièces du joueur : { x, y, type, d: 1 (droite) | -1 (gauche) }, type : "rampe" | "bascule" | "tremplin"
+//   | "rampeR" / "rampeB" (rampe de couleur : n'écarte que la bille rouge / bleue, les autres passent au travers)
+//   | "verre" (rampe de verre : elle se brise après le passage d'une bille).
 (function (racine) {
   "use strict";
   const COULEURS = ["rouge", "bleue", "verte"];
-  const TYPES = ["rampe", "bascule", "tremplin"];
+  const TYPES = ["rampe", "bascule", "tremplin", "rampeR", "rampeB", "verre"];
+  const TEINTE = { rampeR: "rouge", rampeB: "bleue" };
   const PORTE = { r: "rouge", b: "bleue", v: "verte" };
+  const RELAIS = { x: "rouge", y: "bleue", z: "verte" };   // porte relais : une fois traversée par sa bille, elle s'ouvre pour toutes
   const cle = (x, y) => x + "," + y;
 
   /** Les tuyaux du niveau : { n: { entree: [x, y], sortie: [x, y], route: [[x, y]…] } } et corps (cases traversées). */
@@ -49,30 +56,32 @@
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
     const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null, contre: 0 }));
-    let ouverte = false;
+    let ouverte = false, ouverte2 = false, inverse = false, cassees = [], relais = [];
     const etapes = [];
     const vus = [];
     const photo = leger ? () => { for (const b of billes) if (b.y >= 0 && b.y < h) vus.push(b.x, b.y); } : () => etapes.push({
       billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret, contre: b.contre })),
-      ouverte,
+      ouverte, ouverte2, inverse, cassees: cassees.slice(), relais: relais.slice(),
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
     });
     photo();
     for (const b of billes) {
       for (let t = 0; t < 4 * l * h && !b.fini && !b.arret; t++) {
         const ici = b.y >= 0 ? fixes[cle(b.x, b.y)] : null;
-        const piece = b.y >= 0 ? posees.get(cle(b.x, b.y)) : null;
+        const voit = (k) => { const p = posees.get(k); return p && TEINTE[p.type] && TEINTE[p.type] !== b.couleur ? null : p; };
+        const piece = b.y >= 0 ? voit(cle(b.x, b.y)) : null;
         const occupee = (x, y) => billes.some((a) => a !== b && !a.fini && a.x === x && a.y === y);
         /** Ce qui empêche d'entrer dans une case (ou null). parDessus : la bille arrive d'en haut. */
         const obstacle = (x, y, parDessus) => {
           const f = fixes[cle(x, y)];
           if (f === "#") return "bloc";
-          if (f === "T" && !ouverte) return "trappe";
+          if ((f === "T" && !ouverte) || (f === "Q" && !ouverte2)) return "trappe";
           if (PORTE[f] && PORTE[f] !== b.couleur) return "porte";
+          if (RELAIS[f] && RELAIS[f] !== b.couleur && !relais.includes(cle(x, y))) return "porte";
           if (corps.has(cle(x, y)) || (f && f[0] === "S") || (f && f[0] === "E" && !parDessus)) return "tuyau";
           return occupee(x, y) ? "bille" : null;
         };
-        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else if (fixes[cle(x, y)] === "O") ouverte = true; };
+        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; if (RELAIS[f] === b.couleur && !relais.includes(cle(x, y))) relais.push(cle(x, y)); } };
         const tomber = () => {
           const dessous = b.y + 1 < h ? obstacle(b.x, b.y + 1, true) : null;
           if (dessous) b.arret = dessous; else entrer(b.x, b.y + 1);
@@ -81,25 +90,26 @@
           const [sx, sy] = tubes[ici[1]].sortie;
           if (occupee(sx, sy)) b.arret = "bille"; else entrer(sx, sy);
         } else if (ici === ">" || ici === "<") {          // tapis roulant : une case de côté
-          const d = ici === ">" ? 1 : -1, nx = b.x + d;
-          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
+          const d = (ici === ">" ? 1 : -1) * (inverse ? -1 : 1), nx = b.x + d;
+          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (voit(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = d; } else entrer(nx, b.y);
         } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
           const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
           // sur la première ligne, pas de place au-dessus : la bille sortirait du cadre
           // la courbe passe dans la case : rien de fixe ne doit s'y trouver (tapis, bouton, porte…), sauf une trappe ouverte
           const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1)
-            || (posees.has(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && fixes[cle(x, b.y - 1)] !== "T" ? "element" : null));
+            || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !"TQ".includes(fixes[cle(x, b.y - 1)]) ? "element" : null));
           const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
-          const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
+          const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (voit(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile
           else { entrer(nx, b.y); if (!"<>".includes(fixes[cle(nx, b.y)] || "#")) tomber(); }
         } else if (piece) {
           const nx = b.x + piece.d;
-          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (posees.has(cle(nx, b.y)) ? "rampe" : null);
+          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (voit(cle(nx, b.y)) ? "rampe" : null);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // elle reste sur la rampe, contre l'obstacle
           else {
             if (piece.type === "bascule") piece.d = -piece.d;   // elle pivote quand la bille la quitte
+            if (piece.type === "verre") { posees.delete(cle(b.x, b.y)); cassees.push(cle(b.x, b.y)); }   // elle se brise après un passage
             entrer(nx, b.y);
             const f = fixes[cle(nx, b.y)];
             if (f !== ">" && f !== "<") tomber();             // un tapis la garde : il la poussera à l'étape suivante
@@ -187,6 +197,6 @@
     return { solutions, noeuds, coupe };
   }
 
-  const api = { COULEURS, TYPES, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
+  const api = { COULEURS, TYPES, TEINTE, RELAIS, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
   if (typeof module === "object" && module.exports) module.exports = api; else racine.Billes = api;
 })(typeof window === "object" ? window : globalThis);
