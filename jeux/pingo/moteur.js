@@ -38,7 +38,7 @@ const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
 //   "g" plaque de glace : au sol, pas de frottement, une poussée vers l'avant, et la vitesse maximale un peu plus haute ;
 //   "t" tremplin de glace : un décollage depuis le tremplin part plus haut ;
 //   "p" poudreuse : au sol, elle freine (mieux vaut la survoler).
-const GLACE = { pousse: 450, vmax: 250 }, TREMPLIN_VY = 520, POUDRE = 1.1;
+const GLACE = { pousse: 650, vmax: 250 }, TREMPLIN_VY = 420, POUDRE = 1.8;
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;

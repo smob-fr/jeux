@@ -254,7 +254,7 @@ validées sur maquette.
 - **A, identité** (`IDENTITES2` de `plans-niveaux.mjs` → `niveau.nom`, `niveau.decor`) : au départ, « Niveau 2-3 » puis le
   nom sur une 2ᵉ ligne (`titreNiveau`, toast `.titre`, 2,2 s ; aussi dans la pause et l'écran de fin) ; derrière les
   collines, sous le ciel du couchant, un **décor lointain** propre au niveau (`DECORS` et `drawDecor` d'`index.html`,
-  parallaxe `DEC_PROF` 0,3, à la place de la rangée d'icebergs la plus proche) :
+  parallaxe `DEC_PROF` 0,03 depuis 0.31.1, à la place de la rangée d'icebergs la plus proche) :
 
   | Niveau | Nom | Décor (`decor`) | Objets |
   |---|---|---|---|
@@ -270,20 +270,31 @@ validées sur maquette.
   | 2-10 | Le Village des Pingouins | `village` : igloos, fumées, guirlande de lanternes | les trois |
 
 - **B, objets sur la piste** (`niveau.zones`, `[type, x début, x fin]`, moteur : `GLACE`, `TREMPLIN_VY`, `POUDRE`) :
-  - **plaque de glace** (`g`, bande bleue brillante, reflets) : au sol, +450/s de poussée et +250 de vitesse maximale
-    (essai à +900 / +450 : le bon joueur arrivait trop vite et cognait la montée suivante) ; sur deux bosses d'un replat
-    ou d'une remontée ;
-  - **tremplin de glace** (`t`, glace bleue avec un rebord au sommet, chevrons) : au décollage, +520 de vitesse vers le
-    haut (éclats bleus et son `Sound.tremplin`) ; sur la crête qui ouvre une descente ;
-  - **poudreuse** (`p`, neige épaisse et granuleuse) : au sol, freine (×(1 − 1,1/s)) ; de la 2ᵉ à la 4ᵉ crête d'une
-    descente : on la survole.
-  - Posés par `outils/objets.mjs` (`poserObjets`) sur le relief construit, avant le parcours parfait (Plume, poissons
-    et banquise en tiennent compte). Le constructeur essaie 16 répartitions, puis un objet de moins d'un type qui en a 2,
-    et garde la première où le **robot `bon` ne fait aucun « Boum »** (sinon, mesuré : 1 à 3 « Boum » et rattrapé au 2-5).
+  - **plaque de glace** (`g`, bande bleue brillante, reflets) : au sol, +650/s de poussée (450 en 0.31.0) et +250 de
+    vitesse maximale (essai à +900 / +450 : le bon joueur arrivait trop vite et cognait la montée suivante) ; sur deux
+    bosses d'un replat ou d'une remontée ;
+  - **tremplin de glace** (`t`, glace bleue avec un rebord au sommet, chevrons) : au décollage, +420 de vitesse vers le
+    haut (520 en 0.31.0 ; éclats bleus et son `Sound.tremplin`) ; sur la crête qui ouvre une descente ;
+  - **poudreuse** (`p`, neige épaisse et granuleuse) : au sol, freine (×(1 − 1,8/s), 1,1 en 0.31.0) ; de la 2ᵉ à la
+    4ᵉ crête d'une descente : on la survole.
+  - Posés sur le relief construit, avant le parcours parfait (Plume, poissons et banquise en tiennent compte) :
+    `outils/objets.mjs` donne les emplacements possibles (`candidats`) et un ordre réparti sur le niveau
+    (`ordreReparti`) ; le constructeur pose **un objet à la fois** et ne le garde que si le **robot `bon` ne fait
+    toujours aucun « Boum »** (0.31.1 ; en 0.31.0, 16 répartitions toutes faites : au 2-8, aucune ne passait, alors
+    qu'un seul tremplin sur quatre emplacements gêne). Il peut donc en manquer (2-8 : 1 tremplin sur 2).
   - Fiches « Nouveau ! » (`NOUVEAUX`, vignettes) : glace au 2-1 (après « Les grandes descentes » : `nouveau` peut être
     une liste, les fiches passent l'une après l'autre), tremplin au 2-4, poudreuse au 2-6.
-- Mesures (`eventail.mjs`, Médium) : bon joueur 32,3 → 37,6 s, 0 « Boum », il arrive partout ; joueurs avec 0,1 s de
-  retard au sol : arrivent aux 2-1 et 2-2, rattrapés ensuite (comme en 0.30.0).
+- **On sent les objets** (0.31.1, retour du propriétaire : « on ne sent pas trop les effets ») : `majEffetsZones` d'`index.html`.
+  Glace : son « fiiii » (`Sound.glace`) et éclats bleus à l'entrée, puis Pingo brille, laisse une traînée bleue
+  (`traineeGlace`) et des éclats. Poudreuse : son étouffé (`Sound.poudre`) et gerbe de neige à l'entrée, neige projetée
+  devant lui, et il y est à moitié enfoui (monticule dessiné devant lui).
+- **Hauts sauts toujours à l'écran** (0.31.1, « on monte super haut, on ne voit plus le pingouin ») : la caméra recule
+  jusqu'à 2 fois plus loin (`updateCam`, `base × 0,5`), puis suit Pingo vers le haut pour qu'il ne passe jamais au-dessus
+  de 15 % de l'écran.
+- **Fond presque immobile** (0.31.1, « ça scintille, ça fait très mal aux yeux ») : décor `DEC_PROF` 0,3 → 0,03 (sur
+  téléphone, ~190 → ~20 px/s), icebergs 0,18 / 0,38 → 0,015 / 0,03 dans tous les mondes, faisceau du phare 3 fois plus lent.
+- Mesures (`eventail.mjs`, Médium, 0.31.1) : bon joueur 32,3 → 38,4 s, 0 « Boum », il arrive partout ; joueurs avec
+  0,1 s de retard au sol : rattrapés (comme en 0.30.0).
 - À venir, chacun avec sa maquette : monde 1 (noms et décors seulement), monde 3 (nuit, vent).
 
 ### Arrivée dans l'igloo (0.29.0)
@@ -481,7 +492,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.31.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.31.1 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et

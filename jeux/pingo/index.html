@@ -487,6 +487,8 @@ const Sound = (() => {
     ding: (k = 1) => { tone(880 * k, 0.18, "triangle", 0.1); tone(1320 * k, 0.12, "sine", 0.05); },
     gros: (k = 1) => { [1, 1.25, 1.5, 2].forEach((m, i) => tone(660 * k * m, 0.16, "triangle", 0.09, 0, i * 0.06)); },
     whoosh: () => tone(300, 0.25, "sine", 0.06, 2.2),
+    glace: () => { tone(900, 0.45, "sine", 0.05, 1.8); tone(1800, 0.3, "triangle", 0.025, 1.4, 0.05); },   // « fiiii » qui file
+    poudre: () => { tone(160, 0.32, "triangle", 0.09, 0.6); tone(110, 0.4, "sine", 0.07, 0.7, 0.04); },     // « frrr » étouffé
     tremplin: () => { tone(420, 0.3, "triangle", 0.07, 2.6); tone(840, 0.18, "sine", 0.04, 1.5, 0.09); },
     pique: () => tone(700, 0.22, "sine", 0.05, 0.45),
     bump: () => tone(140, 0.2, "triangle", 0.15, 0.5),
@@ -646,6 +648,42 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { if (e.code === "Space") up(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && ecran === "jeu") mettrePause(); });
 
+/* ---------------- Effets des objets de la piste (0.31.1) ----------------
+   On doit sentir qu'on est dessus : à l'entrée, un son et une gerbe ; tant qu'on y glisse, glace = éclats bleus et
+   traînée derrière Pingo, poudreuse = neige projetée devant lui (et il y est à moitié enfoui, voir draw). */
+let zoneSol = null;            // objet sous Pingo quand il est au sol (« g », « p ») ou null
+const traineeGlace = [];       // derniers points [x, y, âge] de Pingo sur la glace
+function majEffetsZones(dt) {
+  const p = g.p, z = p.ground && g.zoneEn ? g.zoneEn(p.x) : null;
+  const zz = z === "g" || z === "p" ? z : null;
+  if (zz && zz !== zoneSol) {
+    if (zz === "g") { Sound.glace(); for (let k = 0; k < 14; k++) particles.push({ x: p.x, y: p.y + 10, vx: (Math.random() - .5) * 300, vy: 80 + Math.random() * 260, life: .6, r: 2 + Math.random() * 3, c: k % 2 ? "blue" : "snow" }); }
+    else { Sound.poudre(); for (let k = 0; k < 22; k++) particles.push({ x: p.x + 30, y: p.y + 10, vx: p.vx * 0.2 + (Math.random() - .3) * 260, vy: 160 + Math.random() * 320, life: .8, r: 3 + Math.random() * 5, c: "snow" }); }
+  }
+  zoneSol = zz;
+  for (const q of traineeGlace) q[2] += dt;
+  while (traineeGlace.length && traineeGlace[0][2] > 0.45) traineeGlace.shift();
+  if (zz === "g") {
+    traineeGlace.push([p.x, p.y, 0]);
+    if (Math.random() < dt * 45) particles.push({ x: p.x - 20 + Math.random() * 40, y: p.y + 4, vx: -p.vx * 0.15 + (Math.random() - .5) * 120, vy: 60 + Math.random() * 160, life: .45, r: 1.5 + Math.random() * 2.5, c: Math.random() < 0.5 ? "blue" : "snow" });
+  } else if (zz === "p" && Math.random() < dt * 70) {
+    particles.push({ x: p.x + 25 + Math.random() * 20, y: p.y + 6, vx: p.vx * 0.35 + (Math.random() - .5) * 160, vy: 140 + Math.random() * 260, life: .6, r: 2.5 + Math.random() * 4, c: "snow" });
+  }
+}
+function drawTraineeGlace() {
+  if (traineeGlace.length < 2) return;
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 1; i < traineeGlace.length; i++) {
+    const [ax, ay] = traineeGlace[i - 1], [bx, by, age] = traineeGlace[i];
+    const k = grossir(camera.scale), f = 1 - age / 0.45;
+    ctx.strokeStyle = `rgba(120,215,255,${0.9 * f})`; ctx.lineWidth = 16 * k * (0.3 + 0.7 * f);
+    ctx.beginPath(); ctx.moveTo(sx(ax), sy(ay) - 12 * k); ctx.lineTo(sx(bx), sy(by) - 12 * k); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${0.8 * f})`; ctx.lineWidth = 4 * k * f;
+    ctx.beginPath(); ctx.moveTo(sx(ax), sy(ay) - 14 * k); ctx.lineTo(sx(bx), sy(by) - 14 * k); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /* ---------------- Caméra ---------------- */
 function updateCam(dt) {
   const T = g.terrain, p = g.p;
@@ -653,10 +691,12 @@ function updateCam(dt) {
   const bottomT = ground - (H * 0.28) / camera.scale;      // le sol vers 70 % de la hauteur de l'écran
   const base = baseScale();
   const span = Math.max(p.y, T.h(p.x)) + 150 - bottomT;
-  let scaleT = Math.max(0.22, Math.min(base, (H * 0.74) / span));
+  let scaleT = Math.max(Math.min(0.22, base * 0.5), Math.min(base, (H * 0.74) / span));   // jusqu'à 2 fois plus loin
   // On dézoome vite quand le pingouin monte, on rezoome doucement.
   camera.scale += (scaleT - camera.scale) * Math.min(1, dt * (scaleT < camera.scale ? 9 : 2.5));
   camera.bottom += (bottomT - camera.bottom) * Math.min(1, dt * 4);
+  // très haut (tremplin, grand saut) : la vue suit Pingo pour qu'il ne passe jamais au-dessus de 15 % de l'écran
+  if (!chute) camera.bottom = Math.max(camera.bottom, p.y + 40 - (H * 0.85) / camera.scale);
   // Quand la banquise approche, le pingouin avance dans l'écran pour qu'on voie le bord fondre.
   // (seulement quand le bord est à moins d'une demi-largeur d'écran : sinon, le pingouin reste à 25 %)
   let fx = 0.25;
@@ -882,7 +922,7 @@ const DECORS = {
     falaiseLoin(x - 150 * k, yb, 260 * k, 90 * k, rgb(mix(sky.far, [120, 60, 100], 0.35), 0.85));
     const px = x - 10 * k, top = yb - 90 * k - 120 * k;
     ctx.save(); ctx.globalCompositeOperation = "lighter";    // faisceau qui tourne
-    const a = t / 1600 + i, l = 420 * k, dir = Math.cos(a);
+    const a = t / 5000 + i, l = 420 * k, dir = Math.cos(a);   // faisceau qui tourne lentement
     const gl = ctx.createLinearGradient(px, top, px + dir * l, top); gl.addColorStop(0, "rgba(255,240,170,.55)"); gl.addColorStop(1, "rgba(255,240,170,0)");
     ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(px, top + 6 * k); ctx.lineTo(px + dir * l, top - 40 * k); ctx.lineTo(px + dir * l, top + 50 * k); ctx.fill(); ctx.restore();
     ctx.fillStyle = "#fff6ee"; ctx.beginPath(); ctx.moveTo(px - 16 * k, yb - 88 * k); ctx.lineTo(px - 10 * k, top + 14 * k); ctx.lineTo(px + 10 * k, top + 14 * k); ctx.lineTo(px + 16 * k, yb - 88 * k); ctx.fill();
@@ -935,7 +975,7 @@ const DECORS = {
       ctx.globalAlpha = 1 - z / 3; ctx.fillText("z", px + 22 * k + z * 4 * k, py - 12 * k - z * 8 * k); ctx.globalAlpha = 1;
     }
   } },
-  sapins: { P: 70, mer: false, el(x, yb, k, i, sky) {
+  sapins: { P: 90, mer: false, el(x, yb, k, i, sky) {
     const h = (70 + 70 * hDec(i)) * k, rang = hDec(i + 5) < 0.5;
     sapin(x + 20 * hDec(i + 9) * k, yb + (rang ? 0 : 14) * k, h * (rang ? 1 : 1.25), rgb(mix([40, 80, 80], sky.far, rang ? 0.45 : 0.2), 0.95));
   } },
@@ -974,7 +1014,8 @@ const DECORS = {
     for (let j = 1; j < 6; j++) { const f = j / 6, lx = x + r + (P - 2 * r) * f, ly = y - r * 0.6 + Math.sin(Math.PI * f) * r * 0.25; ctx.fillStyle = ["#ffcf6b", "#ff8a7a", "#7fd6ff"][(i + j) % 3]; ctx.beginPath(); ctx.arc(lx, ly + 4 * k, 3.5 * k, 0, Math.PI * 2); ctx.fill(); }
   } },
 };
-const DEC_PROF = 0.3;   // vitesse de défilement du décor (parallaxe)
+const DEC_PROF = 0.03;  // défilement du décor lointain (parallaxe) : presque immobile, ~20 px/s sur téléphone (0.31.1 : à 0,3 il
+                        // défilait à ~190 px/s et scintillait, « ça fait mal aux yeux »)
 function drawDecor(t, sky) {
   const D = DECORS[g.niveau && g.niveau.decor];
   if (!D) return false;
@@ -1015,7 +1056,8 @@ function draw(t) {
 
   // Icebergs lointains (parallaxe) ; un niveau qui a son décor ne garde que la rangée la plus lointaine
   const decor = g.niveau && DECORS[g.niveau.decor];
-  for (const [depth, alpha, amp, hgt] of decor ? [[0.18, 0.55, 70, 0.52]] : [[0.18, 0.55, 70, 0.52], [0.38, 0.8, 50, 0.62]]) {
+  // (0.31.1 : 0,18 et 0,38 avant, ils défilaient vite ; maintenant très loin, presque immobiles)
+  for (const [depth, alpha, amp, hgt] of decor ? [[0.015, 0.55, 70, 0.52]] : [[0.015, 0.55, 70, 0.52], [0.03, 0.8, 50, 0.62]]) {
     ctx.fillStyle = rgb(mix(sky.far, sky.bot, 1 - alpha));
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let x = 0; x <= W + 20; x += 20) {
@@ -1084,7 +1126,7 @@ function draw(t) {
       ctx.fillStyle = q.c === "blue" ? "#9ee0ff" : "#ffd84d"; ctx.fillText(q.txt, sx(q.x), sy(q.y));
       continue;
     }
-    ctx.fillStyle = q.c === "gold" ? "#ffd84d" : q.c === "blue" ? "#7fd6ff" : q.c === "foam" ? "#e8f7ff" : "#ffffff";
+    ctx.fillStyle = q.c === "gold" ? "#ffd84d" : q.c === "blue" ? "#7fd6ff" : q.c === "foam" ? "#e8f7ff" : "#ffffff";   // « snow » : blanc
     ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * camera.scale, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -1095,7 +1137,19 @@ function draw(t) {
     if (ecran === "jeu" && g.etat === "jeu") majSaltoJoie();
     const flip = angleSaltoJoie();
     // arrivé : dessiné devant l'igloo (plus loin), pour passer devant la porte sombre et y entrer
+    drawTraineeGlace();
+    if (zoneSol === "g") {   // sur la glace, Pingo brille
+      const r = 46 * grossir(camera.scale), gl = ctx.createRadialGradient(sx(p.x), sy(p.y) - r * 0.3, 0, sx(p.x), sy(p.y) - r * 0.3, r);
+      gl.addColorStop(0, "rgba(190,240,255,.75)"); gl.addColorStop(1, "rgba(190,240,255,0)"); ctx.fillStyle = gl; ctx.fillRect(sx(p.x) - r, sy(p.y) - r * 1.3, r * 2, r * 2);
+    }
     if (!(g.etat === "gagne" && g.finX != null)) drawPenguin(sx(p.x), sy(p.y), grossir(camera.scale), t, flip ? { ...p, flip } : p);
+    if (zoneSol === "p") {   // dans la poudreuse, Pingo est à moitié enfoui
+      const k = grossir(camera.scale), X = sx(p.x), Y = sy(p.y), a = Math.atan(g.terrain.pente(p.x));
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(-a); ctx.fillStyle = "#fffdfb";
+      ctx.beginPath(); ctx.moveTo(-44 * k, 4 * k);
+      for (let i = -44; i <= 48; i += 8) ctx.lineTo(i * k, (-11 - Math.abs(Math.sin(i / 7 + t / 90)) * 5) * k);
+      ctx.lineTo(48 * k, 4 * k); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
   }
   drawArrivee(t, true);
   if (g.etat === "gagne" && g.finX != null && !dansIgloo && !(chute && chute.dansLeau)) {
@@ -2297,6 +2351,7 @@ function frame(t) {
     const dj = dt * (tuto ? tuto.vitesse : 1);   // le tutoriel ralentit le jeu en attendant le geste
     for (let i = 0; i < 4 && ecran === "jeu"; i++) g.step(dj / 4);
     avancerPlume(dj); avancerCourse(dj);
+    majEffetsZones(dt);
     if (tuto && ecran === "jeu") majTuto(dt);
     neige(dt);
     if (ecran === "jeu") hud();
