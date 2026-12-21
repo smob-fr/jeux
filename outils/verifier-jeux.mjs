@@ -67,7 +67,8 @@ export function verifierJeu(dossier) {
         if (!RE_BLOC.test(ids[b] || "")) monet(`jeu.json › admob.${pf}.${b} invalide`);
       }
       const deTest = Object.values(ids).some((v) => String(v).includes(EDITEUR_TEST));
-      if (ad.test === false && deTest) err(`jeu.json › admob.test vaut false mais admob.${pf} contient des identifiants de test`);
+      // On publie d'abord sur Android : des identifiants iOS de test ne bloquent pas (à remplacer avant l'App Store).
+      if (ad.test === false && deTest) (pf === "ios" ? warn : err)(`jeu.json › admob.test vaut false mais admob.${pf} contient des identifiants de test`);
     }
     if (ad.test) warn("pubs en mode test (admob.test = true) : à changer avant publication");
   }

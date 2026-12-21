@@ -1,7 +1,7 @@
 {
   "id": "maxjade",
   "nom": "Max et l'Œil de Jade",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "statut": "production",
   "description": "Plateforme en paysage : 5 mondes, 100 niveaux pleins de pièges farceurs, course contre le professeur Archibald.",
   "orientation": "paysage",
@@ -10,7 +10,7 @@
     "hote": "https://eu.i.posthog.com"
   },
   "admob": {
-    "test": true,
+    "test": false,
     "android": {
       "appli": "ca-app-pub-3211511860416654~9413421085",
       "banniere": "ca-app-pub-3211511860416654/1207628004",
