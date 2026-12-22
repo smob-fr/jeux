@@ -8,7 +8,21 @@ const LIM = 2e6;
 const nbPieces = (n) => Object.values(n.stock).reduce((a, b) => a + b, 0);
 /** Plus petite solution : une recherche limitée à k − 1 pièces ne doit rien trouver (aucune pièce inutile). */
 const plusCourte = (n, stock = n.stock, k = nbPieces(n)) => B.resoudreVite(n, stock, LIM, 1, k - 1).solutions.length > 0;
+/** « Tout est déjà posé » : perdu au départ, une seule orientation des pièces gagne, au moins 6 pièces. */
+const verifierPose = (n, i) => {
+  const pb = [], k = n.poses.length;
+  if (B.simuler(n, n.poses).gagne) pb.push("gagné sans rien retourner");
+  if (!B.simuler(n, n.solution).gagne) pb.push("la solution enregistrée échoue");
+  if (n.solution.some((s, j) => s.x !== n.poses[j].x || s.y !== n.poses[j].y || s.type !== n.poses[j].type)) pb.push("solution et pièces posées ne correspondent pas");
+  let gagnes = 0;
+  for (let m = 0; m < 1 << k; m++) if (B.simuler(n, n.poses.map((q, j) => ({ ...q, d: m >> j & 1 ? 1 : -1 }))).gagne) gagnes++;
+  if (gagnes !== 1) pb.push(`${gagnes} orientations gagnantes au lieu d'une`);
+  if (k < 6) pb.push("moins de 6 pièces posées");
+  if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « tout est posé »${pb.length ? " — " + pb.join(", ") : ""}`);
+  echecs += pb.length;
+};
 const verifier = (n, i) => {
+  if (n.poses) return verifierPose(n, i);
   const pb = [], k = nbPieces(n);
   if (B.simuler(n, []).gagne) pb.push("gagné sans rien poser");
   if (!B.simuler(n, n.solution).gagne) pb.push("la solution enregistrée échoue");
@@ -17,11 +31,16 @@ const verifier = (n, i) => {
   const sans = (t) => ({ ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] });
   if (n.stock.bascule && B.resoudreVite(n, sans("bascule"), LIM, 1).solutions.length) pb.push("la bascule n'est pas nécessaire");
   if (n.stock.tremplin && B.resoudreVite(n, sans("tremplin"), LIM, 1).solutions.length) pb.push("le tremplin n'est pas nécessaire");
-  const bouton = Object.keys(n.fixes).find((c) => n.fixes[c] === "O");
-  if (bouton) {
-    const fixes = { ...n.fixes }; delete fixes[bouton];
-    if (B.resoudreVite({ ...n, fixes }, n.stock, LIM, 1).solutions.length) pb.push("le bouton n'est pas nécessaire");
-  }
+  if (n.stock.verre && B.resoudreVite(n, sans("verre"), LIM, 1).solutions.length) pb.push("la rampe de verre n'est pas nécessaire");
+  // rampes de couleur : remplacées toutes par des rampes ordinaires, plus de solution (la couleur sert)
+  const coul = (n.stock.rampeR || 0) + (n.stock.rampeB || 0);
+  if (coul && B.resoudreVite(n, { ...n.stock, rampeR: 0, rampeB: 0, rampe: (n.stock.rampe || 0) + coul }, LIM, 1).solutions.length) pb.push("la couleur des rampes ne sert pas");
+  // un bouton (violet O, orange P) ou un inverseur (I) sert : sans lui, plus de solution
+  const sansFixe = (o) => ({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).filter(([, v]) => v !== o)) });
+  for (const [o, nom] of [["O", "le bouton"], ["P", "le bouton orange"], ["I", "l'inverseur"]])
+    if (Object.values(n.fixes).includes(o) && B.resoudreVite(sansFixe(o), n.stock, LIM, 1).solutions.length) pb.push(`${nom} n'est pas nécessaire`);
+  if (Object.values(n.fixes).includes("x") && B.resoudreVite({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).map(([c, v]) => [c, v === "x" ? "r" : v])) }, n.stock, LIM, 1).solutions.length)
+    pb.push("la porte relais ne sert pas (une porte rouge suffirait)");
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
   if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
   if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
@@ -37,9 +56,12 @@ console.log(`${NIVEAUX.length === 100 ? "✓" : "✗"} ${NIVEAUX.length} niveaux
 if (NIVEAUX.length !== 100) echecs++;
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
-const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau" };
+const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
+  "x": "relais", "y": "relais", "z": "relais", "P": "boutons", "Q": "boutons", "I": "inverseur" };
+const FICHE_PIECE = { rampeR: "couleur", rampeB: "couleur" };
 NIVEAUX.forEach((n, i) => {
-  const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe"), n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
+  const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe").map((t) => FICHE_PIECE[t] || t),
+    ...(n.poses || []).map((p) => p.type).filter((t) => t !== "rampe"), n.poses && "orienter", n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
   for (const f of n.fiches) vues.add(f);
   for (const e of ici) if (!vues.has(e)) { console.log(`✗ niveau ${i + 1} : « ${e} » apparaît sans fiche`); echecs++; vues.add(e); }
 });
@@ -69,6 +91,13 @@ for (const [nom, obtenu, attendu] of [
   ["tremplin : un tapis au-dessus l'empêche de sauter", trajetDe({ fixes: { "2,1": "<" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!element"],
   ["tremplin : une trappe ouverte au-dessus le laisse sauter", trajetDe({ fixes: { "1,0": "O", "2,1": "T" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
   ["trappe ouverte : la bille y entre par le côté", trajetDe({ fixes: { "0,0": "O", "1,2": "T" }, rouge: { depart: 0, arrivee: 1 } }, [{ x: 0, y: 2, type: "rampe", d: 1 }]), "0,-1 0,0 0,1 0,2 1,3 1,4 1,5"],
+  ["rampe de couleur : elle écarte la bille de sa couleur", trajetDe({ rouge: { depart: 1, arrivee: 2 } }, [{ x: 1, y: 1, type: "rampeR", d: 1 }]), "1,-1 1,0 1,1 2,2 2,3 2,4 2,5"],
+  ["rampe de couleur : les autres passent au travers", trajetDe({ bleue: { depart: 1, arrivee: 1 } }, [{ x: 1, y: 1, type: "rampeR", d: 1 }]), "1,-1 1,0 1,1 1,2 1,3 1,4 1,5"],
+  ["rampe de verre : elle se brise après une bille", trajetDe({ fixes: { "2,0": "G" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 } }, [{ x: 1, y: 1, type: "verre", d: -1 }]).split(" ").slice(-5).join(" "), "0,5|1,1 0,5|1,2 0,5|1,3 0,5|1,4 0,5|1,5"],
+  ["porte relais : fermée pour les autres billes avant le passage de la sienne", trajetDe({ fixes: { "1,2": "x" }, bleue: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,1 1,1!porte"],
+  ["porte relais : ouverte pour toutes après sa bille", B.simuler({ l: 3, h: 4, fixes: { "1,1": "x", "0,0": "D" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 0, arrivee: 2 } }, [{ x: 1, y: 2, type: "bascule", d: -1 }]).gagne ? "oui" : "non", "oui"],
+  ["bouton orange : il n'ouvre que la porte orange", B.simuler({ l: 3, h: 4, fixes: { "0,1": "P", "1,2": "Q", "2,2": "T" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }, []).arrets.verte || "", "trappe"],
+  ["inverseur : il retourne les tapis", trajetDe({ fixes: { "1,1": "I", "1,2": ">" }, rouge: { depart: 1, arrivee: 0 } }), "1,-1 1,0 1,1 1,2 0,2 0,3 0,4 0,5"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
 ]) {
   console.log(`${obtenu === attendu ? "✓" : "✗"} ${nom}`);

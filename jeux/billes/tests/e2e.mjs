@@ -60,6 +60,10 @@ const fermerFiches = async () => {
   return vues;
 };
 const poser = async (n, glisse) => {
+  if (n.poses) {                                                      // tout est posé : toucher une pièce la retourne
+    for (const [j, s] of n.solution.entries()) if (n.poses[j].d !== s.d) await toucher(s.x, s.y);
+    return;
+  }
   for (const s of n.solution) {
     if (glisse) { await glisserRampe(s.x, s.y); continue; }          // geste 1 : glisser
     await p.click(`.piece[data-type="${s.type}"]`);                    // geste 2 : toucher la pièce, puis la case
@@ -125,7 +129,9 @@ await p.evaluate(() => __billes.ouvrir(27));
 ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre")).includes("Niveau défi"), "niveau 28 : un défi, annoncé à l'ouverture");
 await fermerFiches();
 await p.click("#retour");
-const sortes = [27, 19, 23, 35, 47, 59, 71, 74, NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i) => i >= 0);
+// nouveautés du 21/12 : rampe de couleur, porte relais, tout est posé, rampe de verre, boutons de couleur, inverseur
+const nouveautes = ["couleur", "relais", "orienter", "verre", "boutons", "inverseur"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
+const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n, i) => n.poses && !n.fiches.length), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
 for (const i of sortes) {
   const n = NIVEAUX[i];
   await p.evaluate((i) => __billes.ouvrir(i), i);
