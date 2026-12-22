@@ -8,7 +8,7 @@ module.exports = [
     async run(page) {
       const r = await page.evaluate(async () => {
         const t = __temple, nm = 20;
-        t.progress.tester = true; t.progress.intros = {}; t.progress.nouveautes = {};
+        t.progress.intros = {}; t.progress.nouveautes = {};
         t.progress.best = { 19: 0, 39: 2 };   // monde 1 et 2 finis (anciennes sauvegardes : fragments déduits)
         t.playFrom(nm);
         const ecran = !document.getElementById("ecran-intro").hidden, mode = t.game.mode;
@@ -34,7 +34,7 @@ module.exports.push({
   async run(page) {
     const r = await page.evaluate(() => {
       const t = __temple, T = 16;
-      t.progress.tester = true; t.playFrom(t.LEVELS.findIndex((l) => l.id === "inca-19"));
+      t.playFrom(t.LEVELS.findIndex((l) => l.id === "inca-19"));
       for (let k = 0; k < 90; k++) t.mesurePerf(1);   // la carte du niveau, puis le sable se met en route
       const R = t.room, P = R.player; P.invuln = 1e9;
       // Max monte d'un coup de 20 cases (comme s'il grimpait très vite) : le sable le rattrape à 5 cases

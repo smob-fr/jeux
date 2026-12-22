@@ -319,11 +319,12 @@
   };
 
   /* ================= Progression (navigateur du joueur) ================= */
-  const progress = { unlocked: 0, best: {}, deaths: 0, stats: {}, tester: false, pieces: 0, amulettes: 3, coinsPris: {} };
+  const progress = { unlocked: 0, best: {}, deaths: 0, stats: {}, pieces: 0, amulettes: 3, coinsPris: {} };
   try {
     const s = JSON.parse(localStorage.getItem("temple-progres") || "null");
     if (s && typeof s.unlocked === "number") Object.assign(progress, s);
   } catch (_) {}
+  delete progress.tester;   // ancien « mode testeur » (retiré en 1.0.5) : les sauvegardes où il était actif reviennent à leur vraie progression
   // Sauvegardes d'avant les mondes : les niveaux ont changé d'ordre (monde inca en tête).
   // On retrouve chaque niveau par son numéro d'origine ; on reprend au premier niveau pas encore fini.
   if (!progress.v || progress.v < 2) {
@@ -5936,13 +5937,13 @@
     showOverlay("fin");
   }
 
-  /* ---------- Testeurs : avis, statistiques, mode testeur ---------- */
+  /* ---------- Avis et statistiques ---------- */
   let avisDepuis = "titre";
   function resumeStats() {
     const lignes = [];
     const ids = Object.keys(progress.stats).map(Number);
     const finis = ids.filter((i) => progress.stats[i].fini > 0).length;
-    lignes.push(`Niveau atteint : ${Math.min(progress.unlocked + 1, LEVELS.length)}/${LEVELS.length} · niveaux finis : ${finis} · chutes : ${progress.deaths}${progress.secrets ? ` · trésors secrets : ${progress.secrets}` : ""}${progress.passes ? ` · niveaux passés en vidéo : ${progress.passes}` : ""}${progress.tester ? " · mode testeur" : ""}`);
+    lignes.push(`Niveau atteint : ${Math.min(progress.unlocked + 1, LEVELS.length)}/${LEVELS.length} · niveaux finis : ${finis} · chutes : ${progress.deaths}${progress.secrets ? ` · trésors secrets : ${progress.secrets}` : ""}${progress.passes ? ` · niveaux passés en vidéo : ${progress.passes}` : ""}`);
     const pires = ids.filter((i) => progress.stats[i].morts > 0).sort((a, b) => progress.stats[b].morts - progress.stats[a].morts).slice(0, 5);
     if (pires.length) lignes.push("Les plus durs : " + pires.map((i) => `n°${i + 1} ${LEVELS[i].name} (${progress.stats[i].morts} chute${progress.stats[i].morts > 1 ? "s" : ""}${progress.stats[i].fini ? "" : ", pas fini"})`).join(" ; "));
     return lignes.join("\n");
@@ -6020,9 +6021,6 @@
     showOverlay("stats");
   });
   document.getElementById("btn-retour-stats").addEventListener("click", () => showOverlay("options"));
-  const testeur = document.getElementById("mode-testeur");
-  testeur.checked = !!progress.tester;
-  testeur.addEventListener("change", () => { progress.tester = testeur.checked; saveProgress(); });
 
   btnPasser.addEventListener("click", (e) => { e.preventDefault(); ouvrirPub(); });
   document.getElementById("btn-passer-pause").addEventListener("click", ouvrirPub);

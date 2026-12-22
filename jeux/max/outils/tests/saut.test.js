@@ -3,7 +3,7 @@
 
 // Prépare un niveau calme : boss figé, pas de projectiles, Max invulnérable.
 async function niveauCalme(page, nom) {
-  await page.evaluate((nom) => { const t = __temple; t.progress.tester = true; t.playFrom(t.LEVELS.findIndex((d) => d.name === nom)); t.game.cardT = 79; }, nom);
+  await page.evaluate((nom) => { const t = __temple; t.playFrom(t.LEVELS.findIndex((d) => d.name === nom)); t.game.cardT = 79; }, nom);
   await page.waitForTimeout(2500);
 }
 
@@ -70,7 +70,7 @@ module.exports = [
       const r = await page.evaluate(() => {
         const t = __temple, T = 16, out = [];
         for (const d of [20, 30, 40, 50, 60, 70]) {
-          t.progress.tester = true; t.playFrom(t.LEVELS.findIndex((x) => x.name === "Les portes d'or")); t.game.mode = "play"; t.game.cardT = 99;
+          t.playFrom(t.LEVELS.findIndex((x) => x.name === "Les portes d'or")); t.game.mode = "play"; t.game.cardT = 99;
           for (let k = 0; k < 95; k++) t.mesurePerf(1);
           const R = t.room, P = R.player; R.def.triggers.forEach((_, j) => R.fired.add(j));
           const e = R.enemies.find((q) => q.kind === "I"); R.enemies.forEach((q) => { if (q !== e) q.alive = false; });
