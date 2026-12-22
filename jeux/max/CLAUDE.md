@@ -61,7 +61,7 @@ npm test                           # build, régénère les niveaux (levels.js d
 - Le script affiche « 100 niveaux écrits, … 0 erreur(s) ». Il se termine avec le code 1 si un niveau n'est pas faisable.
 - Il affiche aussi les pièges surprises posés dans chaque niveau, et ceux que le vérificateur a refusés.
 - La génération est déterministe : relancer le script redonne exactement le même `levels.js`.
-- Mode testeur : case « testeur » dans les options, pour ouvrir tous les niveaux.
+- Pas de mode testeur dans le jeu (retiré en 1.0.5, avant la sortie) : pour ouvrir n'importe quel niveau, `__temple.playFrom(i)` dans la console.
 - Outils de test dans la console : l'objet `window.__temple`.
   - `playFrom(i)` lance le niveau `i`.
   - `mesurePerf(n)` fait avancer `n` images et en donne le temps moyen.

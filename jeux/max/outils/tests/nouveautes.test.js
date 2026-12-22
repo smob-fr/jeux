@@ -9,7 +9,7 @@ module.exports = [
     async run(page) {
       const r = await page.evaluate(() => {
         const t = __temple, i = t.LEVELS.findIndex((l) => l.id === "aby-2");
-        t.progress.tester = true; t.progress.nouveautes = {};
+        t.progress.nouveautes = {};
         t.playFrom(i);
         for (let k = 0; k < 90; k++) t.mesurePerf(1);
         const fiche = t.game.mode, nv = (t.game.nv || []).join(",");
@@ -37,7 +37,7 @@ module.exports = [
     async run(page) {
       const r = await page.evaluate(() => {
         const t = __temple, T = 16;
-        t.progress.tester = true; t.playFrom(t.LEVELS.findIndex((l) => l.id === "aby-10")); t.game.mode = "play"; t.game.cardT = 99;
+        t.playFrom(t.LEVELS.findIndex((l) => l.id === "aby-10")); t.game.mode = "play"; t.game.cardT = 99;
         for (let k = 0; k < 95; k++) t.mesurePerf(1);
         const R = t.room, P = R.player, e = R.def.eau;
         R.def.triggers.forEach((_, j) => R.fired.add(j)); R.enemies.forEach((q) => (q.alive = false)); P.invuln = 1e9;
@@ -62,7 +62,7 @@ module.exports.push({
   async run(page) {
     const r = await page.evaluate(() => {
       const t = __temple, i = t.LEVELS.findIndex((l) => l.id === "aby-20");
-      t.progress.tester = true; t.progress.nouveautes = {}; t.progress.intros = { 2: 1 };
+      t.progress.nouveautes = {}; t.progress.intros = { 2: 1 };
       t.playFrom(i);
       for (let k = 0; k < 90; k++) t.mesurePerf(1);
       const fiche = t.game.mode + ":" + (t.game.nv || []).join();

@@ -6,7 +6,7 @@
 const OUTILS = `
   const t = __temple, T = 16;
   // lance un niveau ; ses pièges surprises sont désactivés, sauf si on demande de les garder
-  const lance = (i, garderPieges) => { t.progress.tester = true; t.playFrom(typeof i === "string" ? t.LEVELS.findIndex((d) => d.name === i) : i); t.game.mode = "play"; t.game.cardT = 99; for (let k = 0; k < 95; k++) t.mesurePerf(1); const R = t.room; if (!garderPieges) R.def.triggers.forEach((_, j) => R.fired.add(j)); return R; };
+  const lance = (i, garderPieges) => { t.playFrom(typeof i === "string" ? t.LEVELS.findIndex((d) => d.name === i) : i); t.game.mode = "play"; t.game.cardT = 99; for (let k = 0; k < 95; k++) t.mesurePerf(1); const R = t.room; if (!garderPieges) R.def.triggers.forEach((_, j) => R.fired.add(j)); return R; };
   const pas = (n, touches = {}, chaque) => { for (let k = 0; k < n; k++) { Object.assign(t.input, { left: false, right: false, jump: false, fire: false }, touches); if (chaque) chaque(k); t.mesurePerf(1); } };
   const trouve = (R, c, depuis = 6) => { for (let x = depuis; x < R.tiles[0].length; x++) for (let y = 0; y < R.tiles.length; y++) if (R.tiles[y][x] === c) return [x, y]; return null; };
   const debout = (R, X) => { const P = R.player; P.x = X * T + 3; P.vx = 0; P.vy = 0; for (let y = 0; y < R.tiles.length - 1; y++) if (R.tiles[y][X] === "." && "#~%*{}8zgi".includes(R.tiles[y + 1][X])) { P.y = (y + 1) * T - P.h; return y; } };

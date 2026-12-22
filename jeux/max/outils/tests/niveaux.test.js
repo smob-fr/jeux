@@ -7,7 +7,7 @@ module.exports = [
     async run(page) {
       const r = await page.evaluate(() => {
         const t = __temple, rates = [];
-        t.progress.tester = true;
+        
         for (let i = 0; i < t.LEVELS.length; i++) {
           try {
             t.playFrom(i); t.game.mode = "play"; t.game.cardT = 99;
@@ -26,7 +26,7 @@ module.exports = [
     async run(page) {
       const morts = await page.evaluate(() => {
         const t = __temple, out = [];
-        t.progress.tester = true;
+        
         for (let i = 0; i < t.LEVELS.length; i++) {
           if (t.LEVELS[i].boss) continue;
           t.playFrom(i); for (let k = 0; k < 85; k++) t.mesurePerf(1);   // carte de titre

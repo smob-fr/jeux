@@ -10,7 +10,7 @@ module.exports = [
         const essais = [];
         t.LEVELS.forEach((d, i) => { if (d.monde !== 4 && d.monde !== 5) return; (d.movers || []).forEach((_, k) => essais.push([i, "m", k])); (d.moulins || []).forEach((_, k) => essais.push([i, "w", k])); });
         for (const [i, typ, k] of essais) {
-          t.progress.tester = true; t.playFrom(i); t.game.mode = "play"; t.game.cardT = 99;
+          t.playFrom(i); t.game.mode = "play"; t.game.cardT = 99;
           for (let q = 0; q < 95; q++) t.mesurePerf(1);
           const R = t.room, P = R.player, d = R.def;
           // A = dernière case où l'on tient avant le passage, B = première après

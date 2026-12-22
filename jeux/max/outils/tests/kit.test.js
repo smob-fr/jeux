@@ -9,13 +9,24 @@ const visible = (page, id) => page.evaluate((i) => !document.getElementById(i).h
 
 module.exports = [
   {
+    nom: "Pas de mode testeur : une ancienne sauvegarde qui l'avait activé n'ouvre que les niveaux atteints",
+    async run(page) {
+      await page.evaluate(() => { __temple.progress.unlocked = 1; const p = { ...__temple.progress, tester: true }; localStorage.setItem("temple-progres", JSON.stringify(p)); });
+      await page.reload(); await page.waitForFunction(() => window.__temple);
+      const r = await page.evaluate(() => ({ tester: "tester" in __temple.progress, unlocked: __temple.progress.unlocked, texte: /mode testeur/i.test(document.body.textContent) }));
+      await page.click("#btn-options"); await page.click("#btn-niveaux");
+      const ok = !r.tester && r.unlocked === 1 && !r.texte;
+      return { ok, detail: JSON.stringify(r) };
+    },
+  },
+  {
     nom: "Kit : bannière sur les menus, jamais en partie ni en pause",
     async run(page) {
       const v = [];
       v.push(["kit configuré", await page.evaluate(() => window.Kit && Kit.config().id === "maxjade")]);
       v.push(["pas de bannière sur l'accueil (boutons dessinés sur l'illustration)", !(await banniere(page))]);
       await page.click("#btn-options"); v.push(["bannière dans les options", await banniere(page)]);
-      await page.evaluate(() => { __temple.progress.tester = true; __temple.playFrom(0); });
+      await page.evaluate(() => { __temple.playFrom(0); });
       await page.waitForTimeout(300);
       const enJeu = await banniere(page);
       v.push(["pas de bannière en partie", !enJeu]);
@@ -68,7 +79,7 @@ module.exports = [
     async run(page) {
       // fin de niveau simulée : récit affiché, puis « Suite »
       const finir = async (i) => {
-        await page.evaluate((n) => { __temple.progress.tester = true; __temple.playFrom(n); __temple.game.mode = "recit"; document.getElementById("ecran-recit").hidden = false; }, i);
+        await page.evaluate((n) => { __temple.playFrom(n); __temple.game.mode = "recit"; document.getElementById("ecran-recit").hidden = false; }, i);
         await page.click("#btn-recit-suite");
         await page.waitForTimeout(150);
         const pub = await visible(page, "ecran-pub");
@@ -87,7 +98,7 @@ module.exports = [
     async run(page) {
       const envois = [];
       await page.route("https://eu.i.posthog.com/**", async (r) => { envois.push(JSON.parse(r.request().postData())); await r.fulfill({ status: 200, body: "{}" }); });
-      await page.evaluate(() => { window.KIT_STATS_TEST = true; __temple.progress.tester = true; __temple.playFrom(0); });
+      await page.evaluate(() => { window.KIT_STATS_TEST = true; __temple.playFrom(0); });
       await page.waitForTimeout(200);
       // une chute : Max tombe dans le vide
       await page.evaluate(() => { const R = __temple.room; __temple.game.mode = "play"; R.player.y = R.tiles.length * 16 + 40; for (let k = 0; k < 5; k++) __temple.mesurePerf(1); });
@@ -119,7 +130,7 @@ module.exports = [
       const res = [];
       for (const id of ["inca-1", "him-1", "nua-1"]) {
         // Max est posé sur un sol stable au-delà du milieu du niveau, y reste un instant, puis tombe dans le vide
-        await page.evaluate((id) => { __temple.progress.tester = true; __temple.playFrom(__temple.LEVELS.findIndex((l) => l.id === id)); }, id);
+        await page.evaluate((id) => { __temple.playFrom(__temple.LEVELS.findIndex((l) => l.id === id)); }, id);
         await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 5000 });
         const pose = await page.evaluate(() => {
           const R = __temple.room, T = 16, carte = R.def.map;
@@ -151,7 +162,7 @@ module.exports = [
         const c = document.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
         let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 53) { s += d[i] + d[i + 1] + d[i + 2]; n++; } return s / n / 3;
       });
-      await page.evaluate(() => { __temple.progress.tester = true; __temple.playFrom(6); });
+      await page.evaluate(() => { __temple.playFrom(6); });
       await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 5000 });
       await page.waitForTimeout(300);
       const avant = await lum();

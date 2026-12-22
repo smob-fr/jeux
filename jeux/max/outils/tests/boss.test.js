@@ -9,7 +9,7 @@ function combat(page, kind, robot, max = 9000) {
     const t = __temple, T = 16;
     const robot = new Function("t", "R", "f", "T", "etat", robotSrc);
     const i = t.LEVELS.findIndex((d) => d.boss === kind);
-    t.progress.tester = true; t.playFrom(i); t.game.mode = "play"; t.game.cardT = 99;
+    t.playFrom(i); t.game.mode = "play"; t.game.cardT = 99;
     const etat = {}, coups = [];
     let morts = 0, msg = "", f;
     for (f = 0; f < max; f++) {
@@ -105,7 +105,7 @@ module.exports = [
     async run(page) {
       const r = await page.evaluate(() => {
         const t = __temple, T = 16;
-        t.progress.tester = true; t.playFrom(t.LEVELS.length - 1); t.game.mode = "play"; t.game.cardT = 99;
+        t.playFrom(t.LEVELS.length - 1); t.game.mode = "play"; t.game.cardT = 99;
         let morts = 0, msg = "", f = 0;
         const manches = [];
         const mort = () => { if (t.game.mode === "dead") { morts++; msg = t.room.say ? t.room.say.text : ""; while (t.game.mode === "dead") t.mesurePerf(1); return true; } return false; };
