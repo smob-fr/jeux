@@ -1,6 +1,7 @@
 /* Assemble dist/index.html : src/template.html + src/engine.js + data/puzzles.json + data/daily.json. */
 const fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..'), site = path.join(root, 'site');
+fs.rmSync(site, { recursive: true, force: true });
 let t = fs.readFileSync(path.join(root, 'src/template.html'), 'utf8');
 t = t.replace('/*ENGINE*/', () => fs.readFileSync(path.join(root, 'src/engine.js'), 'utf8'));
 t = t.replace('/*PUZZLES*/[]', () => fs.readFileSync(path.join(root, 'data/puzzles.json'), 'utf8'));
@@ -10,7 +11,7 @@ t = t.replace('/*COURSE*/[]', () => fs.readFileSync(path.join(root, 'data/course
 {
   const os = require('os');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caroule-kit-'));
-  require('child_process').execFileSync(process.execPath, [path.join(root, '../../kit/outils/installer.mjs'), root, tmp, '--global'], { stdio: 'ignore' });
+  require('child_process').execFileSync(process.execPath, [path.join(root, '../../kit/outils/installer.mjs'), root, tmp, '--global', '--promo=' + site], { stdio: 'ignore' });
   const kitJs = fs.readFileSync(path.join(tmp, 'kit.js'), 'utf8'), kitCss = fs.readFileSync(path.join(tmp, 'kit.css'), 'utf8');
   fs.rmSync(tmp, { recursive: true, force: true });
   if (!t.includes('/*KIT*/') || !t.includes('/*KIT_CSS*/')) { console.error('Marqueurs /*KIT*/ ou /*KIT_CSS*/ absents du template'); process.exit(1); }
@@ -29,8 +30,6 @@ console.log('dist/index.html', t.length, 'octets,', scripts.length, 'scripts OK'
 /* ---------- site/ : version web installable (GitHub Pages) ----------
    Page complète (doctype, viewport mobile), manifeste d'appli, icônes et service worker hors ligne.
    dist/index.html reste le fichier unique utilisé pour l'artefact claude.ai. */
-const site = path.join(root, 'site');
-fs.rmSync(site, { recursive: true, force: true });
 fs.mkdirSync(path.join(site, 'icons'), { recursive: true });
 /* politique de confidentialité (adresse indiquée dans les stores) */
 fs.copyFileSync(path.join(root, 'src', 'privacy.html'), path.join(site, 'privacy.html'));
@@ -85,7 +84,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); }
+    if (r.status === 200 || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); }
     return r;
   })));
 });

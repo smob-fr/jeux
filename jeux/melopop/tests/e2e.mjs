@@ -270,6 +270,59 @@ const TESTS = [
     },
   },
   {
+    nom: "Autopromotion : après la démo jouable, la vidéo ou Google Play, on arrive bien au niveau suivant",
+    save: { ...DEJA_JOUE, unlocked: 9 },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(async () => {
+        (await import("/kit/config.js")).config().interstitielle = { toutesLes: 1, delaiMin: 0, aPartirDuNiveau: 1 };
+        window.ouverts = []; window.open = (u) => { window.ouverts.push(u); };
+        window.__melopop.rapide(0.03);
+      });
+      /** Gagne le niveau n avec un seul coup, puis « Suivant » : l'interstitielle est l'autopromotion. */
+      const gagner = async (n) => {
+        await page.evaluate((i) => {
+          localStorage.setItem("kit.autopromo", JSON.stringify({ ...JSON.parse(localStorage.getItem("kit.autopromo") || "{}"), interstitielles: 2 }));
+          window.__melopop.startLevel(i);
+        }, n - 1);
+        await page.waitForFunction(() => !window.__melopop.state.busy, null, { timeout: 15000 });
+        await page.waitForTimeout(2500);
+        await page.evaluate(() => {
+          const { level, grid } = window.__melopop.state;
+          level.collect = { 0: 0 }; level.ice = [];   // objectif déjà rempli : le premier coup gagne
+          grid.flat().forEach((t) => { if (t) t.gel = 0; });
+          return window.__melopop.coupRobot();
+        });
+        await page.waitForSelector('#kit-fenetre-boite [data-act="next"]', { state: "visible", timeout: FIN_CASCADES });
+        await clic(page, '#kit-fenetre-boite [data-act="next"]');
+        await page.waitForSelector(".kit-promo-video", { timeout: 5000 });
+      };
+      const suivant = async (n, d) => {
+        await fenetre(page);
+        verifier(!(await page.$(".kit-promo-video")), `${d} : l'écran de promo devrait être parti`);
+        const carte = await page.textContent("#kit-fenetre-boite");
+        verifier(carte.includes(`Niveau ${n}`), `${d} : fiche du niveau ${n} attendue, vu : ${carte}`);
+        await bouton(page, "play");
+        await page.waitForFunction((k) => window.__melopop.state.level.number === k && !window.__melopop.state.ended, n, { timeout: 15000 });
+      };
+      await gagner(4);
+      await clic(page, ".kit-promo-jouer");
+      await page.frameLocator(".kit-promo-demo").locator("#stage").waitFor();
+      await clic(page, "[data-fermer]");
+      await suivant(5, "démo fermée");
+      await gagner(5);
+      await clic(page, ".kit-promo-video [data-non]");
+      await suivant(6, "« Plus tard »");
+      await gagner(6);
+      await clic(page, ".kit-promo-jouer");
+      await page.frameLocator(".kit-promo-demo").locator("footer .cta").click({ force: true });
+      await suivant(7, "« Télécharger » dans la démo");
+      const ouverts = await page.evaluate(() => window.ouverts);
+      verifier(ouverts.length === 1 && /\/jeux\/(max|ca-roule)\/$/.test(ouverts[0]), `lien ouvert : ${ouverts}`);
+      return `niveaux 5, 6 et 7 lancés ; lien ouvert : ${ouverts}`;
+    },
+  },
+  {
     nom: "Finale : les coups restants sautent en une seule vague, sans perdre de points",
     save: DEJA_JOUE,
     async run(page) {

@@ -1,3 +1,5 @@
 node_modules/
 # copie du kit, générée par npm run build
 www/kit/
+# vidéos et démos des autres jeux (autopromotion), copiées par npm run build
+www/promo/

@@ -69,6 +69,7 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.2.4 (décembre 2026) : autopromotion avec vidéo et démo jouable de Ça Roule et de Max (kit).
 - Version 2.2.3 (décembre 2026) : écran figé sur le plateau après la victoire et une interstitielle (retour
   testeur, fin du niveau 17 ; les statistiques montrent le même blocage aux niveaux 18 et 19, toujours après
   une pub). Le kit attend maintenant la fermeture de l'interstitielle et redessine l'écran ensuite ; un niveau

@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
-import { construireGlobal, installerModules, modulesOrdonnes, KIT } from "../outils/installer.mjs";
+import { construireGlobal, installerModules, modulesOrdonnes, copierPromos, lireJeu, KIT } from "../outils/installer.mjs";
 
 const JEU = { id: "essai", nom: "Essai", version: "1.0", admob: { test: true }, produits: [] };
 const exportsIndex = () => [...readFileSync(join(KIT, "index.js"), "utf8").matchAll(/export \{([^}]*)\}/g)]
@@ -42,4 +42,18 @@ test("format modules : tous les fichiers du kit, la feuille de style et jeu.js",
     const kit = await import(join(dest, "index.js"));
     assert.deepEqual(Object.keys(kit).sort(), exportsIndex());
   } finally { rmSync(dest, { recursive: true, force: true }); }
+});
+
+test("autopromo : vidéo, affiche et démo des autres jeux copiées aux adresses données au jeu, liens Google Play", () => {
+  const web = mkdtempSync(join(tmpdir(), "promo-")), jeu = join(KIT, "../jeux/melopop");
+  try {
+    copierPromos(jeu, web);
+    const autres = lireJeu(jeu, { medias: true }).autopromo.jeux.filter((j) => j.video);
+    assert.deepEqual(autres.map((j) => j.id).sort(), ["caroule", "maxjade"]);
+    for (const j of autres) {
+      for (const f of [j.video, j.affiche, j.demo]) assert.ok(readFileSync(join(web, f)).length > 1000, f);
+      assert.equal(j.android, `https://play.google.com/store/apps/details?id=fr.smob.${j.id}`);
+    }
+    assert.ok(!lireJeu(jeu).autopromo.jeux.some((j) => j.video), "sans copie, pas d'adresse");
+  } finally { rmSync(web, { recursive: true, force: true }); }
 });

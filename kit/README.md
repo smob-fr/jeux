@@ -30,6 +30,7 @@ Les copies installées sont générées : les ignorer dans git, ne jamais les mo
 | `config.js` | `configurer(jeu)`, `config()` | contenu de `jeu.json`, lu par les autres modules |
 | `plateforme.js` | `estNatif()`, `plateforme()`, `plugin(nom)` | appli Capacitor ou navigateur |
 | `ads.js` | `Ads`, `REGLES_INTERSTITIELLE` | AdMob, consentement UMP, ATT, règles de fréquence, simulation |
+| `promo.js` | `ecranPromo` | écran de l'autopromotion : vidéo d'un autre jeu, démo jouable, lien du store |
 | `store.js` | `Store` | RevenueCat, catalogue `jeu.json › produits`, « Sans pub », restauration, simulation |
 | `notify.js` | `Notify`, `rappelsStandard`, `horsHeuresCalmes` | notifications locales, heures calmes |
 | `stats.js` | `Stats` | statistiques anonymes PostHog : `init`, `track`, tentative de niveau (`debut`, `compter`, `gagne`, `echec`, `quitter`), `activer` (réglage) |
