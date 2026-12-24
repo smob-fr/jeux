@@ -10,13 +10,11 @@
 //   "P" bouton orange : ouvre les trappes orange "Q" (le bouton violet "O" n'ouvre que les trappes violettes "T")
 //   "I" inverseur : une bille qui passe dessus retourne tous les tapis roulants (pour les billes suivantes)
 // Pièces du joueur : { x, y, type, d: 1 (droite) | -1 (gauche) }, type : "rampe" | "bascule" | "tremplin"
-//   | "rampeR" / "rampeB" (rampe de couleur : n'écarte que la bille rouge / bleue, les autres passent au travers)
 //   | "verre" (rampe de verre : elle se brise après le passage d'une bille).
 (function (racine) {
   "use strict";
   const COULEURS = ["rouge", "bleue", "verte"];
-  const TYPES = ["rampe", "bascule", "tremplin", "rampeR", "rampeB", "verre"];
-  const TEINTE = { rampeR: "rouge", rampeB: "bleue" };
+  const TYPES = ["rampe", "bascule", "tremplin", "verre"];   // la rampe de couleur est retirée (Sébastien, 24/12)
   const PORTE = { r: "rouge", b: "bleue", v: "verte" };
   const cle = (x, y) => x + "," + y;
 
@@ -66,7 +64,7 @@
     for (const b of billes) {
       for (let t = 0; t < 4 * l * h && !b.fini && !b.arret; t++) {
         const ici = b.y >= 0 ? fixes[cle(b.x, b.y)] : null;
-        const voit = (k) => { const p = posees.get(k); return p && TEINTE[p.type] && TEINTE[p.type] !== b.couleur ? null : p; };
+        const voit = (k) => posees.get(k);
         const piece = b.y >= 0 ? voit(cle(b.x, b.y)) : null;
         const occupee = (x, y) => billes.some((a) => a !== b && !a.fini && a.x === x && a.y === y);
         /** Ce qui empêche d'entrer dans une case (ou null). parDessus : la bille arrive d'en haut. */
@@ -194,6 +192,6 @@
     return { solutions, noeuds, coupe };
   }
 
-  const api = { COULEURS, TYPES, TEINTE, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
+  const api = { COULEURS, TYPES, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
   if (typeof module === "object" && module.exports) module.exports = api; else racine.Billes = api;
 })(typeof window === "object" ? window : globalThis);

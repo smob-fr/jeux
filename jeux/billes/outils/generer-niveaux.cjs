@@ -17,7 +17,7 @@ const TOTAL = 100;   // Sébastien (16/12) : les 100 premiers niveaux pour comme
 const ARRIVEE = { visse: 6, bouton: 8, bascule: 14, porte: 24, tapis: 36, tuyau: 48, tremplin: 60, verte: 72,
   // nouveautés validées par Sébastien le 21/12 (maquette_variete_pieces ; pas de pièces en trop), puis le 24/12
   // (maquette_murs_de_portes) : la porte relais est retirée ; murs de portes, « ouvrir pour l'autre » et deux murs à 3 billes
-  mur: 54, couleur: 57, ouvrir: 62, pose: 66, verre: 78, boutons2: 86, deuxmurs: 86, inverseur: 94 };
+  mur: 54, ouvrir: 62, pose: 66, verre: 78, boutons2: 86, deuxmurs: 86, inverseur: 94 };
 /** Éléments « mur » : posés après la construction, sur le trajet de la solution (voir murer). */
 const MURS = ["mur", "ouvrir", "deuxmurs"];
 /** « Tout est déjà posé » : 6 ou 7 pièces en place, on ne peut que les retourner (environ 1 niveau sur 12 dès le 66). */
@@ -121,9 +121,8 @@ function recette(n) {
     if (grand) types[0] = deja("tremplin") ? "tremplin" : "bascule";   // bascule sur grand plateau : recherche très lente
     else if (n >= 70 && autres.length === 2 && r() < .5) { types[0] = "bascule"; types[nb - 1] = "tremplin"; }
     else types[0] = r.choix(autres);
-    // nouvelles pièces : rampe de couleur (dès le 57), rampe de verre (dès le 78), souvent juste après leur arrivée
+    // nouvelle pièce : rampe de verre (dès le 78), souvent juste après son arrivée (la rampe de couleur est retirée, 24/12)
     const libre = () => types.findIndex((t, i) => t === "rampe" && i > 0);
-    if (deja("couleur") && !grand && r() < (recent("couleur") ? .7 : .3) && libre() >= 0) types[libre()] = r.choix(["rampeR", "rampeB"]);
     if (deja("verre") && !grand && r() < (recent("verre") ? .7 : .3) && libre() >= 0) types[libre()] = "verre";
   }
   // éléments fixes : 0 à 2, avec le dernier arrivé plus souvent
@@ -257,7 +256,7 @@ function essai(spec, r) {
   if (n.stock.bascule && B.resoudreVite(n, { ...n.stock, bascule: 0, rampe: (n.stock.rampe || 0) + n.stock.bascule }, lim).solutions.length) return null;
   if (n.stock.tremplin && B.resoudreVite(n, { ...n.stock, tremplin: 0, rampe: (n.stock.rampe || 0) + n.stock.tremplin }, lim).solutions.length) return null;
   // chaque nouvelle pièce est nécessaire : remplacée par une rampe, plus de solution
-  for (const t of ["rampeR", "rampeB", "verre"]) if (n.stock[t] && B.resoudreVite(n, { ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] }, lim).solutions.length) return null;
+  for (const t of ["verre"]) if (n.stock[t] && B.resoudreVite(n, { ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] }, lim).solutions.length) return null;
   for (const o of ["O", "P", "I"]) if (Object.values(n.fixes).includes(o) && B.resoudreVite(sans(n, (v) => v === o), n.stock, lim).solutions.length) return null;
   // dès le 54, chaque porte est indispensable : remplacée par un bloc, plus de solution (Sébastien, 23/12)
   if (spec.portesUtiles) for (const c of Object.keys(n.fixes).filter((c) => PORTES.includes(n.fixes[c])))

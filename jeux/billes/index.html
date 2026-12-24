@@ -123,7 +123,7 @@ const N = window.NIVEAUX, mode = "aventure";
 const $ = (id) => document.getElementById(id);
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"], verte: ["#a6f5ae", "#21a047", "#0a4a1d"] };
-const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin", rampeR: "Rouge", rampeB: "Bleue", verre: "Verre" };
+const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin", verre: "Verre" };
 const PAL = { violet: { porte: ["#c79bf0", "#7b46b8", "#5a2c91"], trait: "#a76ee0", pale: "rgba(199,155,240,.16)", cad: "#9a63d6", anse: "#7a45b8", socle: ["#7b46b8", "#4f2682"], bouton: ["#d9b4fb", "#8f55cc"] },
   orange: { porte: ["#ffc98a", "#f08a1c", "#b35a00"], trait: "#f08a1c", pale: "rgba(255,190,120,.18)", cad: "#f08a1c", anse: "#b35a00", socle: ["#e07810", "#8f4700"], bouton: ["#ffe0b0", "#f59a3a"] } };
 /** Le signe de chaque couleur (pour qui distingue mal les couleurs) : rond, losange, triangle. */
@@ -292,8 +292,6 @@ const FICHES = {
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
-  couleur: { titre: "La rampe de couleur", texte: "Elle n'écarte que la bille de sa couleur. Les autres passent au travers, comme si elle n'était pas là.",
-    niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 1 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 1, type: "rampeR", d: 1 }] },
   verre: { titre: "La rampe de verre", texte: "Elle marche comme une rampe, mais une seule fois : elle se brise après le passage d'une bille. La suivante tombe tout droit.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 }, fixes: { "2,0": "G" } }), pieces: [{ x: 1, y: 1, type: "verre", d: -1 }] },
   boutons: { titre: "Les boutons de couleur", texte: "Chaque bouton n'ouvre que les portes de sa couleur : l'orange ouvre les portes orange, le violet les violettes.",
@@ -460,7 +458,6 @@ function trajet(n, r, poses) {
   for (const p of poses) penchant[B.cle(p.x, p.y)] = p.d;
   const sens = (k, x, y, i) => {
     const p = poses.find((q) => q.x === x && q.y === y);
-    if (p && B.TEINTE[p.type] && B.TEINTE[p.type] !== noms[i]) return 0;          // rampe d'une autre couleur : elle passe au travers
     if (E[k].cassees && E[k].cassees.includes(B.cle(x, y))) return 0;               // verre brisé
     return E[k].bascules[B.cle(x, y)] ?? penchant[B.cle(x, y)] ?? 0;
   };
@@ -646,14 +643,12 @@ function dessinerPiece(c, p, x, y, s, fixe) {
     c.beginPath(); c.moveTo(0, 0); c.lineTo(s * .14, s * .19); c.lineTo(-s * .14, s * .19); c.fill();
   }
   c.rotate(p.d * .3); ombre(c, s);
-  const t = fixe ? ["#d5dde2", "#7d8a94", "#4a555e"] : p.type === "bascule" ? ["#a8f0c4", "#35a86b", "#1b6b42"] : B.TEINTE[p.type] ? COUL[B.TEINTE[p.type]]
-    : p.type === "verre" ? ["rgba(235,250,255,.85)", "rgba(150,215,240,.75)", "rgba(70,140,175,.8)"] : ["#ffe3a6", "#e39a36", "#9a5c16"];
+  const t = fixe ? ["#d5dde2", "#7d8a94", "#4a555e"] : p.type === "bascule" ? ["#a8f0c4", "#35a86b", "#1b6b42"] : p.type === "verre" ? ["rgba(235,250,255,.85)", "rgba(150,215,240,.75)", "rgba(70,140,175,.8)"] : ["#ffe3a6", "#e39a36", "#9a5c16"];
   boite(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, degrade(c, -s * .04, s * .1, ...t));
   c.shadowColor = "transparent";
   boite(c, -p.d * s * .47 - s * .045, -s * .13, s * .09, s * .2, s * .04, degrade(c, -s * .13, s * .07, t[1], t[2]));   // butée du côté haut
   boite(c, -s * .38, -s * .02, s * .76, s * .025, s * .012, "rgba(255,255,255,.55)");
   if (fixe) { vis(c, -s * .25, s * .04, s * .045); vis(c, s * .25, s * .04, s * .045); }
-  else if (B.TEINTE[p.type]) { rond(c, 0, s * .03, s * .075, "#fff4e0"); c.fillStyle = COUL[B.TEINTE[p.type]][1]; signe(c, B.TEINTE[p.type], 0, s * .03, s * .05); }
   else if (p.type === "verre") { c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = s * .018; c.beginPath(); c.moveTo(-s * .2, s * .07); c.lineTo(-s * .12, -s * .01); c.moveTo(s * .1, s * .07); c.lineTo(s * .17, s * .0); c.stroke(); }
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();

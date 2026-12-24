@@ -21,8 +21,6 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
 - **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
-- **Rampe de couleur** (pièce, `rampeR` / `rampeB`) : elle n'écarte que la bille de sa couleur ; les autres passent au
-  travers comme si elle n'était pas là.
 - **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
 - **Mur de portes** (dès le 54, Sébastien 23-24/12, maquette `maquette_murs_de_portes`) : une rangée de blocs sur toute la
   largeur, percée de portes (une par bille) ; « ouvrir pour l'autre » (62) : la bille 1 passe sur le bouton violet, qui
@@ -45,9 +43,9 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   temps en temps. Chaque élément a sa fiche « Nouveau ! » au niveau où il apparaît (vérifié) : rampe vissée 6,
   bouton 8, bascule 14, porte de couleur 24, tapis 36, tuyau 48, tremplin 60, verte 72 ; nouveautés du 21/12 (maquette
   `maquette_variete_pieces`, validée sauf les « pièces en trop », qui rendaient les niveaux plus faciles) : portes de plusieurs
-  couleurs 54 (devenu le mur de portes en 0.8.1), rampe de couleur 57, ouvrir pour l'autre 62 (porte relais en 0.8.0), tout est posé 66 (puis 79, 91, et après 100 les numéros en 12k + 7), rampe de
+  couleurs 54 (devenu le mur de portes en 0.8.1), rampe de couleur 57 (retirée en 0.8.2), ouvrir pour l'autre 62 (porte relais en 0.8.0), tout est posé 66 (puis 79, 91, et après 100 les numéros en 12k + 7), rampe de
   verre 78, boutons de couleur 86 (deux murs à 3 billes en 0.8.1), inverseur 94. Ces 7 niveaux sont ceux de la maquette (`anciens-niveaux.cjs`). Ensuite, le
-  générateur en remet souvent juste après leur arrivée (rampe de couleur, verre : une rampe sur 3 environ ; éléments : 0 à 2 par
+  générateur en remet souvent juste après leur arrivée (verre : une rampe sur 3 environ ; éléments : 0 à 2 par
   niveau, pas de boutons de couleur, d'inverseur ni de mur sur les grands plateaux). Dès le 54, plus de porte isolée : un mur
   de portes dans environ un niveau sur deux (`murer`, posé sur le trajet de la solution après la construction), toujours
   juste après l'arrivée d'une sorte de mur ; deux murs seulement à 3 billes.
@@ -108,6 +106,11 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.8.2 (24/12) : rampe de couleur retirée de tout le jeu (Sébastien : une pièce que les billes traversent n'est pas
+  assez claire ; règle : rien ne se laisse traverser) ; niveaux 57, 74, 77 et 96 refaits sans elle.
+- **Principe du jeu** (Sébastien, 24/12) : une machine de Rube Goldberg dont l'action finale est l'atterrissage des billes.
+  Niveaux « en chaîne » (sans les billes d'avant, la suivante n'arrive pas) : un tiers environ des 100 premiers ;
+  après 100, certains niveaux sont construits exprès pour ça, un peu plus souvent (pas une règle pour tous).
 - 0.8.1 (24/12) : porte relais retirée ; murs de portes (54), « ouvrir pour l'autre » (62), deux murs à 3 billes (86) ;
   chaque porte indispensable dès le 54 (grands plateaux 55, 58, 73 et niveau 75 : la porte inutile devient un bloc) ;
   niveaux 56, 59, 67, 71, 74, 77, 81, 82, 87 et 99 regénérés avec un mur ; niveaux pièges 89, 93 et 97.
