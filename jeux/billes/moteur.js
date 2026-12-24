@@ -7,7 +7,6 @@
 //   ">"/"<" tapis roulant : il pousse la bille vers la droite/gauche, case après case, puis elle tombe
 //   "E1"…"E9" entrée de tuyau (par le haut), "S1"…"S9" sa sortie : le tuyau descend sous l'entrée puis file à
 //   l'horizontale jusqu'à la sortie ; les cases qu'il traverse sont prises.
-//   "x"/"y"/"z" porte relais rouge/bleue/verte : seule sa bille la traverse ; une fois traversée, elle reste ouverte pour toutes
 //   "P" bouton orange : ouvre les trappes orange "Q" (le bouton violet "O" n'ouvre que les trappes violettes "T")
 //   "I" inverseur : une bille qui passe dessus retourne tous les tapis roulants (pour les billes suivantes)
 // Pièces du joueur : { x, y, type, d: 1 (droite) | -1 (gauche) }, type : "rampe" | "bascule" | "tremplin"
@@ -19,7 +18,6 @@
   const TYPES = ["rampe", "bascule", "tremplin", "rampeR", "rampeB", "verre"];
   const TEINTE = { rampeR: "rouge", rampeB: "bleue" };
   const PORTE = { r: "rouge", b: "bleue", v: "verte" };
-  const RELAIS = { x: "rouge", y: "bleue", z: "verte" };   // porte relais : une fois traversée par sa bille, elle s'ouvre pour toutes
   const cle = (x, y) => x + "," + y;
 
   /** Les tuyaux du niveau : { n: { entree: [x, y], sortie: [x, y], route: [[x, y]…] } } et corps (cases traversées). */
@@ -56,12 +54,12 @@
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
     const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null, contre: 0 }));
-    let ouverte = false, ouverte2 = false, inverse = false, cassees = [], relais = [];
+    let ouverte = false, ouverte2 = false, inverse = false, cassees = [];
     const etapes = [];
     const vus = [];
     const photo = leger ? () => { for (const b of billes) if (b.y >= 0 && b.y < h) vus.push(b.x, b.y); } : () => etapes.push({
       billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret, contre: b.contre })),
-      ouverte, ouverte2, inverse, cassees: cassees.slice(), relais: relais.slice(),
+      ouverte, ouverte2, inverse, cassees: cassees.slice(),
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
     });
     photo();
@@ -77,11 +75,10 @@
           if (f === "#") return "bloc";
           if ((f === "T" && !ouverte) || (f === "Q" && !ouverte2)) return "trappe";
           if (PORTE[f] && PORTE[f] !== b.couleur) return "porte";
-          if (RELAIS[f] && RELAIS[f] !== b.couleur && !relais.includes(cle(x, y))) return "porte";
           if (corps.has(cle(x, y)) || (f && f[0] === "S") || (f && f[0] === "E" && !parDessus)) return "tuyau";
           return occupee(x, y) ? "bille" : null;
         };
-        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; if (RELAIS[f] === b.couleur && !relais.includes(cle(x, y))) relais.push(cle(x, y)); } };
+        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; } };
         const tomber = () => {
           const dessous = b.y + 1 < h ? obstacle(b.x, b.y + 1, true) : null;
           if (dessous) b.arret = dessous; else entrer(b.x, b.y + 1);
@@ -197,6 +194,6 @@
     return { solutions, noeuds, coupe };
   }
 
-  const api = { COULEURS, TYPES, TEINTE, RELAIS, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
+  const api = { COULEURS, TYPES, TEINTE, PORTE, cle, tuyaux, simuler, casesLibres, resoudre, resoudreVite };
   if (typeof module === "object" && module.exports) module.exports = api; else racine.Billes = api;
 })(typeof window === "object" ? window : globalThis);

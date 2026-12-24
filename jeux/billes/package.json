@@ -1,6 +1,6 @@
 {
   "name": "billes-complices",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Billes complices : casse-tête de billes, 100 niveaux (kit commun : pubs, boutique, réglages, sauvegarde, statistiques)",
   "scripts": {

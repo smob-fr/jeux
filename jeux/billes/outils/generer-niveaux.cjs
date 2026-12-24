@@ -15,8 +15,11 @@ const TOTAL = 100;   // Sébastien (16/12) : les 100 premiers niveaux pour comme
 
 // Arrivée des éléments (fiche « Nouveau ! » au niveau indiqué)
 const ARRIVEE = { visse: 6, bouton: 8, bascule: 14, porte: 24, tapis: 36, tuyau: 48, tremplin: 60, verte: 72,
-  // nouveautés validées par Sébastien le 21/12 (maquette_variete_pieces, maquette_porte_relais ; pas de pièces en trop)
-  portes2: 54, couleur: 57, relais: 62, pose: 66, verre: 78, boutons2: 86, inverseur: 94 };
+  // nouveautés validées par Sébastien le 21/12 (maquette_variete_pieces ; pas de pièces en trop), puis le 24/12
+  // (maquette_murs_de_portes) : la porte relais est retirée ; murs de portes, « ouvrir pour l'autre » et deux murs à 3 billes
+  mur: 54, couleur: 57, ouvrir: 62, pose: 66, verre: 78, boutons2: 86, deuxmurs: 86, inverseur: 94 };
+/** Éléments « mur » : posés après la construction, sur le trajet de la solution (voir murer). */
+const MURS = ["mur", "ouvrir", "deuxmurs"];
 /** « Tout est déjà posé » : 6 ou 7 pièces en place, on ne peut que les retourner (environ 1 niveau sur 12 dès le 66). */
 const POSES = new Set([79, 91]);
 const estPose = (n) => POSES.has(n) || (n > 100 && n % 12 === 7);
@@ -124,12 +127,21 @@ function recette(n) {
     if (deja("verre") && !grand && r() < (recent("verre") ? .7 : .3) && libre() >= 0) types[libre()] = "verre";
   }
   // éléments fixes : 0 à 2, avec le dernier arrivé plus souvent
-  const possibles = ["visse", "bouton", "porte", "tapis", "tuyau", "portes2", "relais", "boutons2", "inverseur"].filter(deja)
-    .filter((e) => !(grand && ["relais", "boutons2", "inverseur"].includes(e)));   // grands plateaux : recherche trop longue
+  // dès le 54, plus de porte isolée qu'on peut contourner : les portes viennent en murs (Sébastien, 23/12)
+  const possibles = ["visse", "bouton", "porte", "tapis", "tuyau", "boutons2", "inverseur"].filter(deja)
+    .filter((e) => !(n >= ARRIVEE.mur && e === "porte"))
+    .filter((e) => !(grand && ["boutons2", "inverseur"].includes(e)));   // grands plateaux : recherche trop longue
   const elements = [];
   for (const e of possibles) if (recent(e) && !(grand && elements.length)) elements.push(e);
   for (const e of r.melange(possibles.slice())) if (elements.length < (grand ? 1 : r.entier(0, 2)) && !elements.includes(e)) elements.push(e);
-  return { l, h, billes, types, maxSol, elements, blocs: k === "x" ? [1, 3] : [0, 2], classe: k };
+  // un mur de portes dans environ un niveau sur deux dès le 54 (souvent juste après l'arrivée de chaque sorte), jamais sur les grands
+  // plateaux ; deux murs seulement à 3 billes
+  if (!grand && deja("mur")) {
+    const murs = MURS.filter(deja).filter((e) => e !== "deuxmurs" || billes === 3);
+    const recents = murs.filter(recent);
+    if (recents.length || r() < .5) { elements.splice(1); elements.push(recents.length ? recents[0] : r.choix(murs)); }
+  }
+  return { l, h, billes, types, maxSol, elements, blocs: k === "x" ? [1, 3] : [0, 2], classe: k, portesUtiles: n >= ARRIVEE.mur };
 }
 
 /** Pose les éléments fixes de la spec (porte, tapis, tuyau, rampe vissée, bouton). */
@@ -150,10 +162,6 @@ function ajouter(spec) {
         f[B.cle(...ent)] = "E1"; f[B.cle(...s)] = "S1";
         for (const c of B.tuyaux({ fixes: f }).corps) if (f[c]) return false;
       }
-      if (e === "portes2") {               // deux portes de deux couleurs différentes
-        const coul = r.melange("rbv".slice(0, spec.billes).split("")).slice(0, 2);
-        for (const k of coul) { const c = prendre(([, y]) => y > 0 && y < h - 1); if (!c) return false; f[B.cle(...c)] = k; }
-      }
       if (e === "boutons2") {              // un bouton orange et sa porte orange (le violet est posé par le générateur)
         const o = prendre(([, y]) => y > 0 && y < h - 1), t = prendre(([, y]) => y > 1);
         if (!o || !t) return false; f[B.cle(...o)] = "P"; f[B.cle(...t)] = "Q";
@@ -163,7 +171,7 @@ function ajouter(spec) {
         for (let x = x0; x < x0 + lg; x++) { if (f[B.cle(x, y)]) return false; f[B.cle(x, y)] = d; prendre(([a, b]) => a === x && b === y); }
         const c = prendre(([, yy]) => yy > 0 && yy < y); if (!c) return false; f[B.cle(...c)] = "I";
       }
-      // le bouton est posé par le générateur (spec.bouton) ; la porte relais, après la construction (essai)
+      // le bouton est posé par le générateur (spec.bouton) ; les murs, après la construction (murer)
     }
   };
 }
@@ -175,25 +183,74 @@ function touche(niveau, solution, filtre) {
 
 const sans = (n, filtre) => ({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).filter(([, v]) => !filtre(v))) });
 
+const PORTES = ["r", "b", "v", "T", "Q"];
+const PORTE_DE = { rouge: "r", bleue: "b", verte: "v" };
+/** Pose un mur de portes sur un niveau construit (maquette_murs_de_portes, 24/12) : une rangée de blocs sur toute la largeur,
+ *  percée là où passe chaque bille de la solution.
+ *  - mur : chaque bille passe par la porte de sa couleur ;
+ *  - ouvrir : la bille 1 par sa porte, la bille 2 par une porte violette qu'ouvre un bouton sur le trajet de la bille 1 ;
+ *  - deuxmurs (3 billes) : en haut, un mur rouge, bleu, vert ; en bas, la bille 1 par sa porte, la 2 par une porte violette
+ *    (bouton sur le trajet de la 1), la 3 par une porte orange (bouton sur le trajet de la 2).
+ *  → true si le mur est posé (niveau modifié). */
+function murer(n, pieces, sorte, r) {
+  const noms = B.COULEURS.filter((c) => n[c]);
+  const et = B.simuler(n, pieces).etapes;
+  const vus = noms.map((_, i) => new Set(et.map((e) => e.billes[i]).filter((b) => b.y >= 0 && b.y < n.h).map((b) => B.cle(b.x, b.y))));
+  const f = n.fixes, occupe = (k) => f[k] || pieces.some((p) => B.cle(p.x, p.y) === k) || B.tuyaux(n).corps.has(k);
+  const traverse = (y) => {                       // la case où chaque bille croise la ligne y : une seule, libre, différente
+    const t = vus.map((v) => [...v].filter((k) => +k.split(",")[1] === y));
+    if (t.some((a) => a.length !== 1 || occupe(a[0]))) return null;
+    const ks = t.map((a) => a[0]); return new Set(ks).size === ks.length ? ks : null;
+  };
+  // la ligne du mur ne doit rien couper d'autre : aucune pièce ni élément sur la rangée
+  const rangee = (y) => [...Array(n.l).keys()].every((x) => { const k = B.cle(x, y);
+    return (!f[k] || f[k] === "#") && !pieces.some((p) => p.x === x && p.y === y) && !B.tuyaux(n).corps.has(k); });
+  const poser = (y, portes) => { for (let x = 0; x < n.l; x++) { const k = B.cle(x, y); if (!f[k]) f[k] = "#"; } Object.assign(f, portes); };
+  const avant = (i, y0, y1) => [...vus[i]].filter((k) => { const y = +k.split(",")[1]; return y > y0 && y < y1 && !occupe(k); });
+  const lignes = (de, a) => r.melange([...Array(Math.max(0, a - de + 1)).keys()].map((i) => de + i));
+  if (sorte === "mur" || (sorte === "deuxmurs" && noms.length < 3)) {
+    for (const y of lignes(2, n.h - 3)) { const t = traverse(y); if (t && rangee(y)) { poser(y, Object.fromEntries(t.map((k, i) => [k, PORTE_DE[noms[i]]]))); return true; } }
+    return false;
+  }
+  if (sorte === "ouvrir") {
+    for (const y of lignes(3, n.h - 2)) {
+      const t = traverse(y), b = t && rangee(y) && avant(0, 0, y);
+      if (!t || !b || !b.length) continue;
+      const portes = { [t[0]]: PORTE_DE[noms[0]], [t[1]]: "T" };
+      if (t[2]) portes[t[2]] = PORTE_DE[noms[2]];
+      poser(y, portes); f[r.choix(b)] = "O"; return true;
+    }
+    return false;
+  }
+  for (const y1 of lignes(2, 3)) for (const y2 of lignes(y1 + 2, n.h - 2)) {
+    const t1 = traverse(y1), t2 = traverse(y2);
+    if (!t1 || !t2 || !rangee(y1) || !rangee(y2)) continue;
+    const b0 = avant(0, y1, y2), b1 = avant(1, y1, y2).filter((k) => !b0.includes(k) || b0.length > 1);
+    if (!b0.length || !b1.length) continue;
+    poser(y1, Object.fromEntries(t1.map((k, i) => [k, PORTE_DE[noms[i]]])));
+    poser(y2, { [t2[0]]: "r", [t2[1]]: "T", [t2[2]]: "Q" });
+    const o = r.choix(b0); f[o] = "O";
+    const p = b1.filter((k) => k !== o); if (!p.length) return false;
+    f[r.choix(p)] = "P"; return true;
+  }
+  return false;
+}
+
 /** Un essai de construction pour la recette ; → niveau ou null. */
 function essai(spec, r) {
   const g = {
     l: spec.l, h: spec.h, billes: spec.billes, pieces: spec.types.length, types: spec.types, blocs: spec.blocs,
-    bouton: (spec.elements || []).includes("bouton") || (spec.elements || []).includes("boutons2"), ajouter: ajouter(spec), limite: 1,
+    bouton: ["bouton", "boutons2"].some((e) => (spec.elements || []).includes(e)), ajouter: ajouter(spec), limite: 1,
   };
   const brut = G.construire(g, r);
   if (!brut) return null;
-  if ((spec.elements || []).includes("relais")) {
-    // porte relais : sur une case où passe la bille 1, puis une autre bille (elle lui ouvre le passage)
-    const vus = brut.niveau.rouge && B.simuler(brut.niveau, brut.pieces).etapes.reduce((v, e) => { e.billes.forEach((b, i) => { if (b.y > 0 && b.y < spec.h - 1) (v[i] = v[i] || new Set()).add(B.cle(b.x, b.y)); }); return v; }, []);
-    const cases = vus ? [...vus[0]].filter((c) => vus.slice(1).some((v) => v && v.has(c)) && !brut.niveau.fixes[c] && !brut.pieces.some((p) => B.cle(p.x, p.y) === c)) : [];
-    if (!cases.length) return null;
-    brut.niveau.fixes[r.choix(cases)] = "x";
-  }
+  const mur = (spec.elements || []).find((e) => MURS.includes(e));
+  // le mur ne doit pas casser la solution (un tremplin a besoin de place au-dessus, par exemple)
+  if (mur && (!murer(brut.niveau, brut.pieces, mur, r) || !B.simuler(brut.niveau, brut.pieces).gagne)) return null;
   const n = G.affiner(brut.niveau, brut.pieces, { maxSol: spec.maxSol, limite: spec.limite || 4e5, tours: spec.classe === "defi" ? 40 : 30 }, r);
   if (!n) return null;
   const lim = spec.limite || 4e5;
-  if (B.simuler(n, []).gagne) return null;
+  if (B.simuler(n, []).gagne || !B.simuler(n, n.solution).gagne) return null;
   // à deux billes ou plus, au plus une tombe seule dans son trou
   const vide = B.simuler(n, []);
   if (spec.billes > 1 && Object.values(vide.raisons).filter((x) => x === "ok").length > (spec.seule ?? 1)) return null;   // défi : aucune
@@ -202,12 +259,13 @@ function essai(spec, r) {
   // chaque nouvelle pièce est nécessaire : remplacée par une rampe, plus de solution
   for (const t of ["rampeR", "rampeB", "verre"]) if (n.stock[t] && B.resoudreVite(n, { ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] }, lim).solutions.length) return null;
   for (const o of ["O", "P", "I"]) if (Object.values(n.fixes).includes(o) && B.resoudreVite(sans(n, (v) => v === o), n.stock, lim).solutions.length) return null;
-  // porte relais : redevenue une simple porte rouge, plus de solution
-  if (Object.values(n.fixes).includes("x") && B.resoudreVite({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).map(([c, v]) => [c, v === "x" ? "r" : v])) }, n.stock, lim).solutions.length) return null;
+  // dès le 54, chaque porte est indispensable : remplacée par un bloc, plus de solution (Sébastien, 23/12)
+  if (spec.portesUtiles) for (const c of Object.keys(n.fixes).filter((c) => PORTES.includes(n.fixes[c])))
+    if (B.resoudreVite({ ...n, fixes: { ...n.fixes, [c]: "#" } }, n.stock, lim).solutions.length) return null;
   // chaque élément posé sert : une bille y passe pendant la solution
   for (const e of spec.elements || []) {
     const filtre = { visse: (v) => v === "D" || v === "G", porte: (v) => "rbv".includes(v) && v !== "", tapis: (v) => v === "<" || v === ">", tuyau: (v) => v === "E1", bouton: (v) => v === "O",
-      portes2: (v) => "rbv".includes(v) && v !== "", relais: (v) => v === "x", boutons2: (v) => v === "P", inverseur: (v) => v === "I" }[e];
+      boutons2: (v) => v === "P", inverseur: (v) => v === "I", mur: (v) => "rbv".includes(v) && v !== "", ouvrir: (v) => v === "T", deuxmurs: (v) => v === "Q" }[e];
     if (!touche(n, n.solution, filtre)) return null;
   }
   return n;
@@ -285,9 +343,12 @@ function chercher(de, a) {
       const r = G.hasard(n * 100003 + tentative);
       // après beaucoup d'échecs, la recette s'assouplit un peu (un élément de moins, un peu plus de solutions)
       // puis, s'il le faut, la bascule redevient une rampe quand il y a déjà un tremplin
-      // porte relais, boutons de couleur, inverseur : contraintes fortes ; après 200 essais, l'élément disparaît
-      if (tentative > 200) spec = { ...spec, elements: (spec.elements || []).filter((e) => !["relais", "boutons2", "inverseur"].includes(e)) };
-      let s = tentative > 400 ? { ...spec, elements: (spec.elements || []).slice(0, 1), maxSol: spec.maxSol + (spec.classe === "defi" ? 0 : 1) } : spec;
+      // boutons de couleur, inverseur : contraintes fortes ; après 200 essais, l'élément disparaît
+      if (tentative > 200) spec = { ...spec, elements: (spec.elements || []).filter((e) => !["boutons2", "inverseur"].includes(e)) };
+      // un mur qui résiste : après 300 essais, le mur de portes simple prend sa place
+      if (tentative > 300) spec = { ...spec, elements: (spec.elements || []).map((e) => (MURS.includes(e) ? "mur" : e)) };
+      // (le mur de portes reste : c'est lui qu'on garde quand un élément disparaît)
+      let s = tentative > 400 ? { ...spec, elements: [...(spec.elements || [])].sort((a, b) => MURS.includes(b) - MURS.includes(a)).slice(0, 1), maxSol: spec.maxSol + (spec.classe === "defi" ? 0 : 1) } : spec;
       // défi : après 120 essais, la bascule redevient une rampe et l'élément disparaît (sinon trop long à trouver)
       if (tentative > 120 && s.classe === "defi") s = { ...s, types: s.types.map(() => "rampe"), elements: [] };
       if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };

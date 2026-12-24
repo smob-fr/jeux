@@ -296,18 +296,20 @@ const FICHES = {
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 1 }, fixes: { "0,0": "D" } }), pieces: [{ x: 1, y: 1, type: "rampeR", d: 1 }] },
   verre: { titre: "La rampe de verre", texte: "Elle marche comme une rampe, mais une seule fois : elle se brise après le passage d'une bille. La suivante tombe tout droit.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 }, fixes: { "2,0": "G" } }), pieces: [{ x: 1, y: 1, type: "verre", d: -1 }] },
-  portes: { titre: "Des portes de toutes les couleurs", texte: "Dans un même niveau, des portes rouges, bleues et vertes. Chaque bille ne traverse que les portes de sa couleur.",
-    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, fixes: { "0,1": "r", "1,1": "b", "2,1": "v" } }), pieces: [],
-    puis: { niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, fixes: { "0,1": "r", "1,1": "b", "2,1": "v" } }), pieces: [] } },
   boutons: { titre: "Les boutons de couleur", texte: "Chaque bouton n'ouvre que les portes de sa couleur : l'orange ouvre les portes orange, le violet les violettes.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, fixes: { "0,1": "P", "1,2": "Q", "2,2": "T" } }), pieces: [] },
   inverseur: { titre: "L'inverseur", texte: "Une bille qui passe sur le disque jaune retourne tous les tapis roulants du plateau, pour toutes les billes suivantes.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 0 }, fixes: { "1,1": "I", "1,2": ">" } }), pieces: [],
     puis: { niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, fixes: { "1,2": ">" } }), pieces: [] } },
-  relais: { titre: "La porte relais", texte: "Une porte de couleur cerclée d'or. Seule sa bille la traverse, mais une fois passée, la porte reste ouverte : les autres billes passent aussi.",
-    niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 0, arrivee: 2 }, fixes: { "1,1": "x", "0,0": "D" } }), pieces: [{ x: 1, y: 2, type: "bascule", d: -1 }] },
   orienter: { titre: "Tout est déjà posé", texte: "Les pièces sont à leur place et ne bougent pas. Touche-les pour les retourner, jusqu'à ce que chaque bille trouve son trou.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 2 } }), pieces: [{ x: 0, y: 0, type: "rampe", d: 1 }, { x: 1, y: 1, type: "rampe", d: 1 }] },
+  mur: { titre: "Le mur de portes", texte: "Un mur de blocs barre tout le plateau. Pour passer, chaque bille doit trouver une porte de sa couleur, ou une porte violette ouverte par le bouton.",
+    niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "r", "1,1": "#", "2,1": "b" } }), pieces: [],
+    puis: { niveau: demoNiveau({ rouge: { depart: 2, arrivee: 2 }, fixes: { "0,1": "r", "1,1": "#", "2,1": "b" } }), pieces: [] } },
+  ouvrir: { titre: "Ouvrir pour l'autre", texte: "La bille 1 passe sur le bouton : la porte violette s'ouvre, et la bille 2 peut traverser le mur. Sans le bouton, elle reste bloquée.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "O", "0,2": "r", "1,2": "#", "2,2": "T" } }), pieces: [] },
+  piege: { titre: "Attention aux pièges", texte: "Beaucoup de portes et deux boutons, mais tous ne servent pas : un bouton ouvre une porte qui ne mène nulle part de bon. À toi de trouver les seules portes à ouvrir.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "O", "0,2": "r", "1,2": "Q", "2,2": "T", "1,0": "P" } }), pieces: [] },
   bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre pour toutes : la porte disparaît, on passe par tous les côtés.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
@@ -701,25 +703,6 @@ function dessinerPorte(c, x, y, s, couleur) {      // une barrière de la couleu
   c.restore();
   rond(c, x, y, s * .13, "#fff4e0"); c.fillStyle = moyen; signe(c, couleur, x, y, s * .08);
 }
-/** Porte relais : une porte de couleur cerclée d'or. Quand sa bille l'a traversée, elle s'efface (pointillé) : toutes passent. */
-function dessinerRelais(c, x, y, s, couleur, ouvert) {
-  const [clair, moyen, fonce] = COUL[couleur];
-  if (ouvert) {
-    c.save(); c.setLineDash([s * .08, s * .06]); c.strokeStyle = moyen; c.lineWidth = s * .04;
-    c.beginPath(); c.roundRect(x - s * .44, y - s * .12, s * .88, s * .24, s * .1); c.stroke(); c.restore();
-    c.save(); c.globalAlpha = .35;
-    for (const i of [-1, 1]) boite(c, x + i * s * .42 - s * .05, y - s * .3, s * .1, s * .6, s * .04, "#9aa3aa");
-    c.restore();
-  } else {
-    c.save(); ombre(c, s);
-    for (const i of [-1, 1]) boite(c, x + i * s * .42 - s * .05, y - s * .3, s * .1, s * .6, s * .04, degrade(c, y - s * .3, y + s * .3, "#ffe08a", "#b9782f"));
-    boite(c, x - s * .42, y - s * .08, s * .84, s * .16, s * .07, degrade(c, y - s * .08, y + s * .08, clair, moyen, fonce));
-    c.restore();
-  }
-  rond(c, x, y, s * .16, "#ffd257"); rond(c, x, y, s * .12, "#fff4e0");
-  c.fillStyle = moyen; signe(c, couleur, x, y, s * .075);
-  if (ouvert) { c.strokeStyle = "#2a8a3e"; c.lineWidth = s * .035; c.lineCap = "round"; c.beginPath(); c.moveTo(x + s * .1, y - s * .2); c.lineTo(x + s * .15, y - s * .14); c.lineTo(x + s * .25, y - s * .27); c.stroke(); }
-}
 function dessinerTapis(c, x, y, s, d, gauche, droite) {   // tapis roulant : les chevrons avancent
   const y0 = y + s * .25, h = s * .22, L = x - s * .5 + (gauche ? 0 : s * .06), R = x + s * .5 - (droite ? 0 : s * .06);
   c.save(); ombre(c, s); boite(c, L, y0, R - L, h, gauche || droite ? 0 : h / 2, degrade(c, y0, y0 + h, "#4b555d", "#22282d")); c.restore();
@@ -884,7 +867,6 @@ function scene(c, n, v) {
     else if (t === "P") dessinerBouton(c, cx(x), cy(y), s, ouverte2, PAL.orange);
     else if (t === "I") dessinerInverseur(c, cx(x), cy(y), s, inv ? 1 : 0);
     else if (B.PORTE[t]) dessinerPorte(c, cx(x), cy(y), s, B.PORTE[t]);
-    else if (B.RELAIS[t]) dessinerRelais(c, cx(x), cy(y), s, B.RELAIS[t], !!etape && (f > .7 ? z : etape).relais.includes(B.cle(x, y)));
     else if (t === ">" || t === "<") dessinerTapis(c, cx(x), cy(y), s, (t === ">" ? 1 : -1) * (inv ? -1 : 1), tapis(x - 1, y), tapis(x + 1, y));
     else dessinerPiece(c, { type: "rampe", d: t === "D" ? 1 : -1 }, cx(x), cy(y), s, true);
   }
