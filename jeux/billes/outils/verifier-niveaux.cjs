@@ -21,6 +21,13 @@ const verifierPose = (n, i) => {
   if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « tout est posé »${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 };
+/** Niveau piège : → le bouton piège ("O" ou "P"), que ne touche aucune solution, si l'autre bouton est nécessaire. */
+const verifierPiege = (n) => {
+  const sols = B.resoudreVite(n, n.stock, LIM).solutions;
+  const touches = new Set(sols.flatMap((s) => B.simuler(n, s).etapes.flatMap((e) => e.billes.map((b) => n.fixes[B.cle(b.x, b.y)]))));
+  const faux = ["O", "P"].filter((o) => Object.values(n.fixes).includes(o) && !touches.has(o));
+  return sols.length && faux.length === 1 && ["O", "P"].some((o) => o !== faux[0] && touches.has(o)) ? faux[0] : null;
+};
 const verifier = (n, i) => {
   if (n.poses) return verifierPose(n, i);
   const pb = [], k = nbPieces(n);
@@ -37,10 +44,17 @@ const verifier = (n, i) => {
   if (coul && B.resoudreVite(n, { ...n.stock, rampeR: 0, rampeB: 0, rampe: (n.stock.rampe || 0) + coul }, LIM, 1).solutions.length) pb.push("la couleur des rampes ne sert pas");
   // un bouton (violet O, orange P) ou un inverseur (I) sert : sans lui, plus de solution
   const sansFixe = (o) => ({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).filter(([, v]) => v !== o)) });
+  // niveau piège : un des deux boutons ne sert jamais (aucune solution n'y passe), l'autre est nécessaire ; seules les
+  // portes du bon chemin sont indispensables
+  const piege = n.piege && verifierPiege(n);
+  if (n.piege && !piege) pb.push("piège : il faut un bouton qu'aucune solution ne touche et un bouton nécessaire");
   for (const [o, nom] of [["O", "le bouton"], ["P", "le bouton orange"], ["I", "l'inverseur"]])
-    if (Object.values(n.fixes).includes(o) && B.resoudreVite(sansFixe(o), n.stock, LIM, 1).solutions.length) pb.push(`${nom} n'est pas nécessaire`);
-  if (Object.values(n.fixes).includes("x") && B.resoudreVite({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).map(([c, v]) => [c, v === "x" ? "r" : v])) }, n.stock, LIM, 1).solutions.length)
-    pb.push("la porte relais ne sert pas (une porte rouge suffirait)");
+    if (o !== piege && Object.values(n.fixes).includes(o) && B.resoudreVite(sansFixe(o), n.stock, LIM, 1).solutions.length) pb.push(`${nom} n'est pas nécessaire`);
+  // dès le 54, chaque porte (rouge, bleue, verte, violette, orange) est indispensable : remplacée par un bloc, plus de
+  // solution (Sébastien, 23/12 : « il faudrait que le parcours passe quasi obligatoirement par ces portes »)
+  const utiles = new Set(n.piege ? B.simuler(n, n.solution).etapes.flatMap((e) => e.billes.map((b) => B.cle(b.x, b.y))) : []);
+  if (i >= 53) for (const c of Object.keys(n.fixes).filter((c) => "rbvTQ".includes(n.fixes[c]) && (!n.piege || utiles.has(c))))
+    if (B.resoudreVite({ ...n, fixes: { ...n.fixes, [c]: "#" } }, n.stock, LIM, 1).solutions.length) pb.push(`la porte ${c} n'est pas nécessaire`);
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
   if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
   if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
@@ -57,7 +71,7 @@ if (NIVEAUX.length !== 100) echecs++;
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
-  "x": "relais", "y": "relais", "z": "relais", "P": "boutons", "Q": "boutons", "I": "inverseur" };
+  "P": "boutons", "Q": "boutons", "I": "inverseur" };
 const FICHE_PIECE = { rampeR: "couleur", rampeB: "couleur" };
 NIVEAUX.forEach((n, i) => {
   const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe").map((t) => FICHE_PIECE[t] || t),
@@ -94,8 +108,6 @@ for (const [nom, obtenu, attendu] of [
   ["rampe de couleur : elle écarte la bille de sa couleur", trajetDe({ rouge: { depart: 1, arrivee: 2 } }, [{ x: 1, y: 1, type: "rampeR", d: 1 }]), "1,-1 1,0 1,1 2,2 2,3 2,4 2,5"],
   ["rampe de couleur : les autres passent au travers", trajetDe({ bleue: { depart: 1, arrivee: 1 } }, [{ x: 1, y: 1, type: "rampeR", d: 1 }]), "1,-1 1,0 1,1 1,2 1,3 1,4 1,5"],
   ["rampe de verre : elle se brise après une bille", trajetDe({ fixes: { "2,0": "G" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 } }, [{ x: 1, y: 1, type: "verre", d: -1 }]).split(" ").slice(-5).join(" "), "0,5|1,1 0,5|1,2 0,5|1,3 0,5|1,4 0,5|1,5"],
-  ["porte relais : fermée pour les autres billes avant le passage de la sienne", trajetDe({ fixes: { "1,2": "x" }, bleue: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,1 1,1!porte"],
-  ["porte relais : ouverte pour toutes après sa bille", B.simuler({ l: 3, h: 4, fixes: { "1,1": "x", "0,0": "D" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 0, arrivee: 2 } }, [{ x: 1, y: 2, type: "bascule", d: -1 }]).gagne ? "oui" : "non", "oui"],
   ["bouton orange : il n'ouvre que la porte orange", B.simuler({ l: 3, h: 4, fixes: { "0,1": "P", "1,2": "Q", "2,2": "T" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }, []).arrets.verte || "", "trappe"],
   ["inverseur : il retourne les tapis", trajetDe({ fixes: { "1,1": "I", "1,2": ">" }, rouge: { depart: 1, arrivee: 0 } }), "1,-1 1,0 1,1 1,2 0,2 0,3 0,4 0,5"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
