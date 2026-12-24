@@ -9,6 +9,7 @@
 import { config } from "./config.js";
 import { estNatif, plateforme, plugin } from "./plateforme.js";
 import { Stats } from "./stats.js";
+import { ecranPromo } from "./promo.js";
 
 /** Règles de fréquence par défaut des interstitielles. Un jeu peut seulement les rendre plus douces. */
 export const REGLES_INTERSTITIELLE = { toutesLes: 3, delaiMin: 120, aPartirDuNiveau: 4 };
@@ -149,33 +150,35 @@ function prochainJeu() {
   ecrireAutopromo({ ...etat, tour: (etat.tour || 0) + 1 });
   return j;
 }
-/** Écran par défaut (le jeu peut le remplacer par Ads.ecranPromo) : résout true si le joueur veut découvrir le jeu. */
-function ecranPromoKit(j) {
-  return new Promise((resolve) => {
-    const el = document.createElement("div");
-    el.className = "kit-pub kit-promo";
-    el.innerHTML = `<div class="kit-pub-boite"><small>Un autre jeu de l'équipe</small>
-      ${j.icone ? `<img class="kit-promo-icone" alt="" width="96" height="96">` : ""}
-      <h3></h3><p class="kit-promo-texte"></p>
-      <button class="kit-btn" data-oui>Découvrir ▶</button> <button class="kit-btn kit-promo-non" data-non>Plus tard</button></div>`;
-    if (j.icone) el.querySelector("img").src = j.icone;
-    el.querySelector("h3").textContent = j.nom;
-    el.querySelector(".kit-promo-texte").textContent = j.accroche;
-    document.body.appendChild(el);
-    const fin = (oui) => { el.remove(); resolve(oui); };
-    el.querySelector("[data-oui]").onclick = () => fin(true);
-    el.querySelector("[data-non]").onclick = () => fin(false);
-  });
+/**
+ * Compte les interstitielles, d'un lancement à l'autre : une partie courte n'en montre qu'une ou deux, et
+ * un compteur remis à zéro à chaque lancement n'arriverait presque jamais à celle de l'autopromotion.
+ */
+function compterInterstitielle() {
+  const etat = lireAutopromo();
+  interstitiellesMontrees = (etat.interstitielles ?? interstitiellesMontrees) + 1;
+  ecrireAutopromo({ ...etat, interstitielles: interstitiellesMontrees });
+  return interstitiellesMontrees;
 }
-/** Montre la fiche d'un autre jeu. Résout true si une fiche a été montrée. */
+/** Montre un autre jeu de l'équipe. Résout true si un jeu a été montré. */
 async function montrerAutopromo(Ads, levelNumber) {
-  const ecran = Ads.ecranPromo || (globalThis.document ? ecranPromoKit : null);
+  const ecran = Ads.ecranPromo || (globalThis.document
+    ? (jeu) => ecranPromo(jeu, {
+      parent: Ads.parentPromo?.(),
+      surDemo: (ouverte) => {
+        if (ouverte) Stats.track("promo_demo", { cible: jeu.id });
+        Ads.surDemo?.(ouverte);
+      },
+    })
+    : null);
   const j = ecran && prochainJeu();
   if (!j) return false;
   Stats.track("promo_vue", { cible: j.id, level: levelNumber });
-  const oui = await ecran(j);
+  let oui = false;
+  // une promo en panne ne doit jamais empêcher de passer au niveau suivant
+  try { oui = await ecran(j); } catch (e) { console.warn("Autopromotion", e); }
   if (oui) {
-    Stats.track("promo_clic", { cible: j.id });
+    Stats.track("promo_clic", { cible: j.id, via: typeof oui === "string" ? oui : "fiche" });
     const etat = lireAutopromo();
     ecrireAutopromo({ ...etat, clics: { ...(etat.clics || {}), [j.id]: Date.now() } });
     try { globalThis.open?.(lienJeu(j), "_blank"); } catch (e) { /* pas de navigateur */ }
@@ -229,9 +232,14 @@ export const Ads = {
 
   /**
    * Écran de l'autopromotion, remplaçable par le jeu : (jeu) → Promise<true si le joueur veut le découvrir>.
-   * jeu = { id, nom, accroche, icone (image data:), web, android, ios }. Par défaut : une fenêtre du kit.
+   * jeu = { id, nom, accroche, icone (image data:), video, affiche, demo, web, android, ios }.
+   * Par défaut : l'écran du kit (promo.js), avec la vidéo du jeu et sa démo jouable.
    */
   ecranPromo: null,
+  /** Où poser l'écran du kit : () => élément. Par défaut, body (Max : son conteneur, qui pivote avec le jeu). */
+  parentPromo: null,
+  /** (ouverte) => … : une démo jouable s'ouvre ou se ferme. Elle a ses propres sons : le jeu coupe sa musique. */
+  surDemo: null,
 
   /** Vrai entre showBanner() et hideBanner() (utile aux tests et au débogage). */
   get bannerShown() { return bannerWanted; },
@@ -317,8 +325,8 @@ export const Ads = {
     lastAdAt = Date.now();
     // une fois sur `autopromo.toutesLes` : un autre jeu de l'équipe à la place de la pub de la régie
     const promo = { ...REGLES_AUTOPROMO, ...(config().autopromo || {}) };
-    interstitiellesMontrees++;
-    if (promo.toutesLes > 0 && interstitiellesMontrees % promo.toutesLes === 0 && await montrerAutopromo(this, levelNumber)) return true;
+    const numero = compterInterstitielle();
+    if (promo.toutesLes > 0 && numero % promo.toutesLes === 0 && await montrerAutopromo(this, levelNumber)) return true;
     Stats.track("ad_interstitial", { level: levelNumber });
     if (!estNatif()) { await this.simulateur.pub({ title: "Pub interstitielle", seconds: 3, closable: false }); return true; }
     if (!canRequestAds) return montrerAutopromo(this, levelNumber);

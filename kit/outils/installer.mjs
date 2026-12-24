@@ -3,13 +3,14 @@
 //
 //   node kit/outils/installer.mjs <dossier du jeu> <destination>            modules ES
 //   node kit/outils/installer.mjs <dossier du jeu> <destination> --global   un seul script classique
+//   … --promo=<dossier web> : copie aussi les vidéos et les démos des autres jeux dans <dossier web>/promo/
 //
 // Modules ES : copie kit/*.js et kit/styles/ dans <destination>, plus jeu.js (export default de jeu.json).
 //   Le jeu fait : import JEU from "../kit/jeu.js"; import { configurer, … } from "../kit/index.js"; configurer(JEU);
 // Global : écrit <destination>/kit.js (définit window.Kit, déjà configuré avec jeu.json) et
 //   <destination>/kit.css, à inclure avec <script src> et <link>, ou à intégrer dans un fichier unique.
 // Les copies installées sont générées : ne jamais les modifier, ni les versionner.
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,8 +24,9 @@ export const SITE = "https://smob-fr.github.io/jeux/";
  * Lit jeux/<nom>/jeu.json et y ajoute `autopromo.jeux` : les autres jeux du dépôt qui ont une section
  * `autopromo` (nom, accroche, icône intégrée, liens web et stores). Le kit les montre de temps en temps
  * à la place d'une interstitielle (Ads.maybeInterstitial).
+ * medias : ajoute les adresses de leur vidéo et de leur démo, copiées à part par copierPromos().
  */
-export function lireJeu(dossierJeu) {
+export function lireJeu(dossierJeu, { medias = false } = {}) {
   const jeu = JSON.parse(readFileSync(join(dossierJeu, "jeu.json"), "utf8"));
   const racine = dirname(resolve(dossierJeu));
   const autres = [];
@@ -39,6 +41,8 @@ export function lireJeu(dossierJeu) {
     try { icone = "data:image/png;base64," + readFileSync(join(dj, cfg.autopromo.icone)).toString("base64"); } catch (e) { /* sans icône */ }
     autres.push({
       id: cfg.id, nom: cfg.nom, accroche: cfg.autopromo.accroche || cfg.description || "", icone,
+      ...(medias && existsSync(join(dj, "promo", "video.mp4"))
+        ? { video: `promo/${dossier}/video.mp4`, affiche: `promo/${dossier}/affiche.jpg`, demo: `promo/${dossier}/demo.html` } : {}),
       web: `${SITE}${dossier}/`,
       // liens des stores : seulement quand le jeu y est publié (autopromo.android : true, autopromo.ios : identifiant App Store)
       android: cfg.autopromo.android && appId ? `https://play.google.com/store/apps/details?id=${appId}` : "",
@@ -47,6 +51,18 @@ export function lireJeu(dossierJeu) {
   }
   jeu.autopromo = { ...(jeu.autopromo || {}), jeux: autres };
   return jeu;
+}
+
+/** Copie la vidéo, l'affiche et la démo des autres jeux dans <dossierWeb>/promo/<dossier>/. */
+export function copierPromos(dossierJeu, dossierWeb) {
+  const racine = dirname(resolve(dossierJeu)), dest = join(dossierWeb, "promo");
+  rmSync(dest, { recursive: true, force: true });
+  for (const j of lireJeu(dossierJeu, { medias: true }).autopromo.jeux) {
+    if (!j.video) continue;
+    const dossier = j.video.split("/")[1];
+    mkdirSync(join(dest, dossier), { recursive: true });
+    for (const f of ["video.mp4", "affiche.jpg", "demo.html"]) cpSync(join(racine, dossier, "promo", f), join(dest, dossier, f));
+  }
 }
 
 /** Modules du kit (sans index.js), dans l'ordre de leurs dépendances. */
@@ -135,12 +151,15 @@ export function installerGlobal(jeu, dest) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const global = args.includes("--global");
+  // --promo=<dossier web> : y copie aussi les vidéos et les démos des autres jeux (autopromotion)
+  const promo = args.find((a) => a.startsWith("--promo="))?.slice("--promo=".length);
   const [dossierJeu, dest] = args.filter((a) => !a.startsWith("--"));
   if (!dossierJeu || !dest) {
-    console.error("Usage : node kit/outils/installer.mjs <dossier du jeu> <destination> [--global]");
+    console.error("Usage : node kit/outils/installer.mjs <dossier du jeu> <destination> [--global] [--promo=<dossier web>]");
     process.exit(2);
   }
-  const jeu = lireJeu(resolve(dossierJeu));
+  const jeu = lireJeu(resolve(dossierJeu), { medias: !!promo });
+  if (promo) copierPromos(resolve(dossierJeu), resolve(promo));
   if (global) installerGlobal(jeu, resolve(dest));
   else installerModules(jeu, resolve(dest));
   console.log(`Kit installé pour ${jeu.nom} dans ${dest} (${global ? "script global" : "modules ES"})`);

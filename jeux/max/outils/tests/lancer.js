@@ -22,7 +22,7 @@ const { chromium, devices } = playwright;
 
 const RACINE = path.resolve(__dirname, "..", "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json",
-  ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".css": "text/css" };
+  ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".css": "text/css", ".mp4": "video/mp4", ".jpg": "image/jpeg" };
 
 function serveur() {
   return new Promise((ok) => {

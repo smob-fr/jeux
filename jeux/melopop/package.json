@@ -1,10 +1,10 @@
 {
   "name": "melopop",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "private": true,
   "description": "Mélo Pop — jeu de match-3 musical (Capacitor + AdMob)",
   "scripts": {
-    "build": "node ../../kit/outils/installer.mjs . www/kit",
+    "build": "node ../../kit/outils/installer.mjs . www/kit --promo=www",
     "serve": "npm run build && npx --yes http-server www -p 8080 -c-1",
     "test": "npm run build && node tests/e2e.mjs",
     "add:android": "npm run build && npx cap add android && npm run admob:config",

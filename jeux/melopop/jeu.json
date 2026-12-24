@@ -1,7 +1,7 @@
 {
   "id": "melopop",
   "nom": "Mélo Pop",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "statut": "production",
   "description": "Aligne les notes, compose ta mélodie : 60 niveaux de match-3 musical.",
   "statistiques": {
@@ -106,7 +106,7 @@
   "autopromo": {
     "accroche": "Aligne les notes de couleur et compose ta mélodie : 60 niveaux de match-3 musical.",
     "icone": "www/icons/icon-192.png",
-    "android": false,
+    "android": true,
     "ios": ""
   }
 }

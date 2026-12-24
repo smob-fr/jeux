@@ -4,6 +4,7 @@
 export { configurer, config } from "./config.js";
 export { estNatif, plateforme, plugin } from "./plateforme.js";
 export { Ads, REGLES_INTERSTITIELLE, REGLES_AUTOPROMO } from "./ads.js";
+export { ecranPromo } from "./promo.js";
 export { Store } from "./store.js";
 export { Stats, uuidv7, SESSION_MAX_PAUSE } from "./stats.js";
 export { Notify, rappelsStandard, horsHeuresCalmes, HEURES_CALMES, CANAL } from "./notify.js";
