@@ -390,6 +390,8 @@ function doublerPorte(n, num) {
     const k = n2.solution.length;
     if (B.resoudreVite(n2, n2.stock, 4e5, 1, k - 1).solutions.length) continue;
     if (B.resoudreVite(sans(n2, (v) => v === "O"), n2.stock, 4e5, 1).solutions.length) continue;
+    // dès le 54, chaque case de la porte doit rester indispensable (sinon niveaux 105 et 170 de la 0.9.0)
+    if (num >= ARRIVEE.mur && [t, c].some((q) => B.resoudreVite({ ...n2, fixes: { ...n2.fixes, [q]: "#" } }, n2.stock, 4e5, 1).solutions.length)) continue;
     return n2;
   }
   return n;
