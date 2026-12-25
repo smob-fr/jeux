@@ -91,6 +91,21 @@ const IDENTITES2 = {
   "2-9": { nom: "Le Brouillard du Soir", decor: "brouillard", objets: { tremplin: 1, poudre: 2, glace: 2 } },
   "2-10": { nom: "Le Village des Pingouins", decor: "village", objets: { tremplin: 2, poudre: 2, glace: 3 } },
 };
+// Monde 1 (0.32.0, maquette validée) : un nom et un décor lointain par niveau, sous le ciel bleu de jour ; pas d'objets
+// (on y apprend la glisse).
+const IDENTITES1 = {
+  "1-1": { nom: "La Petite Plage", decor: "plage" },
+  "1-2": { nom: "Les Icebergs", decor: "icebergs" },
+  "1-3": { nom: "La Colonie", decor: "colonie" },
+  "1-4": { nom: "Le Camp des Explorateurs", decor: "camp" },
+  "1-5": { nom: "Le Brise-Glace", decor: "brisglace" },
+  "1-6": { nom: "Les Morses", decor: "morses" },
+  "1-7": { nom: "La Station Météo", decor: "meteo" },
+  "1-8": { nom: "Les Ours Blancs", decor: "ours" },
+  "1-9": { nom: "Les Montagnes Blanches", decor: "montagnes" },
+  "1-10": { nom: "La Fête de la Banquise", decor: "fete" },
+};
+for (const [id, identite] of Object.entries(IDENTITES1)) Object.assign(PREMIERS[id], identite);
 const r1 = (v) => Math.round(v), r2 = (v) => Math.round(v * 100) / 100;
 for (let i = 1; i <= 10; i++) {
   const id = `2-${i}`, t = (i - 1) / 9;

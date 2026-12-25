@@ -892,14 +892,15 @@ function drawFalaise(t, meltS) {
 
 /* ---------------- Dessin ---------------- */
 const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, s: 0.3 + Math.random() * 0.7 }));
-/* ---------------- Décor lointain de chaque niveau (monde 2, 0.31.0) ----------------
+/* ---------------- Décor lointain de chaque niveau (monde 2 en 0.31.0, monde 1 en 0.32.0) ----------------
    Une couche en parallaxe derrière les collines, propre au niveau (niveau.decor) : on reconnaît le niveau à son
    paysage. Dessinée en coordonnées d'écran ; chaque élément revient tous les `P` px d'écran, avec un tirage fixe
    par élément (h(i)) pour varier les tailles. */
 const hDec = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 function drawMerLointaine(sky, yb, k) {
-  ctx.fillStyle = rgb(mix(sky.far, [120, 90, 150], 0.5), 0.75); ctx.fillRect(0, yb - 4 * k, W, H - yb + 4 * k);
-  ctx.strokeStyle = "rgba(255,230,200,.45)"; ctx.lineWidth = 1.5 * k;
+  const jour = !g.niveau || g.niveau.ciel === 0;   // monde 1 : mer bleue ; monde 2 : mer mauve du couchant
+  ctx.fillStyle = rgb(mix(sky.far, jour ? [60, 130, 195] : [120, 90, 150], 0.5), 0.75); ctx.fillRect(0, yb - 4 * k, W, H - yb + 4 * k);
+  ctx.strokeStyle = jour ? "rgba(255,255,255,.5)" : "rgba(255,230,200,.45)"; ctx.lineWidth = 1.5 * k;
   for (let i = 0; i < 7; i++) { const x = W * 0.62 + Math.sin(i * 2.1) * 30 * k; ctx.beginPath(); ctx.moveTo(x - (40 - i * 4) * k, yb + (2 + i * 6) * k); ctx.lineTo(x + (40 - i * 4) * k, yb + (2 + i * 6) * k); ctx.stroke(); }
 }
 function falaiseLoin(x, yb, w, h, c) {
@@ -916,7 +917,102 @@ function sapin(x, yb, h, c) {
   ctx.fillStyle = "rgba(255,248,240,.85)";   // neige sur les branches
   for (const [f, l] of [[0.35, 0.22], [0.62, 0.3], [0.9, 0.38]]) { ctx.beginPath(); ctx.ellipse(x, yb - h + h * f - h * 0.05, h * l * 0.7, h * 0.035, 0, 0, Math.PI * 2); ctx.fill(); }
 }
+/** Un manchot debout, vu de loin (colonie, fête). */
+function manchotLoin(x, yb, s) {
+  ctx.fillStyle = "#1d2b44"; ctx.beginPath(); ctx.ellipse(x, yb - 8 * s, 4 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x + 1.2 * s, yb - 7 * s, 2.3 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ff9d2e"; ctx.fillRect(x + 2 * s, yb - 14 * s, 3 * s, 1.5 * s);
+}
 const DECORS = {
+  // ---- Monde 1 (0.32.0) : ciel bleu de jour ----
+  plage: { P: 380, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#cdc4b8"; ctx.beginPath(); ctx.ellipse(x, yb + 4 * k, 170 * k, 12 * k, 0, Math.PI, 0); ctx.fill();
+    for (let j = 0; j < 16; j++) { ctx.fillStyle = ["#9e9488", "#b7aea2", "#857c71"][(i + j) % 3]; ctx.beginPath(); ctx.ellipse(x - 120 * k + j * 16 * k, yb - (1 + 3 * hDec(i * 16 + j)) * k, 4.5 * k, 2.8 * k, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = "#3c4a5c"; ctx.lineWidth = 1.6 * k;   // mouettes qui planent (battement lent)
+    for (let j = 0; j < 2; j++) {
+      const mx = x - 60 * k + j * 90 * k + Math.sin(t / 2600 + i + j) * 20 * k, my = yb - (90 + 40 * hDec(i + j * 5)) * k + Math.sin(t / 1900 + j) * 6 * k, a = 4 + Math.sin(t / 500 + j * 2) * 2;
+      ctx.beginPath(); ctx.moveTo(mx - 9 * k, my); ctx.quadraticCurveTo(mx - 4 * k, my - a * k, mx, my); ctx.quadraticCurveTo(mx + 4 * k, my - a * k, mx + 9 * k, my); ctx.stroke();
+    }
+  } },
+  icebergs: { P: 380, mer: true, el(x, yb, k, i) {
+    const w = (90 + 80 * hDec(i)) * k, h = (40 + 60 * hDec(i + 3)) * k;
+    const gl = ctx.createLinearGradient(0, yb - h, 0, yb); gl.addColorStop(0, "#f4fbff"); gl.addColorStop(1, "#a9d6f2");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(x - w / 2, yb); ctx.lineTo(x - w * 0.3, yb - h * 0.7); ctx.lineTo(x - w * 0.05, yb - h); ctx.lineTo(x + w * 0.2, yb - h * 0.78); ctx.lineTo(x + w / 2, yb); ctx.fill();
+    ctx.fillStyle = "rgba(120,180,220,.45)"; ctx.beginPath(); ctx.moveTo(x - w * 0.05, yb - h); ctx.lineTo(x + w * 0.2, yb - h * 0.78); ctx.lineTo(x + w / 2, yb); ctx.lineTo(x + w * 0.1, yb); ctx.fill();
+  } },
+  colonie: { P: 260, mer: true, el(x, yb, k, i) {
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 135 * k, yb - 6 * k, 270 * k, 10 * k);
+    for (let j = 0; j < 18; j++) manchotLoin(x - 125 * k + j * 14 * k + hDec(i * 18 + j) * 6 * k, yb - 4 * k - hDec(i * 18 + j + 7) * 5 * k, (0.75 + 0.35 * hDec(i * 18 + j + 3)) * k);
+  } },
+  camp: { P: 360, dx: 0.55, mer: false, el(x, yb, k, i) {
+    for (const [d, c] of [[-120, "#ff8a3d"], [-70, "#ffcf4d"], [-22, "#ff8a3d"]]) {
+      const tx = x + d * k; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(tx - 24 * k, yb); ctx.lineTo(tx, yb - 32 * k); ctx.lineTo(tx + 24 * k, yb); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.moveTo(tx - 5 * k, yb); ctx.lineTo(tx, yb - 15 * k); ctx.lineTo(tx + 5 * k, yb); ctx.fill();
+    }
+    ctx.strokeStyle = "#5a3d24"; ctx.lineWidth = 2.2 * k; ctx.beginPath(); ctx.moveTo(x + 25 * k, yb); ctx.lineTo(x + 25 * k, yb - 56 * k); ctx.stroke();
+    ctx.fillStyle = "#e0505a"; ctx.beginPath(); ctx.moveTo(x + 25 * k, yb - 56 * k); ctx.lineTo(x + 53 * k, yb - 49 * k); ctx.lineTo(x + 25 * k, yb - 42 * k); ctx.fill();
+    ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.moveTo(x + 60 * k, yb - 2 * k); ctx.lineTo(x + 112 * k, yb - 2 * k); ctx.quadraticCurveTo(x + 120 * k, yb - 2 * k, x + 118 * k, yb - 11 * k); ctx.stroke();
+    ctx.fillStyle = "#a0522d"; ctx.fillRect(x + 65 * k, yb - 13 * k, 40 * k, 9 * k);
+  } },
+  brisglace: { P: 400, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#eef8ff"; for (let j = 0; j < 5; j++) ctx.fillRect(x + (90 + j * 20) * k, yb - (1 + 4 * hDec(i + j)) * k, 15 * k, 5 * k);   // plaques de glace cassée
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.moveTo(x - 90 * k, yb - 24 * k); ctx.lineTo(x + 80 * k, yb - 24 * k); ctx.lineTo(x + 64 * k, yb + 3 * k); ctx.lineTo(x - 74 * k, yb + 3 * k); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(x - 40 * k, yb - 47 * k, 72 * k, 23 * k);
+    ctx.fillStyle = "#2c3e50"; for (let j = 0; j < 5; j++) ctx.fillRect(x - 34 * k + j * 13 * k, yb - 41 * k, 7 * k, 6 * k);
+    ctx.fillStyle = "#e67e22"; ctx.fillRect(x - 10 * k, yb - 68 * k, 14 * k, 21 * k);
+    for (let j = 0; j < 3; j++) { const f = (t / 3500 + j / 3) % 1; ctx.fillStyle = `rgba(230,235,245,${0.8 * (1 - f)})`; ctx.beginPath(); ctx.arc(x - 3 * k + f * 30 * k, yb - 74 * k - f * 50 * k, (6 + f * 9) * k, 0, Math.PI * 2); ctx.fill(); }
+  } },
+  morses: { P: 320, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#eef8ff"; ctx.beginPath(); ctx.ellipse(x, yb + 3 * k, 115 * k, 13 * k, 0, Math.PI, 0); ctx.fill();
+    for (const [d, s] of [[-50, 1], [5, 1.2], [55, 0.8]]) {
+      const mx = x + d * k, sk = s * k, r = Math.sin(t / 2200 + d) * 1.5 * sk;   // respiration lente
+      ctx.fillStyle = "#a9785a"; ctx.beginPath(); ctx.ellipse(mx, yb - 12 * sk, 23 * sk, 11 * sk + r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 19 * sk, yb - 20 * sk, 8 * sk, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fffbe8"; ctx.fillRect(mx + 19 * sk, yb - 16 * sk, 1.8 * sk, 9 * sk); ctx.fillRect(mx + 23 * sk, yb - 16 * sk, 1.8 * sk, 9 * sk);
+      ctx.fillStyle = "#3b2a20"; ctx.beginPath(); ctx.arc(mx + 22 * sk, yb - 23 * sk, 1.2 * sk, 0, Math.PI * 2); ctx.fill();
+    }
+  } },
+  meteo: { P: 330, dx: 0.55, mer: false, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#e74c3c"; ctx.fillRect(x - 100 * k, yb - 32 * k, 54 * k, 32 * k); ctx.fillStyle = "#fff"; ctx.fillRect(x - 102 * k, yb - 37 * k, 58 * k, 6 * k);
+    ctx.fillStyle = "#ffd84d"; ctx.fillRect(x - 90 * k, yb - 24 * k, 11 * k, 9 * k); ctx.fillStyle = "#7a2e25"; ctx.fillRect(x - 66 * k, yb - 22 * k, 11 * k, 22 * k);
+    ctx.strokeStyle = "#5c6b7a"; ctx.lineWidth = 2.2 * k; ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x, yb - 66 * k); ctx.stroke();
+    ctx.lineWidth = 3 * k; for (let j = 0; j < 3; j++) { const a = j * 2.094 + t / 1400; ctx.beginPath(); ctx.moveTo(x, yb - 66 * k); ctx.lineTo(x + Math.cos(a) * 24 * k, yb - 66 * k + Math.sin(a) * 24 * k); ctx.stroke(); }
+    const by = yb - (110 + 10 * Math.sin(t / 3000 + i)) * k, bx = x + 80 * k + Math.sin(t / 4000 + i) * 8 * k;   // ballon-sonde qui se balance
+    ctx.strokeStyle = "rgba(80,90,100,.6)"; ctx.lineWidth = 1 * k; ctx.beginPath(); ctx.moveTo(x + 70 * k, yb); ctx.lineTo(bx, by + 14 * k); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(bx, by, 12 * k, 14 * k, 0, 0, Math.PI * 2); ctx.fill();
+  } },
+  ours: { P: 320, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 200 * k, yb - 5 * k, 400 * k, 9 * k);
+    for (const [d, s] of [[0, 1], [52, 0.6]]) {
+      const ox = x + d * k, sk = s * k, p = Math.sin(t / 700 + d) * 2 * sk;   // pas tranquilles
+      ctx.fillStyle = "#fbf7ea"; ctx.beginPath(); ctx.ellipse(ox, yb - 19 * sk, 27 * sk, 13 * sk, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ox + 25 * sk, yb - 25 * sk, 10 * sk, 7 * sk, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ox + 21 * sk, yb - 31 * sk, 3 * sk, 0, Math.PI * 2); ctx.fill();
+      for (const [dd, ph] of [[-17, 1], [-7, -1], [8, -1], [17, 1]]) ctx.fillRect(ox + dd * sk + ph * p, yb - 11 * sk, 6 * sk, 11 * sk);
+      ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(ox + 34 * sk, yb - 26 * sk, 1.7 * sk, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(ox + 26 * sk, yb - 28 * sk, 1.2 * sk, 0, Math.PI * 2); ctx.fill();
+    }
+  } },
+  montagnes: { P: 230, mer: false, el(x, yb, k, i) {
+    const h = (90 + 60 * hDec(i)) * k, w = (180 + 80 * hDec(i + 2)) * k;
+    ctx.fillStyle = hDec(i + 4) < 0.5 ? "#8fb3d1" : "#9dbedb"; ctx.beginPath(); ctx.moveTo(x - w / 2, yb); ctx.lineTo(x, yb - h); ctx.lineTo(x + w / 2, yb); ctx.fill();
+    ctx.fillStyle = "rgba(60,100,140,.18)"; ctx.beginPath(); ctx.moveTo(x, yb - h); ctx.lineTo(x + w / 2, yb); ctx.lineTo(x + w * 0.1, yb); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x - w * 0.17 * h / w * 1.6, yb - h * 0.66); ctx.lineTo(x, yb - h); ctx.lineTo(x + w * 0.17 * h / w * 1.6, yb - h * 0.66);
+    ctx.lineTo(x + w * 0.05, yb - h * 0.72); ctx.lineTo(x, yb - h * 0.63); ctx.lineTo(x - w * 0.06, yb - h * 0.72); ctx.fill();
+  } },
+  fete: { P: 300, mer: true, el(x, yb, k, i, sky, t) {
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 150 * k, yb - 5 * k, 300 * k, 9 * k);
+    for (let j = 0; j < 14; j++) { const s = Math.max(0, Math.sin(t / 380 + j * 1.7 + i)) * 2 * k;   // ils sautillent en applaudissant
+      manchotLoin(x - 140 * k + j * 20 * k + hDec(i * 14 + j) * 6 * k, yb - 3 * k - s, (0.8 + 0.25 * hDec(i * 14 + j + 5)) * k); }
+    const P = this.P * k, fy = yb - 120 * k;   // fanions jusqu'à l'élément suivant
+    ctx.strokeStyle = "#6b4a2b"; ctx.lineWidth = 1.2 * k; ctx.beginPath(); ctx.moveTo(x, fy); ctx.quadraticCurveTo(x + P / 2, fy + 30 * k, x + P, fy); ctx.stroke();
+    for (let j = 0; j < 9; j++) { const f = (j + 0.5) / 9, px = x + P * f, py = fy + Math.sin(Math.PI * f) * 15 * k; ctx.fillStyle = ["#e74c3c", "#ffcf4d", "#3d8bff", "#2ecc71"][(i + j) % 4]; ctx.beginPath(); ctx.moveTo(px - 5 * k, py); ctx.lineTo(px + 5 * k, py); ctx.lineTo(px, py + 11 * k); ctx.fill(); }
+    // un feu d'artifice qui s'ouvre doucement de temps en temps (cycle de 4 s, sans flash)
+    const f = ((t / 4000) + hDec(i)) % 1;
+    if (f < 0.6) { const r = (8 + f * 40) * k, a0 = 1 - f / 0.6, c = ["255,207,77", "255,122,182", "120,200,255"][i % 3], cx = x + 40 * k, cy = yb - (170 + 30 * hDec(i + 1)) * k;
+      ctx.strokeStyle = `rgba(${c},${0.85 * a0})`; ctx.lineWidth = 2 * k;
+      for (let j = 0; j < 12; j++) { const a = j * 0.5236; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.45, cy + Math.sin(a) * r * 0.45); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); } }
+  } },
+  // ---- Monde 2 (0.31.0) : couchant ----
   fjord: { P: 520, mer: true, el(x, yb, k, i, sky) { falaiseLoin(x - 260 * k, yb, (320 + 120 * hDec(i)) * k, (150 + 80 * hDec(i + 7)) * k, rgb(mix(sky.far, [120, 60, 100], 0.35), 0.85)); } },
   phare: { P: 640, mer: true, el(x, yb, k, i, sky, t) {
     falaiseLoin(x - 150 * k, yb, 260 * k, 90 * k, rgb(mix(sky.far, [120, 60, 100], 0.35), 0.85));
@@ -1022,7 +1118,8 @@ function drawDecor(t, sky) {
   const k = Math.max(0.6, Math.min(1.2, H / 800)), yb = H * 0.6, P = D.P * k;
   if (D.mer) drawMerLointaine(sky, yb, k);
   const o = camera.x * camera.scale * DEC_PROF;
-  for (let i = Math.floor((o - 500 * k) / P); i * P - o < W + 500 * k; i++) D.el(i * P - o, yb, k, i, sky, t);
+  const dx = (D.dx || 0) * P;   // décalage : un élément vers le milieu de l'écran au départ (monde 1)
+  for (let i = Math.floor((o - 500 * k) / P); i * P - o < W + 500 * k; i++) D.el(i * P + dx - o, yb, k, i, sky, t);
   if (D.apres) D.apres(yb, k, sky, t);
   return true;
 }

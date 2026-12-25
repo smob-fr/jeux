@@ -295,7 +295,29 @@ validées sur maquette.
   téléphone, ~190 → ~20 px/s), icebergs 0,18 / 0,38 → 0,015 / 0,03 dans tous les mondes, faisceau du phare 3 fois plus lent.
 - Mesures (`eventail.mjs`, Médium, 0.31.1) : bon joueur 32,3 → 38,4 s, 0 « Boum », il arrive partout ; joueurs avec
   0,1 s de retard au sol : rattrapés (comme en 0.30.0).
-- À venir, chacun avec sa maquette : monde 1 (noms et décors seulement), monde 3 (nuit, vent).
+- À venir, avec sa maquette : monde 3 (nuit, vent).
+
+### Monde 1 : un nom et un décor par niveau (0.32.0)
+
+Demande du propriétaire (« finis d'abord le monde 1 »), maquette validée : comme la partie A du monde 2, **sans objets**
+(le monde 1 reste celui où l'on apprend la glisse ; relief, Plume et banquise inchangés). `IDENTITES1` de
+`plans-niveaux.mjs` ; décors dans `DECORS` d'`index.html`, sous le ciel bleu de jour, mer lointaine bleue
+(`drawMerLointaine` : mauve au couchant du monde 2). Animations lentes seulement (mouettes, fumée, éolienne, ballon,
+morses qui respirent, ours qui marchent, manchots qui sautillent, feu d'artifice qui s'ouvre doucement, sans flash).
+`dx` d'un décor : décalage d'une fraction de période, pour qu'un élément soit vers le milieu de l'écran au départ.
+
+| Niveau | Nom | Décor (`decor`) |
+|---|---|---|
+| 1-1 | La Petite Plage | `plage` : galets, vagues, mouettes |
+| 1-2 | Les Icebergs | `icebergs` : grands icebergs qui flottent |
+| 1-3 | La Colonie | `colonie` : manchots debout sur la glace |
+| 1-4 | Le Camp des Explorateurs | `camp` : tentes, fanion, traîneau |
+| 1-5 | Le Brise-Glace | `brisglace` : bateau rouge qui fume, glace cassée |
+| 1-6 | Les Morses | `morses` : famille de morses sur un bloc de glace |
+| 1-7 | La Station Météo | `meteo` : cabane, éolienne, ballon-sonde |
+| 1-8 | Les Ours Blancs | `ours` : une ourse et son ourson |
+| 1-9 | Les Montagnes Blanches | `montagnes` : chaîne enneigée |
+| 1-10 | La Fête de la Banquise | `fete` : fanions, manchots qui applaudissent, feux d'artifice |
 
 ### Arrivée dans l'igloo (0.29.0)
 
@@ -492,7 +514,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.31.1 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.32.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
