@@ -39,6 +39,11 @@ const VITESSE_EAU = 380;   // vitesse maximale dans l'eau d'une crevasse
 //   "t" tremplin de glace : un décollage depuis le tremplin part plus haut ;
 //   "p" poudreuse : au sol, elle freine (mieux vaut la survoler).
 const GLACE = { pousse: 650, vmax: 250 }, TREMPLIN_VY = 420, POUDRE = 1.8;
+// Monde 3 (0.33.0) :
+//   "d" rafale dans le dos / "f" rafale de face : en l'air, le vent pousse vers l'avant ou retient (VENT px/s²) ;
+//   "e" flaque d'eau au fond d'un creux, là où retombe un saut trop court : double punition, on y perd beaucoup de
+//       vitesse (FLAQUE.garde) ET on ne peut plus appuyer pendant FLAQUE.duree secondes (Pingo s'ébroue).
+const VENT = 250, FLAQUE = { garde: 0.45, duree: 1 };
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -205,7 +210,7 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
    creerPartie({ niveau, graine, fonte: false (démonstration), calcul, rejeu, on(type, données) })
    - calcul : partie de calcul (robots) : ni poissons, ni banquise, ni événements ;
    - rejeu : partie qui rejoue un parcours enregistré (pas de banquise, pas de rejeu du parcours parfait).
-   Événements : poisson, decollage, pique, salto, saltoReussi, atterrissage, hautVol, eau, plouf, gagne.
+   Événements : poisson, decollage, pique, salto, saltoReussi, atterrissage, hautVol, eau, flaque, plouf, gagne.
 
    Banquise d'un niveau : elle suit le parcours du pingouin parfait (niveau.entrees, rejoué au départ)
    avec niveau.marge secondes de retard. Pour arriver au bout, il faut donc rester à moins de « marge »
@@ -279,7 +284,9 @@ function creerPartie(opts = {}) {
       if (p.ground) return null;
       let x = p.x, y = p.y, vx = p.vx, vy = p.vy;
       for (let k = 0; k < 120; k++) {
-        vy -= G / 30; x += vx / 30; y += vy / 30;
+        vy -= G / 30;
+        if (zones.length) { const zv = zoneEn(x); if (zv === "d") vx += VENT / 30; else if (zv === "f") vx = Math.max(250, vx - VENT / 30); }
+        x += vx / 30; y += vy / 30;
         if (y <= terrain.h(x)) return { x, pente: terrain.pente(x), t: (k + 1) / 30 };   // t : dans combien de secondes
       }
       return null;
@@ -361,7 +368,8 @@ function creerPartie(opts = {}) {
     terrain.etendre(p.x + 5000);
     VMAX = vmaxAt(p.x / PX_PER_M);
     const enJeu = g.etat === "jeu";
-    const hold = enJeu && g.hold;
+    if (p.trempe > 0) p.trempe = Math.max(0, p.trempe - dt);
+    const hold = enJeu && g.hold && !(p.trempe > 0);   // trempé (flaque) : l'appui ne compte plus
     const gr = G + (hold && !p.flipping ? (p.ground ? DIVE : PIQUE) : 0);
     // début d'un piqué (pour le son et l'attitude du pingouin)
     const pique = hold && !p.ground && !p.flipping;
@@ -388,6 +396,8 @@ function creerPartie(opts = {}) {
       if (z === "g") s += GLACE.pousse * dt;
       else s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
       if (z === "p") s *= 1 - POUDRE * dt;
+      if (z === "e" && !p.flaque && enJeu) { s *= FLAQUE.garde; p.trempe = FLAQUE.duree; on("flaque", { x: p.x, vitesse: s }); }
+      p.flaque = z === "e";
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
       const lim = VMAX + (z === "g" ? GLACE.vmax : 0);
@@ -418,6 +428,8 @@ function creerPartie(opts = {}) {
       p.vy -= gr * dt;
       const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
+      if (zones.length && enJeu) { const zv = zoneEn(p.x); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
+      p.flaque = false;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
       p.x += p.vx * dt; p.y += p.vy * dt; p.air += dt;
@@ -501,7 +513,7 @@ function rejouer(niveau, entrees = niveau.entrees) {
 const MONDES = [
   { id: 1, nom: "La Banquise", ciel: 0, texte: "Prends le rythme : appuie dans les descentes, lâche avant les bosses." },
   { id: 2, nom: "Le Fjord du Couchant", ciel: 1, texte: "De grandes descentes : survole 4 ou 5 bosses d'un coup !" },
-  { id: 3, nom: "La Nuit Polaire", ciel: 2, texte: "Sous l'aurore, la banquise ne pardonne rien : il faut un parcours presque parfait." },
+  { id: 3, nom: "La Nuit Polaire", ciel: 2, texte: "Sous l'aurore : flaques d'eau au fond des creux et rafales de vent. Vise juste !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -509,6 +521,7 @@ const EXTRAS = {
   "1-1": { tuto: true, sansBanquise: true }, "1-2": { nouveau: "banquise" }, "1-3": { nouveau: "bleu" },   // plus d'aides « Appuie ! / Lâche ! » ni « salto » (12/12)
   "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: ["descentes", "glace"] },   // crevasses retirées du monde 2 (16/12), peut-être au monde 3
   "2-4": { nouveau: "tremplin" }, "2-6": { nouveau: "poudre" },   // objets sur la piste (0.31.0)
+  "3-2": { nouveau: "flaque" }, "3-4": { nouveau: "ventDos" }, "3-6": { nouveau: "ventFace" },   // monde 3 (0.33.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -609,7 +622,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;

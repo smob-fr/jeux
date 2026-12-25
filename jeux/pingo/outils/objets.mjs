@@ -6,7 +6,10 @@
 // Moteur : niveau.zones, [type, x début, x fin] (voir GLACE, TREMPLIN_VY, POUDRE dans moteur.js).
 // construire-niveaux.mjs les pose un par un (candidats, ordreReparti) et ne garde que ceux après lesquels le robot `bon`
 // ne fait toujours aucun « Boum ».
-//   plan.objets : { glace: nombre, tremplin: nombre, poudre: nombre }
+//   plan.objets : { glace: nombre, tremplin: nombre, poudre: nombre, flaque: nombre, ventDos: nombre, ventFace: nombre }
+// Monde 3 (0.33.0) :
+//   flaque (« e ») : au fond d'un creux d'une descente, là où retombe un saut trop court (le bon saut passe au-dessus) ;
+//   rafales (« d » dans le dos, « f » de face) : au-dessus d'une descente, de sa première crête à la dernière.
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
 export function candidats(points, finX) {
@@ -34,6 +37,11 @@ export function candidats(points, finX) {
     p: descentes.map(([k, j]) => [P[cretes[k + 1]][0] + 80, P[cretes[Math.min(j, k + 3)]][0] - 80]).filter(([a, b]) => b > a + 300).filter(dans),
     // glace : deux bosses d'un replat ou d'une remontée, d'un creux à l'autre
     g: plats.map((k) => [P[cretes[k] - 1][0], P[cretes[k + 1] + 1][0]]).filter(dans),
+    // flaque : le fond d'un creux d'une descente (entre deux crêtes qui descendent), de 170 px avant le point bas à 230 px après (le bas de la montée suivante)
+    e: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 170, P[c][0] + 230]); } return l; }).filter(dans),
+    // rafale : toute une descente, de sa première crête à la dernière
+    // (et chaque moitié : plus d'emplacements possibles, le constructeur garde ceux où le bon joueur reste propre)
+    d: descentes.flatMap(([k, j]) => { const a = P[cretes[k]][0], b = P[cretes[j]][0], m = (a + b) / 2; return [[a, b], [a, m], [m, b]]; }).filter(dans),
   };
 }
 /** Une zone [a, b] laisse au moins 400 px avec chacune des autres. */
