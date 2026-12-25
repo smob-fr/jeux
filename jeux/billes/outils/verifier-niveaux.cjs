@@ -52,6 +52,14 @@ const verifier = (n, i) => {
   const utiles = new Set(n.piege ? B.simuler(n, n.solution).etapes.flatMap((e) => e.billes.map((b) => B.cle(b.x, b.y))) : []);
   if (i >= 53) for (const c of Object.keys(n.fixes).filter((c) => "rbvTQ".includes(n.fixes[c]) && (!n.piege || utiles.has(c))))
     if (B.resoudreVite({ ...n, fixes: { ...n.fixes, [c]: "#" } }, n.stock, LIM, 1).solutions.length) pb.push(`la porte ${c} n'est pas nécessaire`);
+  // nouveautés d'après le 100 : chacune sert, et comme elle le doit
+  const ou = (v) => Object.keys(n.fixes).find((c) => n.fixes[c] === v);
+  const nb = (m) => B.resoudreVite(m, m.stock, LIM, 1).solutions.length;
+  const avec = (c, v) => { const f = { ...n.fixes }; if (v) f[c] = v; else delete f[c]; return { ...n, fixes: f }; };
+  for (const v of ["A", "a"]) { const c = ou(v); if (c && (nb(avec(c, "D")) || nb(avec(c, "G")))) pb.push("l'aiguillage ne sert pas comme aiguillage"); }
+  { const c = ou("K"); if (c && nb(avec(c, null))) pb.push("le bouton à deux coups n'est pas nécessaire"); }
+  { const c = ou("U"); if (c && nb(avec(c, "#"))) pb.push("la porte à un seul passage n'est pas nécessaire"); }
+  for (const v of ["W", "M"]) { const c = ou(v); if (c && (nb(avec(c, null)) || nb(avec(c, v === "W" ? "D" : "G")))) pb.push("le portillon ne sert pas comme portillon"); }
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
   if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
   if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
@@ -63,12 +71,12 @@ const verifier = (n, i) => {
 };
 const t0 = Date.now();
 NIVEAUX.forEach(verifier);
-console.log(`${NIVEAUX.length === 100 ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-if (NIVEAUX.length !== 100) echecs++;
+console.log(`${NIVEAUX.length === 200 ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+if (NIVEAUX.length !== 200) echecs++;
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
-  "P": "boutons", "Q": "boutons", "I": "inverseur" };
+  "P": "boutons", "Q": "boutons", "I": "inverseur", "A": "aiguillage", "a": "aiguillage", "K": "deuxcoups", "U": "unpassage", "W": "portillon", "M": "portillon" };
 const FICHE_PIECE = {};
 NIVEAUX.forEach((n, i) => {
   const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe").map((t) => FICHE_PIECE[t] || t),

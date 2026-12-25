@@ -129,8 +129,8 @@ await p.evaluate(() => __billes.ouvrir(27));
 ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre")).includes("Niveau défi"), "niveau 28 : un défi, annoncé à l'ouverture");
 await fermerFiches();
 await p.click("#retour");
-// nouveautés du 21/12 et du 24/12 : mur de portes, ouvrir pour l'autre, piège, tout est posé, rampe de verre, boutons de couleur, inverseur
-const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
+// nouveautés du 21/12, du 24/12 et d'après le 100 (aiguillage, deux cadenas, un seul passage, portillon) : mur de portes, ouvrir pour l'autre, piège, tout est posé, rampe de verre, boutons de couleur, inverseur
+const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
 const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n, i) => n.poses && !n.fiches.length), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
 for (const i of sortes) {
   const n = NIVEAUX[i];
