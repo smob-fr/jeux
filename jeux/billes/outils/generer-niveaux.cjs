@@ -459,11 +459,16 @@ function chercher(de, a) {
       let s = tentative > 400 ? { ...spec, elements: [...(spec.elements || [])].sort((a, b) => pose(b) - pose(a)).slice(0, 1), maxSol: spec.maxSol + (spec.classe === "defi" ? 0 : 1) } : spec;
       // défi : après 120 essais, la bascule redevient une rampe et l'élément disparaît (sinon trop long à trouver)
       if (tentative > 120 && s.classe === "defi") s = { ...s, types: s.types.map(() => "rampe"), elements: [] };
-      if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
+      if (tentative > 150 && s.types.includes("tremplin") && s.types.includes("bascule") && !(s.elements || []).some((e) => ["aiguillage", "deuxcoups"].includes(e))) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
       // grands plateaux : la bascule peut rendre la recherche très longue ; après 120 essais elle redevient une rampe
       if (tentative > 120 && (s.classe === "g" || s.classe === "x")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
+      // maxi plateau : chaque essai prend 15 à 30 s ; après 60 essais, plus d'élément fixe (un bouton ou une rampe vissée
+      // doivent prouver qu'ils servent, ce qui y est très long à vérifier)
+      if (tentative > 60 && s.classe === "x") s = { ...s, elements: [] };
       // grand plateau à 3 billes : le tremplin aussi peut bloquer la recherche ; après 300 essais il redevient une rampe
       if (tentative > 300 && (s.classe === "g" || s.classe === "x")) s = { ...s, types: s.types.map(() => "rampe") };
+      // 3 billes qui résistent : après 150 essais, la bascule redevient une rampe (sauf si elle fait l'aiguillage)
+      if (tentative > 150 && s.billes === 3 && !(s.elements || []).includes("aiguillage")) s = { ...s, types: s.types.map((t) => (t === "bascule" ? "rampe" : t)) };
       // nouveauté à 3 billes qui résiste : après 150 essais, plus de tremplin et une solution de plus permise
       if (tentative > 150 && s.billes === 3 && (s.elements || []).some((e) => NOUVEAUX.includes(e)))
         s = { ...s, types: s.types.map((t) => (t === "tremplin" ? "rampe" : t)), maxSol: Math.max(s.maxSol, 2) };

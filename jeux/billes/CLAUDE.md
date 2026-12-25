@@ -29,6 +29,14 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
   indispensable** : remplacée par un bloc, plus de solution (vérifié). La porte relais (0.8.0) est retirée : jugée inutile.
 - **Boutons de couleur** : le bouton orange `P` n'ouvre que les portes orange `Q`, le violet `O` que les violettes `T`.
 - **Inverseur** (`I`, disque jaune) : une bille qui passe dessus retourne tous les tapis roulants pour les suivantes.
+- **Aiguillage** (`A`/`a`, dès le 101) : une bascule vissée au plateau ; elle pivote comme une bascule mais ne se déplace pas.
+- **Porte à deux cadenas** (bouton `K` et trappe `T` dessinée avec deux cadenas, dès le 121) : chaque bille différente qui
+  passe sur le bouton ouvre un cadenas ; la porte s'ouvre au deuxième (Sébastien, 24/12 : deux cadenas, pas de voyants).
+- **Porte à un seul passage** (`U`, dès le 137) : elle laisse passer la première bille puis se referme derrière elle (devient
+  un bloc). Le 137 l'apprend ; ensuite elle sert de « raccourci à ne pas gâcher » (141) : la bleue doit y passer, et la
+  rouge y passerait sans pièce, donc il faut la détourner.
+- **Portillon** (`W`/`M`, dès le 157) : dessiné en « rampe fantôme » (rampe en pointillé déjà penchée, avec charnière ; choix
+  de Sébastien le 25/12) ; il laisse tomber la première bille tout droit, puis se rabat et devient une rampe pour les suivantes.
 - **Tout est déjà posé** (niveau avec `poses`, stock vide) : 6 ou 7 pièces en place, qu'on ne peut que retourner (pointillé et ⇄) ;
   une seule orientation gagne.
 - Une bille arrêtée reste en place et gêne la suivante.
@@ -105,6 +113,16 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   noAds, bought. Statistiques : `level_*` (mode `aventure`), `hint_used`, `shop_open`.
 
 ## État et suite
+
+- 0.9.0 (25/12) : **200 niveaux**. Quatre nouveautés après le 100 (maquette « après le niveau 100 », validée le 25/12) :
+  aiguillage 101, porte à deux cadenas 121, porte à un seul passage 137 (puis raccourci 141), portillon 157, chacun écrit
+  à la main au niveau de sa fiche, plus un niveau piège au 129. Générateur après 100 : 2 ou 3 éléments mélangés par niveau
+  (au plus un mur ou une nouveauté, la dernière arrivée plus souvent), jamais la même combinaison trois fois de suite,
+  niveaux en chaîne environ 1 sur 3 (toujours avec aiguillage, deux cadenas, portillon ; à 3 billes, un des deux maillons
+  suffit). Chaque nouveauté est vérifiée : aiguillage remplacé par une rampe vissée, bouton à deux coups retiré, porte à un
+  seul passage murée, portillon vide ou déjà rabattu : plus de solution. Limites trouvées en cherchant (recherche trop
+  longue sinon) : grands plateaux à 2 billes seulement, deux cadenas seulement à 2 billes (le 121 fait main en a 3), maxi
+  plateaux sans élément fixe après 60 essais. Rampe de couleur toujours absente.
 
 - 0.8.2 (24/12) : rampe de couleur retirée de tout le jeu (Sébastien : une pièce que les billes traversent n'est pas
   assez claire ; règle : rien ne se laisse traverser) ; niveaux 57, 74, 77 et 96 refaits sans elle.
