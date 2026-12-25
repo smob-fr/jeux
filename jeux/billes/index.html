@@ -301,6 +301,15 @@ const FICHES = {
     puis: { niveau: demoNiveau({ h: 4, rouge: { depart: 1, arrivee: 2 }, fixes: { "1,2": ">" } }), pieces: [] } },
   orienter: { titre: "Tout est déjà posé", texte: "Les pièces sont à leur place et ne bougent pas. Touche-les pour les retourner, jusqu'à ce que chaque bille trouve son trou.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 2 } }), pieces: [{ x: 0, y: 0, type: "rampe", d: 1 }, { x: 1, y: 1, type: "rampe", d: 1 }] },
+  aiguillage: { titre: "L'aiguillage", texte: "Une bascule vissée au plateau : on ne peut ni la poser ni la retourner. Elle pivote après chaque bille : la première part d'un côté, la suivante de l'autre.",
+    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, fixes: { "1,1": "A", "0,0": "D" } }), pieces: [] },
+  deuxcoups: { titre: "La porte à deux cadenas", texte: "Chaque bille qui passe sur le bouton ouvre un cadenas. La porte violette ne s'ouvre qu'une fois les deux cadenas ouverts : il faut deux billes sur le bouton.",
+    niveau: demoNiveau({ l: 4, h: 4, rouge: { depart: 1, arrivee: 2 }, bleue: { depart: 0, arrivee: 0 }, verte: { depart: 3, arrivee: 3 }, fixes: { "1,1": "K", "3,1": "T" } }),
+    pieces: [{ x: 1, y: 2, type: "bascule", d: 1 }, { x: 0, y: 0, type: "rampe", d: 1 }] },
+  unpassage: { titre: "La porte à un seul passage", texte: "Ouverte au départ, elle se referme derrière la première bille qui la traverse. Les suivantes doivent trouver un autre chemin.",
+    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, bleue: { depart: 0, arrivee: 2 }, fixes: { "1,1": "U", "0,0": "D" } }), pieces: [] },
+  portillon: { titre: "Le portillon", texte: "Il laisse passer la première bille, puis se rabat et devient une rampe pour les suivantes : la rouge prépare le chemin de la bleue.",
+    niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, bleue: { depart: 0, arrivee: 2 }, fixes: { "1,1": "W", "0,0": "D" } }), pieces: [] },
   mur: { titre: "Le mur de portes", texte: "Un mur de blocs barre tout le plateau. Pour passer, chaque bille doit trouver une porte de sa couleur, ou une porte violette ouverte par le bouton.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "r", "1,1": "#", "2,1": "b" } }), pieces: [],
     puis: { niveau: demoNiveau({ rouge: { depart: 2, arrivee: 2 }, fixes: { "0,1": "r", "1,1": "#", "2,1": "b" } }), pieces: [] } },
@@ -459,6 +468,9 @@ function trajet(n, r, poses) {
   const sens = (k, x, y, i) => {
     const p = poses.find((q) => q.x === x && q.y === y);
     if (E[k].cassees && E[k].cassees.includes(B.cle(x, y))) return 0;               // verre brisé
+    const fw = n.fixes[B.cle(x, y)];
+    if ((fw === "W" || fw === "M") && E[k].rabattus) return E[k].rabattus.includes(B.cle(x, y)) && !(E[k - 1] && !E[k - 1].rabattus.includes(B.cle(x, y))) ? (fw === "W" ? 1 : -1) : 0;   // portillon : rampe une fois rabattu
+    if (fw === "A" || fw === "a") return E[k].bascules[B.cle(x, y)] ?? 0;          // aiguillage
     return E[k].bascules[B.cle(x, y)] ?? penchant[B.cle(x, y)] ?? 0;
   };
   const noms = B.COULEURS.filter((c) => n[c]);
@@ -648,7 +660,8 @@ function dessinerPiece(c, p, x, y, s, fixe) {
   c.shadowColor = "transparent";
   boite(c, -p.d * s * .47 - s * .045, -s * .13, s * .09, s * .2, s * .04, degrade(c, -s * .13, s * .07, t[1], t[2]));   // butée du côté haut
   boite(c, -s * .38, -s * .02, s * .76, s * .025, s * .012, "rgba(255,255,255,.55)");
-  if (fixe) { vis(c, -s * .25, s * .04, s * .045); vis(c, s * .25, s * .04, s * .045); }
+  if (fixe && p.type === "bascule") vis(c, 0, s * .03, s * .055);
+  else if (fixe) { vis(c, -s * .25, s * .04, s * .045); vis(c, s * .25, s * .04, s * .045); }
   else if (p.type === "verre") { c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = s * .018; c.beginPath(); c.moveTo(-s * .2, s * .07); c.lineTo(-s * .12, -s * .01); c.moveTo(s * .1, s * .07); c.lineTo(s * .17, s * .0); c.stroke(); }
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();
@@ -763,7 +776,7 @@ function cadenas(c, x, y, s, ouvert, P = PAL.violet) {
 }
 /** Porte violette (trappe). Fermée, elle occupe toute sa case (des trappes voisines sont soudées). À l'ouverture
  *  (p de 0 à 1, une demi-seconde), elle pâlit en fondu ; il reste un pointillé et un cadenas ouvert. */
-function dessinerTrappe(c, x, y, s, p, g, d, h, bas, P = PAL.violet) {
+function dessinerTrappe(c, x, y, s, p, g, d, h, bas, P = PAL.violet, deux = -1) {
   const L = x - s * (g ? .5 : .46), R = x + s * (d ? .5 : .46), T = y - s * (h ? .5 : .46), Bo = y + s * (bas ? .5 : .46);
   const r = s * .1, rr = [!g && !h ? r : 0, !d && !h ? r : 0, !d && !bas ? r : 0, !g && !bas ? r : 0];
   if (p > 0) {
@@ -781,7 +794,9 @@ function dessinerTrappe(c, x, y, s, p, g, d, h, bas, P = PAL.violet) {
     c.restore();
   }
   c.save();
-  if (p < .5) { c.globalAlpha = 1 - p * 2; cadenas(c, x, y, s, false, P); } else { c.globalAlpha = (p - .5) * 2; cadenas(c, x, y, s, true, P); }
+  if (deux >= 0 && p < 1) {   // porte à deux cadenas (bouton à deux coups) : un cadenas s'ouvre à chaque bille
+    for (const i of [0, 1]) cadenas(c, x + (i ? .2 : -.2) * s, y, s * .78, deux > i, P);
+  } else if (p < .5) { c.globalAlpha = 1 - p * 2; cadenas(c, x, y, s, false, P); } else { c.globalAlpha = (p - .5) * 2; cadenas(c, x, y, s, true, P); }
   c.restore();
 }
 function dessinerBouton(c, x, y, s, appuye, P = PAL.violet) {
@@ -789,6 +804,35 @@ function dessinerBouton(c, x, y, s, appuye, P = PAL.violet) {
   boite(c, x - s * .34, y + s * .24, s * .68, s * .16, s * .06, degrade(c, y + s * .24, y + s * .4, ...P.socle));
   boite(c, x - s * .22, y + s * (appuye ? .2 : .12), s * .44, s * (appuye ? .07 : .15), s * .04, degrade(c, y + s * .12, y + s * .27, ...P.bouton));
   c.restore();
+}
+/** Portillon (dessin « rampe fantôme » choisi par Sébastien le 25/12) : la future rampe en pointillé, déjà penchée, avec sa charnière. */
+function charniere(c, x, y, s) { rond(c, x, y, s * .075, "#6b4a2a"); rond(c, x, y, s * .045, "#c9a24a"); rond(c, x, y, s * .015, "#3b2410"); }
+function dessinerPortillon(c, x, y, s, d, rabattu) {
+  if (rabattu) dessinerPiece(c, { type: "rampe", d }, x, y, s);
+  else {
+    c.save(); c.translate(x, y + s * .3); c.rotate(d * .3);
+    c.globalAlpha = .32; boite(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, "#e39a36"); c.globalAlpha = 1;
+    c.setLineDash([s * .08, s * .05]); c.strokeStyle = "#8a4c10"; c.lineWidth = s * .05;
+    c.beginPath(); c.roundRect(-s * .47, -s * .04, s * .94, s * .14, s * .07); c.stroke(); c.restore();
+  }
+  const a = d * .3, r = s * .45;
+  charniere(c, x - d * Math.cos(a) * r, y + s * .3 + s * .03 - Math.sin(a) * r * d * d, s);
+}
+/** Porte à un seul passage : un portillon de bois ouvert (pointillé) ; fermé, des planches clouées. */
+function dessinerUnPassage(c, x, y, s, fermee) {
+  if (!fermee) {
+    c.save(); c.setLineDash([s * .08, s * .06]); c.strokeStyle = "#a0693a"; c.lineWidth = s * .045;
+    c.beginPath(); c.roundRect(x - s * .44, y - s * .44, s * .88, s * .88, s * .1); c.stroke(); c.restore();
+    c.save(); ombre(c, s);
+    boite(c, x - s * .46, y - s * .34, s * .1, s * .68, s * .04, degrade(c, y - s * .34, y + s * .34, "#e0a868", "#8a5424"));   // battant replié
+    c.restore();
+    c.fillStyle = "#8a5424"; c.font = `bold ${s * .26}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("1", x, y);
+    return;
+  }
+  c.save(); ombre(c, s);
+  for (const k of [-1, 0, 1]) boite(c, x - s * .46, y + k * s * .29 - s * .13, s * .92, s * .26, s * .06, degrade(c, y + k * s * .29 - s * .13, y + k * s * .29 + s * .13, "#e8b475", "#9a6030"));
+  c.restore();
+  for (const k of [-1, 0, 1]) for (const i of [-1, 1]) rond(c, x + i * s * .34, y + k * s * .29, s * .035, "#5a3418");
 }
 function dessinerBille(c, x, y, couleur, r, angle) {
   const [clair, moyen, fonce] = COUL[couleur];
@@ -856,11 +900,16 @@ function scene(c, n, v) {
   const tapis = (x, y) => "<>".includes(n.fixes[B.cle(x, y)] || "#");
   for (const [x, y, t] of fixes) {
     if (t === "#" || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
-    if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T"; dessinerTrappe(c, cx(x), cy(y), s, ouverture, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1)); }
+    if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T", deux = Object.values(n.fixes).includes("K") ? (etape ? (f > .7 ? z : etape).coups : 0) : -1;
+      dessinerTrappe(c, cx(x), cy(y), s, ouverture, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1), PAL.violet, deux); }
     else if (t === "Q") { const T = (a, b) => n.fixes[B.cle(a, b)] === "Q"; dessinerTrappe(c, cx(x), cy(y), s, ouverture2, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1), PAL.orange); }
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, ouverte);
     else if (t === "P") dessinerBouton(c, cx(x), cy(y), s, ouverte2, PAL.orange);
     else if (t === "I") dessinerInverseur(c, cx(x), cy(y), s, inv ? 1 : 0);
+    else if (t === "A" || t === "a") dessinerPiece(c, { type: "bascule", d: etape ? (f > .7 ? z : etape).bascules[B.cle(x, y)] : t === "A" ? 1 : -1 }, cx(x), cy(y), s, true);
+    else if (t === "K") dessinerBouton(c, cx(x), cy(y), s, ouverte);
+    else if (t === "W" || t === "M") dessinerPortillon(c, cx(x), cy(y), s, t === "W" ? 1 : -1, !!etape && (f > .7 ? z : etape).rabattus.includes(B.cle(x, y)));
+    else if (t === "U") dessinerUnPassage(c, cx(x), cy(y), s, !!etape && (f > .7 ? z : etape).fermees.includes(B.cle(x, y)));
     else if (B.PORTE[t]) dessinerPorte(c, cx(x), cy(y), s, B.PORTE[t]);
     else if (t === ">" || t === "<") dessinerTapis(c, cx(x), cy(y), s, (t === ">" ? 1 : -1) * (inv ? -1 : 1), tapis(x - 1, y), tapis(x + 1, y));
     else dessinerPiece(c, { type: "rampe", d: t === "D" ? 1 : -1 }, cx(x), cy(y), s, true);

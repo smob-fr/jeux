@@ -9,6 +9,11 @@
 //   l'horizontale jusqu'à la sortie ; les cases qu'il traverse sont prises.
 //   "P" bouton orange : ouvre les trappes orange "Q" (le bouton violet "O" n'ouvre que les trappes violettes "T")
 //   "I" inverseur : une bille qui passe dessus retourne tous les tapis roulants (pour les billes suivantes)
+//   "A"/"a" aiguillage : une bascule vissée, penchée à droite / à gauche, qui pivote après chaque bille
+//   "K" bouton à deux coups : il ouvre les portes violettes "T" (à deux cadenas) quand deux billes sont passées dessus
+//   "U" porte à un seul passage : ouverte au départ, elle se referme derrière la première bille qui la traverse
+//   "W"/"M" portillon : ouvert au départ ; après la première bille, il se rabat en rampe vers la droite / la gauche
+//   (nouveautés après le 100, maquette validée par Sébastien le 25/12)
 // Pièces du joueur : { x, y, type, d: 1 (droite) | -1 (gauche) }, type : "rampe" | "bascule" | "tremplin"
 //   | "verre" (rampe de verre : elle se brise après le passage d'une bille).
 (function (racine) {
@@ -51,13 +56,14 @@
     const posees = new Map();
     for (const p of pieces || []) posees.set(cle(p.x, p.y), { type: p.type, d: p.d });
     for (const [k, v] of Object.entries(fixes)) if (v === "D" || v === "G") posees.set(k, { type: "rampe", d: v === "D" ? 1 : -1 });
+    for (const [k, v] of Object.entries(fixes)) if (v === "A" || v === "a") posees.set(k, { type: "bascule", d: v === "A" ? 1 : -1 });
     const billes = COULEURS.filter((c) => niveau[c]).map((c) => ({ couleur: c, x: niveau[c].depart, y: -1, fini: false, arret: null, contre: 0 }));
-    let ouverte = false, ouverte2 = false, inverse = false, cassees = [];
+    let ouverte = false, ouverte2 = false, inverse = false, cassees = [], coups = 0, fermees = [], rabattus = [];
     const etapes = [];
     const vus = [];
     const photo = leger ? () => { for (const b of billes) if (b.y >= 0 && b.y < h) vus.push(b.x, b.y); } : () => etapes.push({
       billes: billes.map((b) => ({ x: b.x, y: b.y, fini: b.fini, arret: b.arret, contre: b.contre })),
-      ouverte, ouverte2, inverse, cassees: cassees.slice(),
+      ouverte, ouverte2, inverse, cassees: cassees.slice(), coups, fermees: fermees.slice(), rabattus: rabattus.slice(),
       bascules: Object.fromEntries([...posees].filter(([, p]) => p.type === "bascule").map(([k, p]) => [k, p.d])),
     });
     photo();
@@ -70,13 +76,20 @@
         /** Ce qui empêche d'entrer dans une case (ou null). parDessus : la bille arrive d'en haut. */
         const obstacle = (x, y, parDessus) => {
           const f = fixes[cle(x, y)];
-          if (f === "#") return "bloc";
+          if (f === "#" || (f === "U" && fermees.includes(cle(x, y)))) return "bloc";
           if ((f === "T" && !ouverte) || (f === "Q" && !ouverte2)) return "trappe";
           if (PORTE[f] && PORTE[f] !== b.couleur) return "porte";
           if (corps.has(cle(x, y)) || (f && f[0] === "S") || (f && f[0] === "E" && !parDessus)) return "tuyau";
           return occupee(x, y) ? "bille" : null;
         };
-        const entrer = (x, y) => { b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; } };
+        const entrer = (x, y) => {
+          if (b.y >= 0) {                                 // la bille quitte sa case : porte à un passage refermée, portillon rabattu
+            const k = cle(b.x, b.y), f = fixes[k];
+            if (f === "U" && !fermees.includes(k)) fermees.push(k);
+            if ((f === "W" || f === "M") && !rabattus.includes(k)) { rabattus.push(k); posees.set(k, { type: "rampe", d: f === "W" ? 1 : -1 }); }
+          }
+          if (y < h && fixes[cle(x, y)] === "K" && !b.k) { b.k = true; if (++coups >= 2) ouverte = true; }
+          b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; } };
         const tomber = () => {
           const dessous = b.y + 1 < h ? obstacle(b.x, b.y + 1, true) : null;
           if (dessous) b.arret = dessous; else entrer(b.x, b.y + 1);
@@ -168,7 +181,7 @@
       for (let i = 0; i < r.vus.length; i += 2) {
         const bx = r.vus[i], by = r.vus[i + 1];
         // à côté, seulement là où la bille est poussée de côté (rampe, bascule, tremplin, tapis)
-        const pousse = pose.some((p) => p.x === bx && p.y === by) || "DG<>".includes(fixes[cle(bx, by)] || "#");
+        const pousse = pose.some((p) => p.x === bx && p.y === by) || "DG<>AaWM".includes(fixes[cle(bx, by)] || "#");
         for (const [dx, dy] of pousse ? VOISINS : [[0, 0]]) {
           const x = bx + dx, y = by + dy;
           if (x < 0 || x >= niveau.l || y < 0 || fixes[cle(x, y)] || corps.has(cle(x, y)) || pose.some((p) => p.x === x && p.y === y)) continue;
