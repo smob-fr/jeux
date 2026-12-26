@@ -29,6 +29,7 @@
   #grille { display: grid; grid-template-columns: repeat(4, 64px); gap: 12px; justify-content: center; margin: auto 0; }
   #grille button { height: 64px; padding: 0; font-size: 22px; position: relative; }
   #grille button.defi { background: linear-gradient(#ffe9a6, #f2b632); box-shadow: 0 4px 0 #9a6a12, 0 0 0 3px #fff4e0 inset; }
+  #grille button.chrono { background: linear-gradient(#bfe6f5, #6db4d6); box-shadow: 0 4px 0 #2f6f8f; }
   #grille button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
   #grille button small { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; opacity: .75; }
   #l-page { min-width: 70px; text-align: center; font-weight: bold; }
@@ -51,6 +52,13 @@
   .piece.choisie { border-color: #ffd257; }
   .piece canvas { width: 40px; height: 40px; }
   #lacher { width: 100%; max-width: 420px; font-size: 22px; }
+  #chrono { width: 100%; max-width: 420px; display: flex; align-items: center; gap: 10px; }
+  #chrono span { font-size: 15px; font-weight: bold; }
+  #chrono b { font-size: 30px; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; line-height: 1; }
+  #jauge { flex: 1; height: 16px; border-radius: 8px; background: rgba(0, 0, 0, .4); overflow: hidden; }
+  #jauge i { display: block; height: 100%; border-radius: 8px; background: #ffd257; transform-origin: left; }
+  #chrono.presse i { background: #ff5d52; } #chrono.presse b { color: #ff8a7a; }
+  #p-temps { font-size: 52px; font-weight: bold; line-height: 1; }
   .voile { position: fixed; inset: 0; background: rgba(20, 10, 5, .65); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 5; }
   .carte { background: #fff4e0; color: #3b2417; border-radius: 20px; padding: 20px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
   .carte h2 { margin: 0; } .carte p { margin: 0; line-height: 1.35; }
@@ -96,6 +104,7 @@
     <div id="titre"></div>
     <div class="outils"><button class="petit" id="indice" aria-label="Indice">💡<span id="nb-indices"></span></button><button class="petit" id="aide" aria-label="Revoir les explications">?</button><button class="petit" id="vider">Vider</button></div>
   </div>
+  <div id="chrono" hidden><span>Pose !</span><div id="jauge"><i></i></div><b id="c-reste"></b></div>
   <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
   <div id="stock"></div>
   <button id="lacher">Lâcher !</button>
@@ -105,8 +114,11 @@
   <h2>Nouveau !</h2><p><b id="f-titre"></b></p><canvas id="demo" aria-hidden="true"></canvas><p id="f-texte"></p>
   <span id="f-page"></span><button id="f-ok">Compris</button>
 </div></div>
+<div id="pret" class="voile" hidden><div class="carte">
+  <h2 id="p-titre"></h2><div id="p-temps"></div><p id="p-texte"></p><button id="p-ok">C'est parti !</button><button class="petit" id="p-retour">Accueil</button>
+</div></div>
 <div id="resultat" class="voile" hidden><div class="carte">
-  <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-accueil">Accueil</button>
+  <h2 id="r-titre"></h2><p id="r-texte"></p><button id="r-suite"></button><button class="petit" id="r-plus" hidden>▶ Vidéo : +5 secondes</button><button class="petit" id="r-sans" hidden>Jouer sans chrono</button><button class="petit" id="r-accueil">Accueil</button>
 </div></div>
 <canvas id="confettis" aria-hidden="true"></canvas>
 <div id="bulle" hidden></div>
@@ -180,7 +192,7 @@ function note(f, duree = .12, vol = .15, type = "sine", retard = 0) {
 document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
 
 /* ---------- état ---------- */
-let etat = "accueil";            // accueil | pose | chute | fin
+let etat = "accueil";            // accueil | pret (contre la montre, avant le départ) | pose | chute | fin
 let num = 0, niveau = N[0], pieces = [], choisie = "rampe", tuto = 0;
 let chute = null, glisse = null; // animation en cours, pièce tenue au doigt
 const cv = $("plateau"), ctx = cv.getContext("2d");
@@ -203,8 +215,8 @@ const ecran = (id) => {
 };
 function arreter() {
   if (etat !== "accueil" && K.Stats.enCours) K.Stats.quitter("home");
-  etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; guide();
-  $("resultat").hidden = $("fiche").hidden = true;
+  etat = "accueil"; chute = null; tuto = 0; demo = null; fete = null; montre = null; guide();
+  $("resultat").hidden = $("fiche").hidden = $("pret").hidden = true;
 }
 function accueil() {
   arreter(); ecran("accueil");
@@ -227,9 +239,13 @@ function liste(p = page) {
     else if (n.classe === "g" || n.classe === "x" || n.classe === "defi") {
       const s = document.createElement("small"); s.textContent = { x: "maxi", g: "grand", defi: "★ défi" }[n.classe]; b.append(s);
     }
+    if (n.chrono) {                                     // contre la montre : le temps reste affiché, même réussi
+      const s = b.querySelector("small") || b.appendChild(document.createElement("small")); s.textContent = `${fait ? i + 1 + " · " : ""}⏱ ${n.chrono} s`;
+    }
+    b.classList.toggle("chrono", !!n.chrono && !fait);
     b.classList.toggle("defi", n.classe === "defi" && !fait);
     b.classList.toggle("fait", fait);
-    b.setAttribute("aria-label", `Niveau ${i + 1}${fait ? ", réussi" : ""}`);
+    b.setAttribute("aria-label", `Niveau ${i + 1}${n.chrono ? `, contre la montre, ${n.chrono} secondes` : ""}${fait ? ", réussi" : ""}`);
     b.disabled = !ouvert(i); b.dataset.n = i + 1; b.onclick = () => ouvrir(i);
     return b;
   }));
@@ -255,7 +271,9 @@ function ouvrir(i) {
   $("titre").textContent = `Niveau ${i + 1}${niveau.nom ? " · " + niveau.nom : ""}`;
   // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
   tuto = i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
-  K.Stats.debut(mode, String(i + 1));
+  // contre la montre : le plateau reste caché jusqu'au départ, et la tentative ne commence qu'à ce moment-là
+  essais = 0; bonus = 0; sansChrono(!niveau.chrono);
+  if (niveau.chrono) annoncer(); else K.Stats.debut(mode, String(i + 1));
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
   if (neuves.length) montrerFiches(neuves); else { $("fiche").hidden = true; guide(); }
@@ -349,8 +367,8 @@ function majStock() {
   }
   $("lacher").disabled = etat !== "pose";
   $("vider").disabled = etat !== "pose" || !!tuto;
-  $("aide").disabled = etat !== "pose";
-  $("indice").disabled = etat !== "pose" || !!tuto;
+  $("aide").disabled = etat !== "pose" || !!montre;
+  $("indice").disabled = etat !== "pose" || !!tuto || !!montre;
   majIndices();
 }
 for (const type of B.TYPES) {
@@ -456,6 +474,69 @@ function poserGuide() {
   note(660); majStock(); guide();
 }
 
+/* ---------- contre la montre (niveaux avec `chrono`, en secondes) ---------- */
+// Analyser et poser toutes les pièces avant la fin du temps. Pas de vies : on recommence autant qu'on veut, plateau vidé.
+const BONUS = 5, SANS_CHRONO = 3;        // secondes gagnées par une vidéo ; échecs avant de pouvoir jouer sans chrono
+let montre = null, essais = 0, bonus = 0, gagneEn = 0;   // montre : { t0, duree, tic } ; gagneEn : temps mis (0 : sans chrono)
+const nbStock = () => Object.values(niveau.stock).reduce((a, b) => a + b, 0);
+function vider() { pieces = (niveau.poses || []).map((p) => ({ ...p, bloque: true })); glisse = null; chute = null; }
+/** Montre le plateau sans chrono (vrai), ou le cache en attendant le départ (faux). */
+function sansChrono(oui) {
+  $("pret").hidden = oui; $("chrono").hidden = true;
+  $("zone").style.visibility = $("stock").style.visibility = oui ? "" : "hidden";
+}
+function annoncer() {
+  montre = null; vider(); etat = "pret"; $("resultat").hidden = true; sansChrono(false);
+  const s = niveau.chrono + bonus, but = niveau.poses ? "retourner les bonnes pièces" : `poser les ${nbStock()} pièces`;
+  $("p-titre").textContent = save.vus.chrono ? "Contre la montre" : "Nouveau ! Contre la montre";
+  $("p-temps").textContent = `${s} s`;
+  $("p-texte").textContent = `Le chrono part dès que le plateau apparaît. Tu as ${s} secondes pour ${but}.`;
+  majStock();
+}
+function partir() {
+  vider(); save.vus.chrono = true; persist();
+  sansChrono(true); $("resultat").hidden = true; $("chrono").hidden = false; $("chrono").classList.remove("presse");
+  K.Stats.debut(mode, String(num + 1), { chrono: niveau.chrono + bonus });
+  montre = { t0: performance.now(), duree: niveau.chrono + bonus, tic: 99 };
+  etat = "pose"; choisie = B.TYPES.find((t) => niveau.stock[t]) || "rampe"; majStock(); note(880, .15, .15, "triangle"); battre(montre.t0);
+}
+/** À chaque image : la jauge, les trois derniers tics, puis la fin du temps. */
+function battre(maintenant) {
+  if (!montre) return;
+  const r = Math.max(0, montre.duree - Math.max(0, maintenant - montre.t0) / 1000), s = Math.ceil(r);
+  $("c-reste").textContent = r.toFixed(1).replace(".", ",");
+  $("jauge").firstElementChild.style.transform = `scaleX(${r / montre.duree})`;
+  $("chrono").classList.toggle("presse", r <= 3);
+  if (s < montre.tic) { montre.tic = s; if (s <= 3 && s > 0) note(700, .06, .12, "square"); }
+  if (r > 0) return;
+  // une pièce posée qu'on était en train de toucher retrouve sa place ; une pièce encore au doigt ne compte pas
+  if (glisse && glisse.origine) pieces.push({ x: glisse.origine[0], y: glisse.origine[1], ...glisse.piece });
+  glisse = null;
+  if (pieces.length >= nbStock() + (niveau.poses || []).length) lacher();   // tout est posé : les billes partent toutes seules
+  else tempsEcoule();
+}
+function tempsEcoule() {
+  montre = null; etat = "fin"; majStock(); K.Stats.echec({ temps: true }); note(160, .4, .2, "triangle");
+  const m = nbStock() - pieces.length;
+  $("r-titre").textContent = "Temps écoulé !";
+  $("r-texte").textContent = m > 1 ? `Il restait ${m} pièces à poser.` : "Il restait 1 pièce à poser.";
+  apresEchec(); $("resultat").hidden = false;
+}
+function apresEchec() {
+  essais++;
+  $("r-suite").textContent = "Réessayer"; $("r-suite").onclick = () => apresPartie(partir);
+  $("r-plus").hidden = bonus > 0; $("r-sans").hidden = essais < SANS_CHRONO;
+}
+$("p-ok").onclick = partir;
+$("p-retour").onclick = () => accueil();
+$("r-plus").onclick = async () => {
+  if (await K.Ads.rewarded("temps")) { if (etat === "fin") { bonus = BONUS; annoncer(); } }
+  else K.informer("Pas de temps en plus", "La vidéo ne s'est pas terminée. Réessaie un peu plus tard.");
+};
+$("r-sans").onclick = () => { vider(); $("resultat").hidden = true; sansChrono(true); etat = "pose"; K.Stats.debut(mode, String(num + 1), { chrono: 0 }); majStock(); };
+// l'appli passe en arrière-plan : la tentative est annulée, sans compter comme ratée
+document.addEventListener("visibilitychange", () => { if (document.hidden && montre) annoncer(); });
+
 /* ---------- la chute ---------- */
 const VITESSE = reduit ? 2 : 1;
 /** Le trajet continu des billes, calculé à partir des étapes du moteur (unités : cases, y = -1 pour le tube).
@@ -554,6 +635,7 @@ function trajet(n, r, poses) {
 function lacher() {
   if (etat !== "pose" || (tuto && tuto < 3)) return;
   const r = B.simuler(niveau, pieces);
+  gagneEn = montre ? Math.min(montre.duree, (performance.now() - montre.t0) / 1000) : 0; montre = null;
   etat = "chute"; glisse = null; chute = { r, tr: trajet(niveau, r, pieces), t0: performance.now(), pas: -1 };
   if (tuto) { tuto = 0; save.vus.gestes = true; persist(); }
   majStock(); guide(); note(300, .2, .2, "triangle");
@@ -561,13 +643,14 @@ function lacher() {
 function finChute() {
   const { r } = chute; etat = "fin";
   const dernier = num === N.length - 1;
+  $("r-plus").hidden = $("r-sans").hidden = true;
   if (r.gagne) {
     save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
     [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
     $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
     const nb = nbBilles(niveau);
     $("r-texte").textContent = dernier ? `Tu as réussi les ${N.length} niveaux. Chapeau !`
-      : nb === 3 ? "Les trois billes sont arrivées." : nb === 2 ? "Les deux billes sont arrivées." : "La bille est arrivée.";
+      : gagneEn ? `Fini en ${gagneEn.toFixed(1).replace(".", ",")} secondes.` : nb === 3 ? "Les trois billes sont arrivées." : nb === 2 ? "Les deux billes sont arrivées." : "La bille est arrivée.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
     $("r-suite").onclick = () => apresPartie(() => (dernier ? accueil() : ouvrir(num + 1)));
   } else {
@@ -578,8 +661,8 @@ function finChute() {
     const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée dans le creux d'un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
-    $("r-suite").textContent = "Réessayer";
-    $("r-suite").onclick = () => apresPartie(() => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut(mode, String(num + 1)); majStock(); });
+    if (gagneEn) apresEchec();
+    else $("r-suite").textContent = "Réessayer", $("r-suite").onclick = () => apresPartie(() => { $("resultat").hidden = true; etat = "pose"; chute = null; K.Stats.debut(mode, String(num + 1)); majStock(); });
   }
   setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, r.gagne ? 500 : 1400);
 }
@@ -968,6 +1051,7 @@ function feter() {
 }
 function dessiner(maintenant) {
   requestAnimationFrame(dessiner);
+  battre(maintenant);
   if (demo && !$("fiche").hidden) {
     const d = Math.min(devicePixelRatio || 1, 2), w = cvDemo.clientWidth, h = cvDemo.clientHeight;
     if (cvDemo.width !== w * d) { cvDemo.width = w * d; cvDemo.height = h * d; }
@@ -1074,7 +1158,7 @@ K.Ads.init();
 K.Store.init(K.Boutique.surSansPub);
 
 window.__billes = {
-  get etat() { return etat; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
+  get etat() { return etat; }, get chrono() { return !!montre; }, avancer: (s) => { if (montre) montre.t0 -= s * 1000; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
   centre: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
   ouvrir: (i) => ouvrir(i),
 };

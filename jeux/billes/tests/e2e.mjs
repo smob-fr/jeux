@@ -131,7 +131,7 @@ await fermerFiches();
 await p.click("#retour");
 // nouveautés du 21/12, du 24/12 et d'après le 100 (aiguillage, deux cadenas, un seul passage, portillon) : mur de portes, ouvrir pour l'autre, piège, tout est posé, rampe de verre, boutons de couleur, inverseur
 const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
-const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n, i) => n.poses && !n.fiches.length), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
+const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n) => n.poses && !n.fiches.length && !n.chrono), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
 for (const i of sortes) {
   const n = NIVEAUX[i];
   await p.evaluate((i) => __billes.ouvrir(i), i);
@@ -141,6 +141,49 @@ for (const i of sortes) {
   ok((await resultat()) === "Bravo !", `niveau ${i + 1} (${n.classe}, ${n.l}×${n.h}${n.verte ? ", 3 billes" : ""}) réussi avec sa solution`);
   await p.click("#r-accueil");
   await p.waitForSelector("#accueil:not([hidden])");
+}
+// contre la montre : plateau caché avant le départ, réussite, temps écoulé, vidéo pour 5 secondes, puis sans chrono
+const chronos = NIVEAUX.map((n, i) => (n.chrono ? i : -1)).filter((i) => i >= 0);
+for (const i of chronos) {
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  if (i === chronos[0]) {
+    ok((await p.isVisible("#pret")) && !(await p.isVisible("#plateau")) && (await p.textContent("#p-titre")).startsWith("Nouveau !"), "contre la montre : annoncé, plateau caché avant le départ");
+    await p.click("#p-ok");
+    ok((await p.isVisible("#plateau")) && (await p.evaluate(() => __billes.chrono)) && (await p.isDisabled("#indice")), "contre la montre : le chrono part avec le plateau, sans indice");
+    await p.click("#retour");
+    ok(!(await p.evaluate(() => __billes.chrono)), "contre la montre : quitter arrête le chrono");
+    await p.evaluate((i) => __billes.ouvrir(i), i);
+  }
+  await p.click("#p-ok");
+  await poser(NIVEAUX[i]);
+  await p.click("#lacher");
+  ok((await resultat()) === "Bravo !" && (await p.textContent("#r-texte")).startsWith("Fini en "), `niveau ${i + 1} (contre la montre, ${NIVEAUX[i].chrono} s) réussi avec sa solution`);
+  await p.click("#r-accueil");
+  await p.waitForSelector("#accueil:not([hidden])");
+}
+{
+  const i = chronos.find((k) => !NIVEAUX[k].poses), n = NIVEAUX[i], avancer = (s) => p.evaluate((s) => __billes.avancer(s), s);
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  await p.click("#p-ok");
+  await toucher(n.solution[0].x, n.solution[0].y);
+  await avancer(n.chrono);
+  ok((await resultat()) === "Temps écoulé !" && (await p.textContent("#r-texte")).includes("2 pièces"), "temps écoulé : raté, il restait 2 pièces");
+  ok((await p.isVisible("#r-plus")) && !(await p.isVisible("#r-sans")), "temps écoulé : une vidéo propose 5 secondes de plus");
+  await p.click("#r-plus"); await p.waitForSelector("#pret:not([hidden])");
+  ok((await p.textContent("#p-temps")) === `${n.chrono + 5} s`, "vidéo : 5 secondes de plus");
+  await p.click("#p-ok");
+  ok((await nb()) === 0, "nouvel essai : le plateau est vidé");
+  await poser(n); await avancer(n.chrono + 5);
+  ok((await resultat()) === "Bravo !", "temps écoulé avec tout posé : les billes partent toutes seules");
+  await p.click("#r-accueil");
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  await p.click("#p-ok");
+  for (let k = 0; k < 3; k++) { await avancer(n.chrono); await resultat(); if (k < 2) { await p.click("#r-suite"); await p.waitForFunction(() => __billes.chrono); } }
+  await p.click("#r-sans");
+  ok(!(await p.evaluate(() => __billes.chrono)) && (await p.isEnabled("#indice")), "après 3 échecs : jouer sans chrono, indice permis");
+  await poser(n); await p.click("#lacher");
+  ok((await resultat()) === "Bravo !", "sans chrono : le niveau est réussi");
+  await p.click("#r-accueil");
 }
 // boutique : un lot d'indices acheté (paiement simulé), puis un indice utilisé sans vidéo
 await p.click("#boutique-btn");
@@ -156,7 +199,7 @@ await p.click("#indice");
 ok((await p.evaluate(() => __billes.save.indices)) === 4 && (await nb()) === 1, "indice en réserve : utilisé sans vidéo");
 await p.click("#retour");
 await p.reload();
-ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === 19 + sortes.length, "la progression est gardée après rechargement");
+ok(Object.keys(await p.evaluate(() => __billes.save.reussis)).length === new Set([...Array(19).keys(), ...sortes, ...chronos]).size, "la progression est gardée après rechargement");
 // une sauvegarde du prototype à 8 niveaux : ses niveaux prennent leur place parmi les nouveaux
 await p.evaluate(() => localStorage.setItem("billes.v1", JSON.stringify({ reussis: { 1: true, 2: true, 3: true, 4: true, 5: true }, vus: {}, schema: 3, son: false })));
 await p.reload();
