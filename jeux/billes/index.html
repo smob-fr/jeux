@@ -279,7 +279,7 @@ function ouvrir(i) {
   if (neuves.length) montrerFiches(neuves); else { $("fiche").hidden = true; guide(); }
   // niveau défi (29, 39… 99) : une petite annonce à l'ouverture
   if (niveau.classe === "defi" && !neuves.length) K.fenetre(`<div class="kit-fenetre-icone" style="font-size:44px">★</div><h2>Niveau défi</h2>
-    <p>Plus de pièces à placer, et très peu de bonnes façons de faire. Prends ton temps : il n'y a pas de chrono.</p>
+    <p>Régler les billes une par une ne suffit pas : chacune change le chemin des suivantes. Regarde bien tout le plateau avant de poser. Prends ton temps : il n'y a pas de chrono.</p>
     <button class="kit-btn big" data-act="close">C'est parti</button>`);
 }
 

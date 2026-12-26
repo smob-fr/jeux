@@ -30,12 +30,12 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Boutons de couleur** : le bouton orange `P` n'ouvre que les portes orange `Q`, le violet `O` que les violettes `T`.
 - **Inverseur** (`I`, disque jaune) : une bille qui passe dessus retourne tous les tapis roulants pour les suivantes.
 - **Aiguillage** (`A`/`a`, dès le 101) : une bascule vissée au plateau ; elle pivote comme une bascule mais ne se déplace pas.
-- **Porte à deux cadenas** (bouton `K` et trappe `T` dessinée avec deux cadenas, dès le 121) : chaque bille différente qui
+- **Porte à deux cadenas** (bouton `K` et trappe `T` dessinée avec deux cadenas, dès le 103) : chaque bille différente qui
   passe sur le bouton ouvre un cadenas ; la porte s'ouvre au deuxième (Sébastien, 24/12 : deux cadenas, pas de voyants).
-- **Porte à un seul passage** (`U`, dès le 137) : elle laisse passer la première bille puis se referme derrière elle (devient
-  un bloc). Le 137 l'apprend ; ensuite elle sert de « raccourci à ne pas gâcher » (141) : la bleue doit y passer, et la
+- **Porte à un seul passage** (`U`, dès le 106) : elle laisse passer la première bille puis se referme derrière elle (devient
+  un bloc). Le 106 l'apprend ; ensuite elle sert de « raccourci à ne pas gâcher » (108) : la bleue doit y passer, et la
   rouge y passerait sans pièce, donc il faut la détourner.
-- **Portillon** (`W`/`M`, dès le 157) : dessiné en « rampe fantôme » (rampe en pointillé déjà penchée, avec charnière ; choix
+- **Portillon** (`W`/`M`, dès le 111) : dessiné en « rampe fantôme » (rampe en pointillé déjà penchée, avec charnière ; choix
   de Sébastien le 25/12) ; il laisse tomber la première bille tout droit, puis se rabat et devient une rampe pour les suivantes.
 - **Tout est déjà posé** (niveau avec `poses`, stock vide) : 6 ou 7 pièces en place, qu'on ne peut que retourner (pointillé et ⇄) ;
   une seule orientation gagne.
@@ -62,10 +62,18 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   et deux boutons dont un ne sert jamais (vérifié : aucune solution ne le touche, l'autre est nécessaire ; seules les
   portes du bon chemin doivent être indispensables). Après 100 : proposer d'abord de nouvelles idées en maquette, puis
   mélanger tous les éléments (pièges compris, à ajouter au générateur : `gen/murs.cjs` de la maquette).
-- **Difficulté** à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
+- **Vraie difficulté** (Sébastien, 26/12 : les défis à solution unique étaient « plus simples que les autres » ; il a fini 101
+  à 200 en une heure en réfléchissant sur 2 niveaux) : `recherche.cjs › chanceSansReflechir` joue comme quelqu'un qui règle
+  les billes l'une après l'autre, au plus court, sans revenir en arrière. Un niveau qu'il gagne à coup sûr est simple, même
+  avec une seule solution. **C'est cette mesure qui classe les niveaux, pas le nombre de pièces ou de solutions.**
+- **101 à 200** (`outils/melanges.cjs`, 26/12) : un niveau difficile tous les 5 (chance ≤ 6 %, au moins deux nouvelles
+  pièces) ; un sur deux (110, 120… 200) est un défi (trois mécanismes, solution unique, 3 billes, chance ≤ 2 %) ; juste après,
+  un niveau pour souffler (25 à 75 %) ; les autres moyens (2 à 34 %) ; grands et maxi plateaux jamais gagnés d'avance.
+  Les 11 défis de 21 à 100 suivent la même règle avec les éléments connus à leur niveau.
+- **Difficulté** des autres niveaux à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
-- **Défis** (Sébastien, 17/12 puis 18/12, maquette_defis_v2) : un tous les 8 niveaux dès le 20 (20, 28, 36…, décalé au
+- **Défis** jusqu'au 100 (Sébastien, 17/12 puis 18/12 ; numéros gardés, niveaux refaits en 0.11.0, voir « Vraie difficulté ») : un tous les 8 niveaux dès le 20 (20, 28, 36…, décalé au
   suivant s'il tombe sur un niveau écrit à la main : 21, 28, 37, 44, 52, 61, 69, 76, 84, 92, 100), plus long à résoudre :
   5 pièces et 2 billes (au plus 2 solutions), ou dès le 84, 4 pièces et 3 billes (solution unique), aucune
   bille ne tombe seule. Bouton doré « ★ défi » dans la liste, petite annonce à l'ouverture. Recherche plus profonde
@@ -106,6 +114,12 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
     relancer ; en lancer 4 en parallèle, chacun prend le prochain niveau libre) ; graine par numéro : reproductible ;
   - `assembler` écrit `niveaux.js`. Compter environ 1 h sur 4 cœurs pour 100 niveaux (les grands, maxi et difficiles sont lents).
   Pour changer un niveau : effacer son `gen/NNN.json` (ou changer sa recette), relancer `chercher`, puis `assembler`.
+- `outils/melanges.cjs` : plan et construction des niveaux 101 à 200 et des défis (combinaisons de mécanismes par numéro, contrôle
+  que chacun sert) ; appelé par `generer-niveaux.cjs chercher`, qui met quelques secondes par niveau (quelques minutes
+  pour un défi à trois mécanismes).
+- `outils/recherche.cjs` : `chercher`, toutes les solutions en suivant la bille (environ 500 fois plus rapide que
+  `resoudreVite`, contrôlé par `verifier-niveaux.cjs`), et `chanceSansReflechir`. **Une règle changée dans `moteur.js` se
+  change aussi ici.** Avec elle, les grands plateaux à 3 billes et des centaines de niveaux de plus sont possibles.
 - `outils/generateur.cjs` : `construire` (pièces posées sur le trajet du moment, chacune sert) puis `affiner` (ajoute
   des blocs jusqu'à supprimer les solutions plus courtes ou trop nombreuses).
 - `outils/concevoir-essais.cjs <element> [graine]` : cherche des niveaux pour présenter un nouvel élément.
@@ -126,6 +140,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   (Sébastien, niveau 176) : elle reçoit la bille. Niveaux inchangés, 13 ont des solutions en plus (63, 81, 111, 135,
   137, 142, 146, 155, 157, 161, 169, 176, 185), laissés ainsi (son choix).
 
+- 0.11.0 (26/12) : niveaux 101 à 200 refaits (sauf ceux écrits à la main et six « tout est posé ») et les 11 défis d'avant le
+  100, plus durs et plus mélangés (maquette « niveaux durs »). Les nouveautés arrivent plus tôt : aiguillage 101, deux
+  cadenas 103, un seul passage 106 (raccourci 108), portillon 111 ; piège au 129. Suite prévue : une nouvelle pièce ou un
+  nouveau type de niveau tous les 50 niveaux environ, à montrer en maquette d'abord.
 - 0.9.0 (25/12) : **200 niveaux**. Quatre nouveautés après le 100 (maquette « après le niveau 100 », validée le 25/12) :
   aiguillage 101, porte à deux cadenas 121, porte à un seul passage 137 (puis raccourci 141), portillon 157, chacun écrit
   à la main au niveau de sa fiche, plus un niveau piège au 129. Générateur après 100 : 2 ou 3 éléments mélangés par niveau
