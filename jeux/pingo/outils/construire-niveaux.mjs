@@ -24,6 +24,7 @@ const PAR_TRANCHE = Math.round(PAS_ENTREE / SOUS_PAS);
 const FICHIER = fileURLToPath(new URL("../niveaux-construits.js", import.meta.url));
 import { plans } from "./plans-niveaux.mjs";
 import { candidats, libre, ordreReparti } from "./objets.mjs";
+import { JOUEURS } from "./eventail.mjs";
 import { pointsParcours } from "./parcours.mjs";
 import { pointsCrescendo } from "./crescendo.mjs";
 const PLANS = plans();
@@ -324,7 +325,8 @@ function construire(id, plan) {
   if (plan.objets) {
     const boums = (zones) => {
       let b = 0;
-      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if (t === "atterrissage" && d.type === "boum") b++; } });
+      // (monde 3 : tomber dans une flaque compte comme un « Boum » : le bon joueur doit toujours passer au-dessus)
+      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if ((t === "atterrissage" && d.type === "boum") || t === "flaque") b++; } });
       const robot = R.bon();
       while (gb.etat === "jeu" && gb.time < 200) { gb.hold = robot(gb); gb.step(Pingo.SOUS_PAS); }
       return gb.etat === "gagne" ? b : 99;
@@ -332,13 +334,30 @@ function construire(id, plan) {
     // un objet à la fois, dans l'ordre de préférence (réparti sur le niveau) : gardé seulement si le bon joueur ne
     // fait toujours aucun « Boum » (un tremplin mal placé l'envoie trop loin, une poudreuse le ralentit avant un saut)
     const C = candidats(niveau.points, finX), zones = [];
-    for (const type of ["t", "p", "g"]) {
-      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace" }[type]] || 0;
+    // rafales dans le dos et de face : mêmes emplacements (une descente) ; flaques en dernier (les autres objets
+    // changent les vols, donc les endroits où le bon joueur retombe)
+    C.f = C.d;
+    for (const type of ["d", "f", "t", "p", "g", "e"]) {
+      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque" }[type]] || 0;
       let mis = 0;
-      for (const i of ordreReparti(C[type].length, n)) {
+      // flaques : d'abord les creux où retombent le plus souvent les joueurs imparfaits (sauts trop courts)
+      let ordre = ordreReparti(C[type].length, n);
+      if (type === "e" && n) {
+        const chutes = [];
+        for (const j of ["bon, sol 0,1 s", "bon, sol 0,2 s", "bon, piqué 0,15 s"]) {
+          const gj = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t) => { if (t === "atterrissage") chutes.push(gj.p.x); } });
+          const r = JOUEURS[j]();
+          while (gj.etat === "jeu" && gj.time < 200) { gj.hold = r(gj); gj.step(Pingo.SOUS_PAS); }
+        }
+        const nb = C.e.map(([a, b]) => chutes.filter((x) => x >= a - 40 && x <= b + 40).length);
+        ordre = nb.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((u, v) => v[0] - u[0]).map(([, i]) => i);
+      }
+      for (const i of ordre) {
         if (mis >= n) break;
         const [a, b] = C[type][i];
-        if (!libre(zones, a, b)) continue;
+        // une rafale est dans l'air : elle peut passer au-dessus des objets au sol, pas d'une autre rafale
+        const vent = (z) => z[0] === "d" || z[0] === "f";
+        if (!libre(zones.filter((z) => vent(z) === (type === "d" || type === "f")), a, b)) continue;
         const z = [...zones, [type, Math.round(a), Math.round(b)]].sort((u, v) => u[1] - v[1]);
         if (boums(z) === 0) { zones.splice(0, zones.length, ...z); mis++; }
       }

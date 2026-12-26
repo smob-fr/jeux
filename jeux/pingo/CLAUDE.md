@@ -295,7 +295,6 @@ validées sur maquette.
   téléphone, ~190 → ~20 px/s), icebergs 0,18 / 0,38 → 0,015 / 0,03 dans tous les mondes, faisceau du phare 3 fois plus lent.
 - Mesures (`eventail.mjs`, Médium, 0.31.1) : bon joueur 32,3 → 38,4 s, 0 « Boum », il arrive partout ; joueurs avec
   0,1 s de retard au sol : rattrapés (comme en 0.30.0).
-- À venir, avec sa maquette : monde 3 (nuit, vent).
 
 ### Monde 1 : un nom et un décor par niveau (0.32.0)
 
@@ -318,6 +317,47 @@ morses qui respirent, ours qui marchent, manchots qui sautillent, feu d'artifice
 | 1-8 | Les Ours Blancs | `ours` : une ourse et son ourson |
 | 1-9 | Les Montagnes Blanches | `montagnes` : chaîne enneigée |
 | 1-10 | La Fête de la Banquise | `fete` : fanions, manchots qui applaudissent, feux d'artifice |
+
+### Monde 3 : la nuit polaire, flaques d'eau et rafales de vent (0.33.0)
+
+Maquettes validées par le propriétaire (« Ok monde 3 », puis renards refaits, et flaques d'eau « uniquement à des endroits
+où on n'est pas assez tombé », « une double punition pour avoir fait des mauvais sauts »).
+- **Glisses refaites** comme aux mondes 1 et 2 : relief « parcours » (bosses régulières, grandes descentes de 5-6 bosses,
+  pente -0,27 à -0,32), un peu plus grandes (3-1 [172, 180] / [540, 560] … 3-10 [180, 188] / [555, 575]), vitesse
+  [2 050, 2 200] → [2 150, 2 300], ~3 300 → 3 900 m. **Plus de crevasses** (sauts calculés jusqu'en 0.32.0). Plume (défi
+  × 0,96 → × 0,99) et la banquise suivent le parcours parfait propre ; marge `MARGES3` 5 → 4 s.
+- Graines (`GRAINES3`) choisies parmi 45 par niveau : bon joueur sans « Boum » (tous les « Boum », même sur un vol court),
+  puis la meilleure note des joueurs avec 0,1 / 0,2 s de retard au sol. Attention : la longueur du niveau vient du relief
+  (`long` recalculé par le constructeur), et la vitesse maximale en dépend ; un essai de graine doit faire de même.
+- **Flaques d'eau** (`e`, `FLAQUE` du moteur) : au fond d'un creux d'une descente (de 170 px avant le point bas à 230 px
+  après). Toucher la neige dedans : **double punition**, la vitesse × 0,45 (au moins la vitesse minimale) **et** l'appui
+  ne compte plus pendant 1 s (`p.trempe` : Pingo s'ébroue, gouttes). « Plouf ! » (gardé même avec peu de texte), éclaboussures,
+  `Sound.flaque`. Placement (`construire-niveaux.mjs`) : d'abord les creux où retombent le plus souvent les joueurs
+  imparfaits (bon joueur avec 0,1 / 0,2 s de retard au sol, piqué 0,15 s en retard), et seulement si le bon joueur n'y
+  tombe jamais (une flaque compte comme un « Boum »). Mesuré : les joueurs imparfaits y tombent 1 à 2 fois par niveau.
+- **Rafales** (`d` dans le dos, `f` de face, `VENT` 250 px/s²) : en l'air seulement, au-dessus d'une descente (entière ou
+  une moitié) ; dans le dos, Pingo vole plus loin, de face moins loin. Voile jaune ou bleu, traits de neige qui filent,
+  flèches « »» » / « «« », neige autour de Pingo, `Sound.vent`. `atterrissagePrevu` en tient compte (bulles, robot `bon`).
+  À 380, le bon joueur cognait presque partout (les sauts sont réglés au plus juste) ; à 250, il reste au moins deux
+  emplacements propres par niveau. Une rafale peut passer au-dessus d'un objet au sol.
+- Objets par niveau (`IDENTITES3`) et fiches « Nouveau ! » (`NOUVEAUX`, vignettes) : flaques au 3-2, vent dans le dos au
+  3-4, vent de face au 3-6.
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés |
+  |---|---|---|---|
+  | 3-1 | La Nuit Tombe | `lune` : grande lune, reflet sur la mer | glace 2, tremplin, poudreuse |
+  | 3-2 | Les Aurores | `aurores` : rideaux verts et violets qui ondulent | flaques 3 |
+  | 3-3 | La Baie Gelée | `baie` : bateaux pris dans la glace, lanternes | flaques 2, tremplin, glace 2 |
+  | 3-4 | Le Vent du Nord | `ventnord` : sapins penchés par le vent | vent dans le dos 2 |
+  | 3-5 | Les Étoiles Filantes | `filantes` : une étoile file lentement de temps en temps | vent dans le dos 1 (sur 2), flaques 2, glace |
+  | 3-6 | L'Observatoire | `observatoire` : dôme, télescope qui bouge doucement | vent de face 2 |
+  | 3-7 | Les Renards Polaires | `renards` : renards blancs qui trottent (`renardLoin`, dessin de la 2ᵉ maquette) | vent de face 2, flaques 2, poudreuse |
+  | 3-8 | Les Harfangs | `harfangs` : chouettes blanches sur des poteaux | vent dans le dos, vent de face 2, flaques 2 |
+  | 3-9 | La Tempête de Neige | `tempete` : nappes de neige, flocons qui filent | tout : vents, flaques 2, tremplin, poudreuse, glace |
+  | 3-10 | La Fête des Lanternes | `lanternes` : igloos allumés, guirlande de lanternes | tout : vents 3, flaques 3, tremplin, poudreuse, glace 2 |
+
+- Mesures (`eventail.mjs`, Médium) : bon joueur 32,3 → 39,5 s, 0 « Boum », 92 à 100 % des atterrissages en descente, il
+  arrive partout ; avec 0,1 / 0,2 s de retard au sol, rattrapé presque partout (comme au monde 2).
 
 ### Arrivée dans l'igloo (0.29.0)
 
@@ -484,11 +524,11 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 |---|---|---|---|---|
 | 1-1 → 1-10 | **parcours** réguliers (voir plus haut), 2 400 → 3 500 m, vitesse [1 500, 1 700] → [1 800, 2 000] | par-dessus 3 à 4 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 4,5 s (après le geste enseigné) |
 | 2-1 → 2-10 | **parcours** réguliers avec de grandes descentes (voir plus haut), 3 000 → 3 700 m, vitesse [1 900, 2 050] → [2 000, 2 150] | par-dessus 4 à 5 bosses dans les grandes descentes | non | 6,4 → 3,5 s (après Plume) |
-| monde 3 | 170 → 200 | 92 → 94 % | 85 → 100 % | 5 → 4 s |
+| 3-1 → 3-10 | **parcours** réguliers avec de grandes descentes, un peu plus grands (voir « Monde 3 »), ~3 300 → 3 900 m, vitesse [2 050, 2 200] → [2 150, 2 300] | par-dessus 4 à 5 bosses | non (flaques d'eau, rafales) | 5 → 4 s (après Plume) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -499,7 +539,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus des crevasses demandent d’anticiper).
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses).
 
 ### Interface (`index.html`)
 
@@ -514,7 +554,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), rien du monde 3 (les sauts au-dessus
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.32.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.33.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et

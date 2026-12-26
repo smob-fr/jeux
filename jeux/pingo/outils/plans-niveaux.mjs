@@ -115,6 +115,32 @@ for (let i = 1; i <= 10; i++) {
       descente: [i <= 4 ? 4 : 5, i <= 4 ? 5 : 6, r2(-0.29 - 0.03 * t), r2(-0.25 - 0.02 * t)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
       altitude: [-8000, 500] }, indulgence: IND, ...IDENTITES2[id] };
 }
+// Monde 3 (0.33.0, maquette validée) : « La Nuit Polaire », même relief « parcours » que le monde 2 (bosses régulières,
+// grandes descentes), un peu plus grand et plus rapide ; plus de crevasses (sauts calculés jusqu'en 0.32.0). Nom et décor
+// de nuit par niveau ; objets du monde 2, puis les nouveautés : flaques d'eau (3-2, au fond des creux où retombe un saut
+// trop court : double punition), rafale dans le dos (3-4), rafale de face (3-6) ; tout se mélange jusqu'au 3-10.
+const GRAINES3 = { "3-1": 3535, "3-2": 3495, "3-3": 3511, "3-4": 3618, "3-5": 3704, "3-6": 3797, "3-7": 4114, "3-8": 3990, "3-9": 4083, "3-10": 4036 };
+const MARGES3 = { "3-1": 5, "3-2": 5, "3-3": 4.8, "3-4": 4.6, "3-5": 4.5, "3-6": 4.4, "3-7": 4.3, "3-8": 4.2, "3-9": 4.1, "3-10": 4 };
+const IDENTITES3 = {
+  "3-1": { nom: "La Nuit Tombe", decor: "lune", objets: { tremplin: 1, poudre: 1, glace: 2 } },
+  "3-2": { nom: "Les Aurores", decor: "aurores", objets: { flaque: 3 } },
+  "3-3": { nom: "La Baie Gelée", decor: "baie", objets: { flaque: 2, tremplin: 1, glace: 2 } },
+  "3-4": { nom: "Le Vent du Nord", decor: "ventnord", objets: { ventDos: 2 } },
+  "3-5": { nom: "Les Étoiles Filantes", decor: "filantes", objets: { ventDos: 2, flaque: 2, glace: 1 } },
+  "3-6": { nom: "L'Observatoire", decor: "observatoire", objets: { ventFace: 2 } },
+  "3-7": { nom: "Les Renards Polaires", decor: "renards", objets: { ventFace: 2, flaque: 2, poudre: 1 } },
+  "3-8": { nom: "Les Harfangs", decor: "harfangs", objets: { ventDos: 1, ventFace: 2, flaque: 2 } },
+  "3-9": { nom: "La Tempête de Neige", decor: "tempete", objets: { ventDos: 1, ventFace: 1, flaque: 2, tremplin: 1, poudre: 1, glace: 1 } },
+  "3-10": { nom: "La Fête des Lanternes", decor: "lanternes", objets: { ventDos: 2, ventFace: 1, flaque: 3, tremplin: 1, poudre: 1, glace: 2 } },
+};
+for (let i = 1; i <= 10; i++) {
+  const id = `3-${i}`, t = (i - 1) / 9;
+  PREMIERS[id] = { defi: r2(0.96 + 0.03 * t), long: r1(3200 + 600 * t), vmax: [r1(2050 + 100 * t), r1(2200 + 100 * t)], marge: MARGES3[id],
+    ...SANS_SAUT, poissons: { bleu: 0.5, or: r2(0.18 + 0.04 * t) },
+    parcours: { graine: GRAINES3[id], amplitude: [r1(172 + 8 * t), r1(180 + 8 * t)], demi: [r1(540 + 15 * t), r1(560 + 15 * t)],
+      descente: [5, 6, r2(-0.32), r2(-0.27)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
+      altitude: [-8000, 500] }, indulgence: IND, ...IDENTITES3[id] };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
