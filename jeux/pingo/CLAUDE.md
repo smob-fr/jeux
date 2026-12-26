@@ -1,7 +1,7 @@
 # Pingo Glisse : notes pour Claude Code
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
-par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (3 mondes de
+par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (4 mondes de
 10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
@@ -18,8 +18,8 @@ Depuis `jeux/pingo/` :
 npm run build      # installe le kit dans kit/, puis copie index.html, moteur.js, niveaux-construits.js et le kit dans www/
 npm run serve      # build, puis http://localhost:8080
 npm test           # build, niveaux construits à jour, vérification des niveaux, test de bout en bout (~1 min 30)
-npm run niveaux    # tableau des 30 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
-npm run construire # reconstruit les 30 niveaux et le niveau test (niveaux-construits.js, ~2 min)
+npm run niveaux    # tableau des 40 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
+npm run construire # reconstruit les 40 niveaux et le niveau test (niveaux-construits.js, ~2 min)
 npm run construire -- 1-3 2-5   # seulement ces niveaux (DEBUG=1 pour le détail)
 ```
 
@@ -359,6 +359,45 @@ où on n'est pas assez tombé », « une double punition pour avoir fait des mau
 - Mesures (`eventail.mjs`, Médium) : bon joueur 32,3 → 39,5 s, 0 « Boum », 92 à 100 % des atterrissages en descente, il
   arrive partout ; avec 0,1 / 0,2 s de retard au sol, rattrapé presque partout (comme au monde 2).
 
+### Monde 4 : le Grand Glacier, à l'aube, bosses d'élan et grandes flaques (0.34.0)
+
+Demande du propriétaire, après le monde 3 (« glisse plutôt bien », « les flaques ne gênent pas ») : monter la difficulté, un
+monde « où il faut faire des glisses sur les bonnes bosses pour finir le niveau avant que l'iceberg ne rattrape Pingo ».
+Maquette validée (« Ok, développe le monde 4 »).
+- **Relief** « parcours » comme au monde 3, un peu plus grand (4-1 [180, 188] / [555, 575] … 4-10 [188, 196] / [570, 590]),
+  vitesse [2 150, 2 300] → [2 250, 2 400], ~3 450 → 4 050 m. Graines `GRAINES4`, choisies comme au monde 3.
+- **Bosses d'élan** (`o`, `ELAN` du moteur) : la descente d'une bosse brille en doré (bande dorée et étincelles). Y retomber
+  en glisse parfaite : vitesse × 1,25 de plus, jusqu'à 450 au-dessus de la limite habituelle ; « Élan ! », son qui monte,
+  étincelles dorées derrière Pingo (`elanBrille`). Placement (`construire-niveaux.mjs`) : une à une, là où **le bon joueur de
+  l'éventail** (`JOUEURS.bon`, plus proche d'un vrai joueur que le robot `bon`) retombe en glisse parfaite ; gardée seulement
+  s'il la prend vraiment, sans « Boum » ni flaque ; les objets posés ensuite ne doivent pas lui en faire manquer une.
+- **La banquise suit le parcours parfait, qui prend toutes les bosses d'élan**, avec une marge plus courte (`MARGES4`, 3 s au
+  4-1 → 2,5 s au 4-10, contre 5 → 4 s au monde 3). Sans les élans, elle rattrape Pingo. Plume (défi × 0,97 → × 0,99) aussi.
+- **Grandes flaques** (`plan.flaqueLarge`, `niveau.flaque`) : de 300 px avant le point bas du creux à 330 px après (170 / 230 au
+  monde 3), vitesse × 0,3 (au lieu de × 0,45) et 1,5 s sans appui (au lieu de 1 s).
+- Rafales et objets du monde 2 mélangés. Fiches « Nouveau ! » : bosses d'élan au 4-1, grandes flaques au 4-2.
+- Ciel de l'aube (`AUBE` d'`index.html`, hors du cycle du mode sans fin), mer lointaine lilas, carte en lilas et corail.
+- **Correction (monde 3 aussi)** : `zoneEn(x)` donne l'objet au sol, `zoneEn(x, true)` la rafale. Avant, seule la première zone
+  trouvée comptait : une flaque sous une rafale ne faisait rien (3-5, 3-7, 3-8, 3-10 : d'où « 0 flaque » mesuré au 3-5 et au
+  3-8). Monde 3 reconstruit (mêmes objets).
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés (bosses d'élan prises par le bon joueur) |
+  |---|---|---|---|
+  | 4-1 | L'Aube Rose | `aube` : soleil levant sur la mer, nuages roses | élan 3 |
+  | 4-2 | Les Séracs | `seracs` : tours de glace penchées | élan 3, flaques 3 |
+  | 4-3 | Le Lac Gelé | `lac` : lac gelé, cabane de pêche, trou dans la glace | élan 2 (sur 3), flaques 2, tremplin, glace |
+  | 4-4 | Les Narvals | `narvals` : narvals qui remontent respirer | élan 2 (sur 4), flaques 2 (pas de place pour le vent dans le dos) |
+  | 4-5 | Les Grottes de Glace | `grottes` : entrées de grottes bleues, stalactites | élan 2 (sur 4), vent de face, flaques 3, poudreuse |
+  | 4-6 | Le Col du Vent | `col` : deux sommets, panneau, panache de neige | élan 3 (sur 4), vents, flaques 2 |
+  | 4-7 | Les Bœufs Musqués | `boeufs` : troupeau qui broute | élan 4, flaques 3, tremplin, glace |
+  | 4-8 | Le Glacier Suspendu | `suspendu` : glacier qui déborde d'une falaise, gouttes | élan 3 (sur 5), vent de face, flaques 3, poudreuse |
+  | 4-9 | Les Sommets Dorés | `sommets` : pics dorés par le soleil | élan 5, vents, flaques 3, tremplin, glace |
+  | 4-10 | Le Toit du Monde | `toit` : grand sommet, fanion, mer de nuages | élan 4 (sur 5), vents, flaques 4, tremplin, poudreuse, glace |
+
+- Mesures (Médium) : le bon joueur prend toutes les bosses d'élan posées, sans « Boum » ni flaque, et arrive partout (31 à
+  38,6 s). Les joueurs avec 0,1 / 0,2 s de retard au sol ne prennent que 0 à 2 élans, tombent dans 0 à 2 flaques et sont
+  rattrapés partout, souvent tôt (10 à 30 s). À confirmer en jouant : c'est nettement plus dur que le monde 3.
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -525,10 +564,11 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | 1-1 → 1-10 | **parcours** réguliers (voir plus haut), 2 400 → 3 500 m, vitesse [1 500, 1 700] → [1 800, 2 000] | par-dessus 3 à 4 bosses dans les descentes | non | aucune au 1-1 (tutoriel) ; 6 → 4,5 s (après le geste enseigné) |
 | 2-1 → 2-10 | **parcours** réguliers avec de grandes descentes (voir plus haut), 3 000 → 3 700 m, vitesse [1 900, 2 050] → [2 000, 2 150] | par-dessus 4 à 5 bosses dans les grandes descentes | non | 6,4 → 3,5 s (après Plume) |
 | 3-1 → 3-10 | **parcours** réguliers avec de grandes descentes, un peu plus grands (voir « Monde 3 »), ~3 300 → 3 900 m, vitesse [2 050, 2 200] → [2 150, 2 300] | par-dessus 4 à 5 bosses | non (flaques d'eau, rafales) | 5 → 4 s (après Plume) |
+| 4-1 → 4-10 | **parcours** comme au monde 3, un peu plus grands (voir « Monde 4 »), ~3 500 → 4 100 m, vitesse [2 150, 2 300] → [2 250, 2 400] | par-dessus 4 à 5 bosses | non (bosses d'élan, grandes flaques, rafales) | 3 → 2,5 s (après Plume, qui prend les bosses d'élan) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -539,7 +579,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses).
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4.
 
 ### Interface (`index.html`)
 
@@ -554,7 +594,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.33.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Prototype · version 0.34.0 », lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -617,7 +657,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 ## État d'avancement
 
-- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 3 mondes, 30 niveaux avec
+- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 4 mondes, 40 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Pas encore de pubs, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).

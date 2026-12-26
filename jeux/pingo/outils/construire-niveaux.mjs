@@ -317,6 +317,7 @@ function construire(id, plan) {
     poissonsFixes: poissons.filter(([x]) => x < finX - 250),
     eaux: eaux.slice(),
     ...(plan.decor ? { decor: plan.decor } : {}),
+    ...(plan.flaque ? { flaque: plan.flaque } : {}),
   };
   // objets sur la piste (monde 2, 0.31.0) : plaques de glace, tremplins, poudreuse (outils/objets.mjs) ; posés avant le
   // parcours parfait, qui en tient compte (Plume, poissons, banquise)
@@ -333,15 +334,50 @@ function construire(id, plan) {
     };
     // un objet à la fois, dans l'ordre de préférence (réparti sur le niveau) : gardé seulement si le bon joueur ne
     // fait toujours aucun « Boum » (un tremplin mal placé l'envoie trop loin, une poudreuse le ralentit avant un saut)
-    const C = candidats(niveau.points, finX), zones = [];
+    const C = candidats(niveau.points, finX, { flaqueLarge: plan.flaqueLarge }), zones = [];
     // rafales dans le dos et de face : mêmes emplacements (une descente) ; flaques en dernier (les autres objets
     // changent les vols, donc les endroits où le bon joueur retombe)
     C.f = C.d;
-    for (const type of ["d", "f", "t", "p", "g", "e"]) {
-      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque" }[type]] || 0;
+    let elansPris = 0;   // bosses d'élan que prend le bon joueur (monde 4)
+    // (monde 4 : bosses d'élan juste après les rafales, là où le bon joueur retombe en glisse parfaite)
+    for (const type of ["d", "f", "o", "t", "p", "g", "e"]) {
+      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque", o: "elan" }[type]] || 0;
       let mis = 0;
       // flaques : d'abord les creux où retombent le plus souvent les joueurs imparfaits (sauts trop courts)
       let ordre = ordreReparti(C[type].length, n);
+      // bosses d'élan : là où le bon joueur (celui de l'éventail, le plus proche d'un vrai joueur) retombe en glisse
+      // parfaite ; gardée seulement s'il la prend vraiment, sans « Boum » (sinon la banquise, qui les prend toutes, le rattrape)
+      const bonJoueur = (zs) => {
+        const r = { parfaits: [], elans: 0, boums: 0 };
+        const gj = Pingo.creerPartie({ niveau: { ...niveau, zones: zs }, rejeu: true, on: (t, d) => {
+          if (t === "atterrissage" && d.type === "parfait") r.parfaits.push(gj.p.x);
+          if (t === "atterrissage" && (d.type === "boum" || d.type === "tete")) r.boums++;
+          if (t === "bosseElan") r.elans++; if (t === "flaque") r.boums++; } });
+        const j = JOUEURS.bon();
+        while (gj.etat === "jeu" && gj.time < 200) { gj.hold = j(gj); gj.step(Pingo.SOUS_PAS); }
+        r.etat = gj.etat; return r;
+      };
+      if (type === "o" && n) {
+        // une à une : chaque bosse d'élan change les vols suivants, donc les endroits où il retombe en glisse parfaite
+        const essayees = new Set();
+        while (mis < n) {
+          const { parfaits } = bonJoueur(zones);
+          const ok = C.o.map(([a, b], i) => [parfaits.some((x) => x >= a + 40 && x <= b - 60) && !essayees.has(i), i]).filter(([v]) => v).map(([, i]) => i);
+          if (!ok.length) break;
+          let pose = false;
+          for (const i of ordreReparti(ok.length, n - mis).map((k) => ok[k])) {
+            essayees.add(i);
+            const [a, b] = C.o[i];
+            if (!libre(zones.filter((z) => z[0] !== "d" && z[0] !== "f"), a, b)) continue;
+            const z = [...zones, ["o", Math.round(a), Math.round(b)]].sort((u, v) => u[1] - v[1]);
+            const r = bonJoueur(z);
+            if (r.etat !== "gagne" || r.boums || r.elans <= elansPris || boums(z) !== 0) continue;
+            elansPris = r.elans; zones.splice(0, zones.length, ...z); mis++; pose = true; break;
+          }
+          if (!pose) break;
+        }
+        continue;
+      }
       if (type === "e" && n) {
         const chutes = [];
         for (const j of ["bon, sol 0,1 s", "bon, sol 0,2 s", "bon, piqué 0,15 s"]) {
@@ -359,6 +395,8 @@ function construire(id, plan) {
         const vent = (z) => z[0] === "d" || z[0] === "f";
         if (!libre(zones.filter((z) => vent(z) === (type === "d" || type === "f")), a, b)) continue;
         const z = [...zones, [type, Math.round(a), Math.round(b)]].sort((u, v) => u[1] - v[1]);
+        // (monde 4 : un objet posé après les bosses d'élan ne doit pas en faire manquer une au bon joueur)
+        if (elansPris) { const r = bonJoueur(z); if (r.etat !== "gagne" || r.boums || r.elans < elansPris) continue; }
         if (boums(z) === 0) { zones.splice(0, zones.length, ...z); mis++; }
       }
     }

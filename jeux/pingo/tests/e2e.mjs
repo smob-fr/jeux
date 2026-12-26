@@ -86,7 +86,7 @@ ok((await p.isVisible("#difficulte")) && (await p.$$eval("[data-diff].choisi", (
 await p.click('[data-diff="medium"]');
 ok(await p.isVisible("#carte"), "« Aventure » ouvre la carte");
 const libres = await p.$$eval(".niv:not(.verrou)", (l) => l.map((b) => b.dataset.niveau));
-ok(libres.length === 1 && libres[0] === "1-1" && (await p.$$(".niv")).length === 30, `carte : 30 niveaux, seul le 1-1 est ouvert (${libres.join(", ")})`);
+ok(libres.length === 1 && libres[0] === "1-1" && (await p.$$(".niv")).length === 40, `carte : 40 niveaux, seul le 1-1 est ouvert (${libres.join(", ")})`);
 await p.click('[data-niveau="1-1"]', { force: true });
 ok((await p.isVisible("#tuto-choix")) && (await p.isVisible("#b-tuto-passer")) && (await p.$eval("#b-tuto-voir", (b) => b.classList.contains("choisi"))), "1-1 : « Voir le tuto » (conseillé) ou « Passer le tuto »");
 await p.click("#b-tuto-voir");
