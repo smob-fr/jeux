@@ -2,12 +2,18 @@
 const B = require("../moteur.js");
 const NIVEAUX = require("../niveaux.js");
 const { estDefi, CHRONO } = require("./generer-niveaux.cjs");
+const R = require("./recherche.cjs"), M = require("./melanges.cjs");
 const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
-const LIM = 2e6;
+/** Existe-t-il une solution (avec au plus `max` pièces) ? */
+const gagnable = (n, stock = n.stock, max) => {
+  const r = R.chercher(n, stock, { max, maxSol: 1, limite: 2e7 });
+  if (!r.solutions.length && r.coupe) throw new Error("recherche trop longue");
+  return r.solutions.length > 0;
+};
 const nbPieces = (n) => Object.values(n.stock).reduce((a, b) => a + b, 0);
 /** Plus petite solution : une recherche limitée à k − 1 pièces ne doit rien trouver (aucune pièce inutile). */
-const plusCourte = (n, stock = n.stock, k = nbPieces(n)) => B.resoudreVite(n, stock, LIM, 1, k - 1).solutions.length > 0;
+const plusCourte = (n) => gagnable(n, n.stock, nbPieces(n) - 1);
 /** « Tout est déjà posé » : perdu au départ, une seule orientation des pièces gagne, au moins 6 pièces (5 contre la montre). */
 const verifierPose = (n, i) => {
   const pb = [], k = n.poses.length;
@@ -23,7 +29,7 @@ const verifierPose = (n, i) => {
 };
 /** Niveau piège : → le bouton piège ("O" ou "P"), que ne touche aucune solution, si l'autre bouton est nécessaire. */
 const verifierPiege = (n) => {
-  const sols = B.resoudreVite(n, n.stock, LIM).solutions;
+  const sols = R.chercher(n).solutions;
   const touches = new Set(sols.flatMap((s) => B.simuler(n, s).etapes.flatMap((e) => e.billes.map((b) => n.fixes[B.cle(b.x, b.y)]))));
   const faux = ["O", "P"].filter((o) => Object.values(n.fixes).includes(o) && !touches.has(o));
   return sols.length && faux.length === 1 && ["O", "P"].some((o) => o !== faux[0] && touches.has(o)) ? faux[0] : null;
@@ -36,9 +42,9 @@ const verifier = (n, i) => {
   if (n.solution.length !== k) pb.push("la solution n'utilise pas tout le stock");
   if (plusCourte(n)) pb.push("une pièce est inutile");
   const sans = (t) => ({ ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] });
-  if (n.stock.bascule && B.resoudreVite(n, sans("bascule"), LIM, 1).solutions.length) pb.push("la bascule n'est pas nécessaire");
-  if (n.stock.tremplin && B.resoudreVite(n, sans("tremplin"), LIM, 1).solutions.length) pb.push("le tremplin n'est pas nécessaire");
-  if (n.stock.verre && B.resoudreVite(n, sans("verre"), LIM, 1).solutions.length) pb.push("la rampe de verre n'est pas nécessaire");
+  if (n.stock.bascule && gagnable(n, sans("bascule"))) pb.push("la bascule n'est pas nécessaire");
+  if (n.stock.tremplin && gagnable(n, sans("tremplin"))) pb.push("le tremplin n'est pas nécessaire");
+  if (n.stock.verre && gagnable(n, sans("verre"))) pb.push("la rampe de verre n'est pas nécessaire");
   // un bouton (violet O, orange P) ou un inverseur (I) sert : sans lui, plus de solution
   const sansFixe = (o) => ({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).filter(([, v]) => v !== o)) });
   // niveau piège : un des deux boutons ne sert jamais (aucune solution n'y passe), l'autre est nécessaire ; seules les
@@ -46,15 +52,15 @@ const verifier = (n, i) => {
   const piege = n.piege && verifierPiege(n);
   if (n.piege && !piege) pb.push("piège : il faut un bouton qu'aucune solution ne touche et un bouton nécessaire");
   for (const [o, nom] of [["O", "le bouton"], ["P", "le bouton orange"], ["I", "l'inverseur"]])
-    if (o !== piege && Object.values(n.fixes).includes(o) && B.resoudreVite(sansFixe(o), n.stock, LIM, 1).solutions.length) pb.push(`${nom} n'est pas nécessaire`);
+    if (o !== piege && Object.values(n.fixes).includes(o) && gagnable(sansFixe(o))) pb.push(`${nom} n'est pas nécessaire`);
   // dès le 54, chaque porte (rouge, bleue, verte, violette, orange) est indispensable : remplacée par un bloc, plus de
   // solution (Sébastien, 23/12 : « il faudrait que le parcours passe quasi obligatoirement par ces portes »)
   const utiles = new Set(n.piege ? B.simuler(n, n.solution).etapes.flatMap((e) => e.billes.map((b) => B.cle(b.x, b.y))) : []);
   if (i >= 53) for (const c of Object.keys(n.fixes).filter((c) => "rbvTQ".includes(n.fixes[c]) && (!n.piege || utiles.has(c))))
-    if (B.resoudreVite({ ...n, fixes: { ...n.fixes, [c]: "#" } }, n.stock, LIM, 1).solutions.length) pb.push(`la porte ${c} n'est pas nécessaire`);
+    if (gagnable({ ...n, fixes: { ...n.fixes, [c]: "#" } })) pb.push(`la porte ${c} n'est pas nécessaire`);
   // nouveautés d'après le 100 : chacune sert, et comme elle le doit
   const ou = (v) => Object.keys(n.fixes).find((c) => n.fixes[c] === v);
-  const nb = (m) => B.resoudreVite(m, m.stock, LIM, 1).solutions.length;
+  const nb = (m) => gagnable(m);
   const avec = (c, v) => { const f = { ...n.fixes }; if (v) f[c] = v; else delete f[c]; return { ...n, fixes: f }; };
   for (const v of ["A", "a"]) { const c = ou(v); if (c && (nb(avec(c, "D")) || nb(avec(c, "G")))) pb.push("l'aiguillage ne sert pas comme aiguillage"); }
   { const c = ou("K"); if (c && nb(avec(c, null))) pb.push("le bouton à deux coups n'est pas nécessaire"); }
@@ -63,9 +69,13 @@ const verifier = (n, i) => {
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
   if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
   if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
+  // vraie difficulté (Sébastien, 26/12) : régler les billes une par une, au plus court, ne doit presque jamais suffire
+  const dur = n.classe === "defi" || M.DIFFICILES[i + 1];
+  if (dur) { const { chance } = R.chanceSansReflechir(n); if (chance > (i < 50 ? .15 : .06)) pb.push(`trop simple : ${Math.round(chance * 100)} % de chances sans réfléchir`); }
+  if (n.classe === "defi" && i >= 100 && R.chercher(n).solutions.length !== 1) pb.push("défi : il faut une seule solution");
   if (i < 10 && n.bleue) pb.push("deux billes avant le niveau 11");
   let sols = "";
-  if (TOUT) { const r = B.resoudreVite(n, n.stock, 2e7); sols = ` : ${r.solutions.length} solution(s)`; if (!r.solutions.length) pb.push("aucune solution"); }
+  if (TOUT) { const r = R.chercher(n, n.stock, { limite: 2e7 }); sols = ` : ${r.solutions.length} solution(s)`; if (!r.solutions.length) pb.push("aucune solution"); }
   if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1}${n.nom ? " « " + n.nom + " »" : ""}${sols}${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 };
@@ -104,6 +114,17 @@ const memes = NIVEAUX.slice(0, 12).every((n) => {
 });
 console.log(`${memes ? "✓" : "✗"} recherche rapide = recherche complète`);
 if (!memes) echecs++;
+// la recherche exacte (recherche.cjs) aussi, sur des niveaux qui ont tous les éléments
+const triees = (n, l) => JSON.stringify(R.minimales(n, l).map(cleSol).sort());
+const exacte = [16, 23, 35, 47, 53, 59, 61, 71, 77, 85, 93, 100, 102, 105, 110].filter((i) => triees(NIVEAUX[i], R.chercher(NIVEAUX[i]).solutions) !== triees(NIVEAUX[i], B.resoudreVite(NIVEAUX[i]).solutions));
+console.log(`${exacte.length ? "✗" : "✓"} recherche exacte = recherche du moteur${exacte.length ? " : niveaux " + exacte.map((i) => i + 1).join(", ") : ""}`);
+if (exacte.length) echecs++;
+// après le 100 : les nouvelles pièces partout, et souvent mélangées (Sébastien, 26/12)
+const nouvelles = NIVEAUX.slice(100).map((n) => new Set(Object.values(n.fixes).map((v) => ({ A: "A", a: "A", K: "K", U: "U", W: "W", M: "W" })[v]).filter(Boolean)).size);
+const avecUne = nouvelles.filter((k) => k >= 1).length, avecDeux = nouvelles.filter((k) => k >= 2).length;
+const varie = avecUne >= 65 && avecDeux >= 35;
+console.log(`${varie ? "✓" : "✗"} niveaux 101 à 200 : ${avecUne} avec une nouvelle pièce, ${avecDeux} avec au moins deux`);
+if (!varie) echecs++;
 // nouveaux éléments
 const trajetDe = (n, p = []) => B.simuler({ l: 5, h: 5, fixes: {}, ...n }, p).etapes.map((e) => e.billes.map((b) => b.x + "," + b.y + (b.arret ? "!" + b.arret : "")).join("|")).join(" ");
 for (const [nom, obtenu, attendu] of [

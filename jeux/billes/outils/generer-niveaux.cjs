@@ -10,6 +10,7 @@
 const fs = require("fs"), path = require("path");
 const B = require("../moteur.js"), G = require("./generateur.cjs");
 const ANCIENS = require("./anciens-niveaux.cjs");
+const M = require("./melanges.cjs");
 const DOSSIER = process.env.GEN_DOSSIER || path.join(__dirname, "gen");
 const TOTAL = 200;   // Sébastien : 100 niveaux (16/12), puis 101 à 200 (25/12) ; le plan va jusqu’à 500
 
@@ -20,14 +21,14 @@ const ARRIVEE = { visse: 6, bouton: 8, bascule: 14, porte: 24, tapis: 36, tuyau:
   mur: 54, ouvrir: 62, pose: 66, verre: 78, boutons2: 86, deuxmurs: 86, inverseur: 94,
   // après le 100 (maquette « après le niveau 100 », Sébastien 24-25/12) : tout se mélange (2 ou 3 éléments par niveau),
   // environ un niveau sur trois construit autour de la réaction en chaîne, et quatre nouveautés
-  aiguillage: 101, deuxcoups: 121, unpassage: 137, raccourci: 141, portillon: 157 };
+  aiguillage: 101, deuxcoups: 103, unpassage: 106, raccourci: 108, portillon: 111 };   // avancées le 26/12 pour servir plus souvent
 /** Nouveautés d'après le 100 : posées autour de la construction (voir nouveaute). Une seule par niveau, comme les murs. */
 const NOUVEAUX = ["aiguillage", "deuxcoups", "unpassage", "raccourci", "portillon"];
 /** Éléments « mur » : posés après la construction, sur le trajet de la solution (voir murer). */
 const MURS = ["mur", "ouvrir", "deuxmurs"];
 /** « Tout est déjà posé » : 6 ou 7 pièces en place, on ne peut que les retourner (environ 1 niveau sur 12 dès le 66). */
 const POSES = new Set([79, 91]);
-const estPose = (n) => POSES.has(n) || (n > 100 && n % 12 === 7);
+const estPose = (n) => POSES.has(n) || (n > 200 ? n % 12 === 7 : M.POSES.includes(n));
 
 /** Classe de chaque niveau à partir du 20 : f(acile), m(oyen), d(ifficile), mélangées au hasard, jamais deux
  *  difficiles de suite. g : grand plateau, x : maxi plateau, defi : niveau défi.
@@ -36,6 +37,7 @@ const estPose = (n) => POSES.has(n) || (n > 100 && n % 12 === 7);
  *  - grands plateaux au 30, 35, 40, 45, puis dès le 50 environ un sur 3 (numéros en 0, 3, 5, 8) ; maxi au 70, 90, 110… */
 function estDefi(n) {
   if (n < 20) return false;
+  if (n > 100 && n <= 200) return n % 10 === 0;     // Sébastien, 26/12 : un niveau difficile tous les 5, un sur deux est un défi
   if ((n - 20) % 8 === 0) return !ANCIENS[n];
   return (n - 21) % 8 === 0 && !!ANCIENS[n - 1];
 }
@@ -88,9 +90,13 @@ function troisBilles(n, k, r) {
 }
 const CLASSES = classes();
 
+/** Niveaux de melanges.cjs (26/12) : 101 à 200 et défis d'avant le 100, sauf ceux écrits à la main et contre la montre. */
+const MELANGES = M.plan(new Set([...Object.keys(ANCIENS), ...Object.keys(CHRONO)].map(Number)));
+
 /** La recette du niveau n : un niveau écrit à la main, ou une spec pour le générateur. */
 function recette(n) {
   if (ANCIENS[n]) return { fixe: ANCIENS[n] };
+  if (MELANGES[n]) return { melange: true, ...MELANGES[n] };
   const r = G.hasard(n * 7919 + 17);
   const deja = (e) => n >= ARRIVEE[e];
   const recent = (e) => n > ARRIVEE[e] && n <= ARRIVEE[e] + 6;     // juste après l'arrivée : on le retrouve souvent
@@ -471,6 +477,13 @@ function chercher(de, a) {
     const t0 = Date.now();
     if (spec.pose) { const v = chercherPose(spec, n); fs.writeFileSync(fichier(n), JSON.stringify(v)); fs.rmSync(fichier(n) + ".verrou", { force: true });
       console.log(`${n} tout est posé ${v.l}×${v.h} ${v.solution.length} pièces ${((Date.now() - t0) / 1000).toFixed(0)} s`); continue; }
+    if (spec.melange) {
+      const { niveau: v, essais, meca } = M.trouver(n, spec, { ajouter, murer }), sortie = { nom: spec.nom || "", l: v.l, h: v.h, fixes: v.fixes };
+      for (const c of B.COULEURS) if (v[c]) sortie[c] = v[c];
+      Object.assign(sortie, { stock: v.stock, solution: v.solution, fiches: [], classe: spec.classe });
+      fs.writeFileSync(fichier(n), JSON.stringify(sortie)); fs.rmSync(fichier(n) + ".verrou", { force: true });
+      console.log(`${n} ${spec.classe} ${v.l}×${v.h} [${meca.join(" ")}] sans réfléchir ${v.chance}, ${essais} essais ${((Date.now() - t0) / 1000).toFixed(0)} s`); continue;
+    }
     let niveau = null, tentative = +(process.env.DEBUT_ESSAI || 0);
     for (; !niveau; tentative++) {
       const r = G.hasard(n * 100003 + tentative);
@@ -527,7 +540,7 @@ function portes() {
 function plan() {
   for (let n = 1; n <= TOTAL; n++) {
     const s = recette(n);
-    console.log(n, s.fixe ? `écrit à la main « ${s.fixe.nom} »` : `${s.classe} ${s.l}×${s.h} ${s.billes} bille(s) ${s.types.join("+")} [${(s.elements || []).join(",")}] ≤${s.maxSol} sol.`);
+    console.log(n, s.melange ? `${s.classe} [${s.combinaisons.join(" | ")}] sans réfléchir ${s.chance.join(" à ")}, ≤${s.maxSol} sol.` : s.fixe ? `écrit à la main « ${s.fixe.nom} »` : `${s.classe} ${s.l}×${s.h} ${s.billes} bille(s) ${s.types.join("+")} [${(s.elements || []).join(",")}] ≤${s.maxSol} sol.`);
   }
 }
 
