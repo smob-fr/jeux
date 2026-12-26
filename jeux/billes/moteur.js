@@ -47,8 +47,9 @@
    *  porte d'une autre couleur ("porte"), un tuyau ("tuyau") ou une bille déjà arrêtée ("bille") la bloquent.
    *  Si c'est la case d'arrivée, en dessous, qui est prise, la bille passe sur le côté et reste posée dessus.
    *  Un tremplin fait rebondir la bille par-dessus la case d'à côté : elle redescend deux cases plus loin, sur la même
-   *  ligne (cette case doit être libre, comme pour une rampe), puis continue de tomber. Le saut passe haut : les deux cases
-   *  au-dessus (celle qu'elle survole et celle où elle retombe) doivent aussi être libres, sans aucun élément fixe
+   *  ligne, puis continue de tomber. Elle y arrive par le haut : une pièce posée là la reçoit et la renvoie (Sébastien,
+   *  26/12, niveau 176), mais un bloc, une porte fermée ou une bille empêchent le saut. Le saut passe haut : les deux
+   *  cases au-dessus (celle qu'elle survole et celle où elle retombe) doivent être libres, sans pièce ni élément fixe
    *  (sauf une trappe ouverte). */
   function simuler(niveau, pieces, leger) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
@@ -108,9 +109,13 @@
           const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1)
             || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !"TQ".includes(fixes[cle(x, b.y - 1)]) ? "element" : null));
           const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
-          const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true) || (voit(cle(nx, b.y)) ? "rampe" : null);
+          const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile
-          else { entrer(nx, b.y); if (!"<>".includes(fixes[cle(nx, b.y)] || "#")) tomber(); }
+          else {
+            const recue = voit(cle(nx, b.y));                 // une pièce l'attend : elle la renverra à l'étape suivante
+            entrer(nx, b.y);
+            if (!recue && !"<>".includes(fixes[cle(nx, b.y)] || "#")) tomber();
+          }
         } else if (piece) {
           const nx = b.x + piece.d;
           const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y) || (voit(cle(nx, b.y)) ? "rampe" : null);
