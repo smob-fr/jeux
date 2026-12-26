@@ -19,7 +19,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne (case libre, comme pour une rampe), puis tombe. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
 - **Mur de portes** (dès le 54, Sébastien 23-24/12, maquette `maquette_murs_de_portes`) : une rangée de blocs sur toute la
@@ -113,6 +113,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   noAds, bought. Statistiques : `level_*` (mode `aventure`), `hint_used`, `shop_open`.
 
 ## État et suite
+
+- 0.9.1 (26/12) : une rampe (ou une autre pièce) dans la case où retombe la bille n'empêche plus le tremplin de sauter
+  (Sébastien, niveau 176) : elle reçoit la bille. Niveaux inchangés, 13 ont des solutions en plus (63, 81, 111, 135,
+  137, 142, 146, 155, 157, 161, 169, 176, 185), laissés ainsi (son choix).
 
 - 0.9.0 (25/12) : **200 niveaux**. Quatre nouveautés après le 100 (maquette « après le niveau 100 », validée le 25/12) :
   aiguillage 101, porte à deux cadenas 121, porte à un seul passage 137 (puis raccourci 141), portillon 157, chacun écrit
