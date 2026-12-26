@@ -10,9 +10,12 @@
 // Monde 3 (0.33.0) :
 //   flaque (« e ») : au fond d'un creux d'une descente, là où retombe un saut trop court (le bon saut passe au-dessus) ;
 //   rafales (« d » dans le dos, « f » de face) : au-dessus d'une descente, de sa première crête à la dernière.
+// Monde 4 (0.34.0) :
+//   bosse d'élan (« o ») : la descente d'une bosse, de la crête au creux (le constructeur garde celles où le bon joueur
+//   retombe en glisse parfaite) ; flaques plus larges (opts.flaqueLarge : de 300 px avant le point bas à 330 px après).
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
-export function candidats(points, finX) {
+export function candidats(points, finX, opts = {}) {
   const P = points;
   const cretes = [];
   for (let i = 1; i + 1 < P.length; i++) if (P[i][1] > P[i - 1][1] && P[i][1] > P[i + 1][1]) cretes.push(i);
@@ -38,9 +41,11 @@ export function candidats(points, finX) {
     // glace : deux bosses d'un replat ou d'une remontée, d'un creux à l'autre
     g: plats.map((k) => [P[cretes[k] - 1][0], P[cretes[k + 1] + 1][0]]).filter(dans),
     // flaque : le fond d'un creux d'une descente (entre deux crêtes qui descendent), de 170 px avant le point bas à 230 px après (le bas de la montée suivante)
-    e: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 170, P[c][0] + 230]); } return l; }).filter(dans),
+    e: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push(opts.flaqueLarge ? [P[c][0] - 300, P[c][0] + 330] : [P[c][0] - 170, P[c][0] + 230]); } return l; }).filter(dans),
     // rafale : toute une descente, de sa première crête à la dernière
     // (et chaque moitié : plus d'emplacements possibles, le constructeur garde ceux où le bon joueur reste propre)
+    // bosse d'élan : la descente de chaque bosse, de la crête au creux suivant
+    o: cretes.filter((c) => c + 1 < P.length).map((c) => [P[c][0] + 30, P[c + 1][0]]).filter(dans),
     d: descentes.flatMap(([k, j]) => { const a = P[cretes[k]][0], b = P[cretes[j]][0], m = (a + b) / 2; return [[a, b], [a, m], [m, b]]; }).filter(dans),
   };
 }

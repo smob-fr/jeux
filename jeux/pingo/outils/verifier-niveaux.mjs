@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vérifie les 30 niveaux de l'aventure (construits par outils/construire-niveaux.mjs). La banquise suit le
+// Vérifie les 40 niveaux de l'aventure (construits par outils/construire-niveaux.mjs). La banquise suit le
 // parcours du pingouin parfait avec « marge » secondes de retard. Règles :
 // - le parcours parfait arrive au bout, en 12 à 75 s ; Plume ne fait aucun « Boum » au 1-1 ni sur les niveaux « parcours » ;
 // - aucune pente trop raide (plus de 1,1, environ 48°) : pas de montée qui se casse brutalement ;

@@ -44,6 +44,11 @@ const GLACE = { pousse: 650, vmax: 250 }, TREMPLIN_VY = 420, POUDRE = 1.8;
 //   "e" flaque d'eau au fond d'un creux, là où retombe un saut trop court : double punition, on y perd beaucoup de
 //       vitesse (FLAQUE.garde) ET on ne peut plus appuyer pendant FLAQUE.duree secondes (Pingo s'ébroue).
 const VENT = 250, FLAQUE = { garde: 0.45, duree: 1 };
+// Monde 4 (0.34.0) :
+//   "o" bosse d'élan (descente dorée) : y retomber en glisse parfaite donne un gros élan en plus (× ELAN.gain), qui peut
+//       dépasser la limite habituelle de ELAN.plus ; la banquise suit le parcours qui les prend toutes ;
+//   niveau.flaque : flaques plus dures ({ garde, duree }, à la place de FLAQUE).
+const ELAN = { gain: 1.25, plus: 450 };
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -220,6 +225,7 @@ function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
   // indulgence de ce niveau : celle de tous les niveaux, plus ses propres réglages (niveau.indulgence)
   const IND = niveau && niveau.indulgence ? { ...INDULGENCE, ...niveau.indulgence } : INDULGENCE;
+  const FLQ = niveau && niveau.flaque ? { ...FLAQUE, ...niveau.flaque } : FLAQUE;   // flaques de ce niveau (monde 4 : plus dures)
   const BONUS_P = niveau && IND.bonusParfait != null ? IND.bonusParfait : 1;   // facteur du bonus de glisse parfaite
   const graine = opts.graine != null ? opts.graine : (niveau ? niveau.graine : Math.floor(Math.random() * 1e9));
   const rand = aleatoire(graine);
@@ -232,7 +238,9 @@ function creerPartie(opts = {}) {
   if (construit && !calcul) for (const [x, y, type] of niveau.poissonsFixes || []) fishes.push({ x, y, type, got: false, wob: (x * 7) % 6 });
   const eaux = (niveau && niveau.eaux) || [];   // crevasses : [x début, x fin, niveau de l'eau]
   const zones = (niveau && niveau.zones) || [];   // objets sur la piste : [type, x début, x fin]
-  const zoneEn = (x) => { for (const z of zones) if (x >= z[1] && x <= z[2]) return z[0]; return null; };
+  // zoneEn(x) : l'objet au sol en x ; zoneEn(x, true) : la rafale en x (une rafale peut passer au-dessus d'un objet au sol ;
+  // jusqu'en 0.33.0, la première zone trouvée seulement : une flaque sous une rafale ne faisait rien)
+  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
   // Terrain d'essai (opts.essai : relief et vmax choisis à la main, sans fin, sans banquise).
@@ -285,7 +293,7 @@ function creerPartie(opts = {}) {
       let x = p.x, y = p.y, vx = p.vx, vy = p.vy;
       for (let k = 0; k < 120; k++) {
         vy -= G / 30;
-        if (zones.length) { const zv = zoneEn(x); if (zv === "d") vx += VENT / 30; else if (zv === "f") vx = Math.max(250, vx - VENT / 30); }
+        if (zones.length) { const zv = zoneEn(x, true); if (zv === "d") vx += VENT / 30; else if (zv === "f") vx = Math.max(250, vx - VENT / 30); }
         x += vx / 30; y += vy / 30;
         if (y <= terrain.h(x)) return { x, pente: terrain.pente(x), t: (k + 1) / 30 };   // t : dans combien de secondes
       }
@@ -350,10 +358,14 @@ function creerPartie(opts = {}) {
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
     // au-delà de la vitesse maximale (bonus) : jusqu'à SURVITESSE de plus, qui s'estompe ensuite
-    s = Math.min(VMAX + SURVITESSE * BONUS_P, Math.max(MIN_SPEED, s));
+    // bosse d'élan (monde 4) : une glisse parfaite sur une descente dorée donne un gros élan en plus
+    const bosseElan = type === "parfait" && zones.length && g.etat === "jeu" && zoneEn(p.x) === "o";
+    if (bosseElan) s *= ELAN.gain;
+    s = Math.min(VMAX + SURVITESSE * BONUS_P + (bosseElan ? ELAN.plus : 0), Math.max(MIN_SPEED, s));
     p.elan = !!(niveau && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
     p.vx = s * tx; p.vy = s * ty; p.flipsAir = 0;
     on("atterrissage", { type, saltos, haut, x: p.x, y: p.y });
+    if (bosseElan) on("bosseElan", { x: p.x, vitesse: s });
     if (type !== "tete" && haut > 420 && g.etat === "jeu") {   // grand saut réussi
       g.hautsVols++;
       on("hautVol", { haut });
@@ -396,7 +408,7 @@ function creerPartie(opts = {}) {
       if (z === "g") s += GLACE.pousse * dt;
       else s *= 1 - (!enJeu ? 0.9 : hold ? FROTTE_VENTRE : FROTTE) * dt;
       if (z === "p") s *= 1 - POUDRE * dt;
-      if (z === "e" && !p.flaque && enJeu) { s *= FLAQUE.garde; p.trempe = FLAQUE.duree; on("flaque", { x: p.x, vitesse: s }); }
+      if (z === "e" && !p.flaque && enJeu) { s *= FLQ.garde; p.trempe = FLQ.duree; on("flaque", { x: p.x, vitesse: s }); }
       p.flaque = z === "e";
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
@@ -428,7 +440,7 @@ function creerPartie(opts = {}) {
       p.vy -= gr * dt;
       const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
-      if (zones.length && enJeu) { const zv = zoneEn(p.x); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
+      if (zones.length && enJeu) { const zv = zoneEn(p.x, true); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
       p.flaque = false;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
@@ -506,7 +518,7 @@ function rejouer(niveau, entrees = niveau.entrees) {
 }
 
 /* ---------------- Mondes et niveaux ----------------
-   Les 30 niveaux de l'aventure sont construits à l'avance par outils/construire-niveaux.mjs, selon les plans
+   Les 40 niveaux de l'aventure sont construits à l'avance par outils/construire-niveaux.mjs, selon les plans
    d'outils/plans-niveaux.mjs (relief calculé pour la vitesse du pingouin parfait, sauts dont la bosse cible
    est posée là où il retombe), et enregistrés dans niveaux-construits.js : relief, poissons, crevasses,
    appuis du pingouin parfait et marge. Ici : les noms des mondes, les aides et les fiches « Nouveau ! ». */
@@ -514,6 +526,7 @@ const MONDES = [
   { id: 1, nom: "La Banquise", ciel: 0, texte: "Prends le rythme : appuie dans les descentes, lâche avant les bosses." },
   { id: 2, nom: "Le Fjord du Couchant", ciel: 1, texte: "De grandes descentes : survole 4 ou 5 bosses d'un coup !" },
   { id: 3, nom: "La Nuit Polaire", ciel: 2, texte: "Sous l'aurore : flaques d'eau au fond des creux et rafales de vent. Vise juste !" },
+  { id: 4, nom: "Le Grand Glacier", ciel: 3, texte: "À l'aube : retombe en glisse parfaite sur les bosses dorées pour prendre de l'élan, sinon la banquise te rattrape !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -522,6 +535,7 @@ const EXTRAS = {
   "1-4": { nouveau: "defi" }, "1-5": { nouveau: "or" }, "2-1": { nouveau: ["descentes", "glace"] },   // crevasses retirées du monde 2 (16/12), peut-être au monde 3
   "2-4": { nouveau: "tremplin" }, "2-6": { nouveau: "poudre" },   // objets sur la piste (0.31.0)
   "3-2": { nouveau: "flaque" }, "3-4": { nouveau: "ventDos" }, "3-6": { nouveau: "ventFace" },   // monde 3 (0.33.0)
+  "4-1": { nouveau: "bosseElan" }, "4-2": { nouveau: "grandeFlaque" },   // monde 4 (0.34.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -622,7 +636,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;
