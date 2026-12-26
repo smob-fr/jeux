@@ -39,6 +39,28 @@ function estDefi(n) {
   if ((n - 20) % 8 === 0) return !ANCIENS[n];
   return (n - 21) % 8 === 0 && !!ANCIENS[n - 1];
 }
+/** Contre la montre (maquette « chrono direct », Sébastien 26/12) : environ 1 niveau sur 10 dès le 33, jamais à côté d'un défi.
+ *  `chrono` : le temps en secondes pour analyser et tout poser. 8 s : pièces déjà posées, à retourner ; 10 à 12 s : 3 pièces ;
+ *  15 s : 4 pièces et une seule solution. Deux billes et petits plateaux : il faut pouvoir les lire d'un coup d'œil. */
+const R3 = ["rampe", "rampe", "rampe"], RT = ["rampe", "rampe", "tremplin"];
+const CHRONO = {
+  33: { chrono: 12, types: R3 },
+  42: { chrono: 12, types: ["bascule", "rampe", "rampe"] },
+  56: { chrono: 12, types: R3, elements: ["mur"] },
+  67: { chrono: 8, pose: true },
+  74: { chrono: 12, types: RT },
+  87: { chrono: 8, pose: true },
+  96: { chrono: 10, types: RT, elements: ["mur"] },
+  102: { chrono: 12, types: ["bascule", "rampe", "rampe", "rampe"], elements: ["aiguillage"] },   // la bascule devient l'aiguillage
+  113: { chrono: 8, pose: true },
+  122: { chrono: 10, types: RT, elements: ["tapis"] },
+  138: { chrono: 10, types: R3, elements: ["raccourci"] },
+  152: { chrono: 15, types: ["rampe", "rampe", "rampe", "rampe"], elements: ["ouvrir"], maxSol: 1, h: 7 },
+  162: { chrono: 10, types: R3, elements: ["portillon"] },
+  177: { chrono: 8, pose: true },
+  183: { chrono: 15, types: ["bascule", "rampe", "rampe", "rampe", "rampe"], elements: ["aiguillage"], maxSol: 1, h: 7 },
+  192: { chrono: 10, types: R3, elements: ["unpassage"] },
+};
 const GRANDS = new Set([30, 35, 40, 45, 50, 53, 55, 58, 63, 65, 73, 80, 83, 85, 88, 95, 98]);   // 78 : rampe de verre
 function classes() {
   const r = G.hasard(+(process.env.GRAINE || 20261224)), c = {};
@@ -87,6 +109,11 @@ function recette(n) {
       19: { l: 6, h: 6, billes: 2, types: ["rampe", "rampe", "bascule"], maxSol: 1, nom: "Défi" },
     }[n];
     return { ...S, blocs: S.blocs || [0, 2], classe: "debut" };
+  }
+  if (CHRONO[n]) {
+    const c = { l: 6, h: 6, billes: 2, classe: "chrono", ...CHRONO[n] };
+    if (c.pose) return { ...c, h: 7, types: ["rampe", "rampe", "rampe", "rampe", "bascule"], blocs: [1, 3], tournees: [2, 3] };
+    return { maxSol: 3, elements: [], blocs: [0, 2], portesUtiles: n >= ARRIVEE.mur, chaine: false, seule: 0, ...c };
   }
   const k = CLASSES[n];
   if (k === "pose") {
@@ -408,7 +435,7 @@ function fichesDe(n, niveau) {
 }
 
 /** « Tout est déjà posé » : un niveau construit, dont une seule orientation des pièces gagne ; au départ, au moins 4
- *  pièces sont mal tournées. → niveau (poses : pièces en place au départ, stock vide). */
+ *  pièces sont mal tournées (contre la montre : 2 ou 3, spec.tournees). → niveau (poses : pièces en place au départ, stock vide). */
 function chercherPose(spec, num) {
   for (let t = 0; ; t++) {
     const r = G.hasard(num * 100003 + t);
@@ -423,10 +450,11 @@ function chercherPose(spec, num) {
     }
     if (gagnes !== 1) continue;
     const poses = bon.map((q) => ({ ...q, d: r() < .7 ? -q.d : q.d }));
-    if (poses.filter((q, i) => q.d !== bon[i].d).length < 4) continue;
+    const [mini, maxi] = spec.tournees || [4, k], mal = poses.filter((q, i) => q.d !== bon[i].d).length;
+    if (mal < mini || mal > maxi) continue;
     const v = { nom: "Tout est posé", l: n.l, h: n.h, fixes: n.fixes };
     for (const col of B.COULEURS) if (n[col]) v[col] = n[col];
-    return Object.assign(v, { stock: {}, poses, solution: bon, fiches: [], classe: spec.classe });
+    return Object.assign(v, { stock: {}, poses, solution: bon, fiches: [], classe: spec.classe }, spec.chrono && { chrono: spec.chrono });
   }
 }
 
@@ -479,7 +507,7 @@ function chercher(de, a) {
     niveau = doublerPorte(niveau, n);
     const sortie = { nom: spec.nom || "", l: niveau.l, h: niveau.h, fixes: niveau.fixes };
     for (const c of B.COULEURS) if (niveau[c]) sortie[c] = niveau[c];
-    Object.assign(sortie, { stock: niveau.stock, solution: niveau.solution, fiches: spec.fiches || fichesDe(n), classe: spec.classe, mesure: niveau.mesure });
+    Object.assign(sortie, { stock: niveau.stock, solution: niveau.solution, fiches: spec.fiches || fichesDe(n), classe: spec.classe, ...(spec.chrono && { chrono: spec.chrono }), mesure: niveau.mesure });
     fs.writeFileSync(fichier(n), JSON.stringify(sortie));
     fs.rmSync(fichier(n) + ".verrou", { force: true });
     console.log(`${n} ${spec.classe} ${niveau.l}×${niveau.h} ${spec.types.join("+")} [${(spec.elements || []).join(",")}] ${tentative} essais ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -515,13 +543,14 @@ function assembler() {
   fs.writeFileSync(path.join(__dirname, "..", "niveaux.js"),
     `// Les ${TOTAL} niveaux du jeu, écrits par outils/generer-niveaux.cjs (ne pas modifier à la main : changer le plan\n` +
     `// ou outils/anciens-niveaux.cjs, puis relancer). Format : voir moteur.js. \`solution\` sert aux indices et à la\n` +
-    `// vérification ; \`fiches\` sont les cartes « Nouveau ! » montrées avant le niveau ; \`classe\` : debut, f, m, d, g, x.\n` +
+    `// vérification ; \`fiches\` sont les cartes « Nouveau ! » montrées avant le niveau ; \`classe\` : debut, f, m, d, g, x, defi, main, chrono ;\n` +
+    `// \`chrono\` : secondes d'un niveau contre la montre.\n` +
     `(function (racine) {\n  "use strict";\n  const NIVEAUX = [\n${corps}\n  ];\n` +
     `  if (typeof module === "object" && module.exports) module.exports = NIVEAUX; else racine.NIVEAUX = NIVEAUX;\n})(typeof window === "object" ? window : globalThis);\n`);
   console.log(`niveaux.js : ${tous.length} niveaux`);
 }
 
-module.exports = { recette, CLASSES, ARRIVEE, estDefi, estPose, enChaine, _essai: (s, r) => essai(s, r) };
+module.exports = { recette, CLASSES, ARRIVEE, CHRONO, estDefi, estPose, enChaine, _essai: (s, r) => essai(s, r) };
 if (require.main === module) {
   const [, , quoi = "plan", de = "1", a = String(TOTAL)] = process.argv;
   if (quoi === "plan") plan();

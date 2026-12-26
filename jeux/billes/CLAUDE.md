@@ -71,6 +71,13 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   bille ne tombe seule. Bouton doré « ★ défi » dans la liste, petite annonce à l'ouverture. Recherche plus profonde
   (limite 2e6) : quelques minutes par défi. Un défi qui résiste : `DEBUT_ESSAI=1000 GEN_DOSSIER=/tmp/x node outils/generer-niveaux.cjs chercher 37 37`
   (autres essais, dans un autre dossier, en parallèle), puis copier le fichier trouvé dans `outils/gen/`.
+- **Contre la montre** (Sébastien, 26/12, maquette « chrono direct ») : 16 niveaux, environ 1 sur 10 dès le 33 (table `CHRONO`
+  de `generer-niveaux.cjs`), jamais à côté d'un défi. Champ `chrono` : le temps en secondes pour analyser et tout poser (8 s :
+  pièces déjà posées, 2 ou 3 à retourner ; 10 à 12 s : 3 pièces ; 15 s : 4 pièces, une solution). Fiche de départ, plateau
+  caché ; à zéro, si tout est posé les billes partent, sinon c'est raté. Chaque essai repart d'un plateau vide. Pas d'indice
+  pendant le chrono ; après un échec, une vidéo donne 5 s de plus ; après 3 échecs, « Jouer sans chrono » (compte comme
+  réussi). Appli en arrière-plan : essai annulé. Temps choisis d'après ses parties (14 s par niveau en médiane, sans se
+  presser) : à ajuster avec `level_win` / `level_fail` (`chrono`, et `temps` si le temps est écoulé).
 - **Plateaux** : 5×6 à 6×7 ; **grand** 7×9 (4 pièces : 5 rendait la recherche trop longue) au 30, 35, 40, 45 puis environ un sur 3 dès le 50 (`GRANDS`, puis numéros
   en 0, 3, 5, 8 après 100), **maxi** 8×11 tous les 20 dès le 70 (70, 90…), plus longs que durs. Grands plateaux :
   tremplin (ou bascule avant le 60), qui redevient une rampe si la recherche traîne (bascule après 120 essais, tout
@@ -114,6 +121,7 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.10.0 (26/12) : niveaux contre la montre (33, 42, 56, 67, 74, 87, 96, 102, 113, 122, 138, 152, 162, 177, 183, 192).
 - 0.9.1 (26/12) : une rampe (ou une autre pièce) dans la case où retombe la bille n'empêche plus le tremplin de sauter
   (Sébastien, niveau 176) : elle reçoit la bille. Niveaux inchangés, 13 ont des solutions en plus (63, 81, 111, 135,
   137, 142, 146, 155, 157, 161, 169, 176, 185), laissés ainsi (son choix).

@@ -1,14 +1,14 @@
 // Vérifie chaque niveau par recherche de toutes les solutions. Code de sortie 1 en cas d'échec.
 const B = require("../moteur.js");
 const NIVEAUX = require("../niveaux.js");
-const { estDefi } = require("./generer-niveaux.cjs");
+const { estDefi, CHRONO } = require("./generer-niveaux.cjs");
 const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
 const LIM = 2e6;
 const nbPieces = (n) => Object.values(n.stock).reduce((a, b) => a + b, 0);
 /** Plus petite solution : une recherche limitée à k − 1 pièces ne doit rien trouver (aucune pièce inutile). */
 const plusCourte = (n, stock = n.stock, k = nbPieces(n)) => B.resoudreVite(n, stock, LIM, 1, k - 1).solutions.length > 0;
-/** « Tout est déjà posé » : perdu au départ, une seule orientation des pièces gagne, au moins 6 pièces. */
+/** « Tout est déjà posé » : perdu au départ, une seule orientation des pièces gagne, au moins 6 pièces (5 contre la montre). */
 const verifierPose = (n, i) => {
   const pb = [], k = n.poses.length;
   if (B.simuler(n, n.poses).gagne) pb.push("gagné sans rien retourner");
@@ -17,7 +17,7 @@ const verifierPose = (n, i) => {
   let gagnes = 0;
   for (let m = 0; m < 1 << k; m++) if (B.simuler(n, n.poses.map((q, j) => ({ ...q, d: m >> j & 1 ? 1 : -1 }))).gagne) gagnes++;
   if (gagnes !== 1) pb.push(`${gagnes} orientations gagnantes au lieu d'une`);
-  if (k < 6) pb.push("moins de 6 pièces posées");
+  if (k < (n.chrono ? 5 : 6)) pb.push("trop peu de pièces posées");
   if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « tout est posé »${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 };
@@ -73,6 +73,14 @@ const t0 = Date.now();
 NIVEAUX.forEach(verifier);
 console.log(`${NIVEAUX.length === 200 ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 if (NIVEAUX.length !== 200) echecs++;
+// contre la montre : aux numéros prévus, un temps tenable, jamais à côté d'un défi
+{
+  const mal = NIVEAUX.map((n, i) => i + 1).filter((k) => { const n = NIVEAUX[k - 1];
+    return (n.chrono || 0) !== (CHRONO[k]?.chrono || 0) || (n.classe === "chrono") !== !!n.chrono
+      || (n.chrono && (n.chrono < (n.poses ? 8 : nbPieces(n) === 3 ? 10 : 15) || n.verte || [NIVEAUX[k - 2], NIVEAUX[k]].some((v) => v?.classe === "defi"))); });
+  console.log(mal.length ? `✗ contre la montre : niveaux ${mal.join(", ")}` : `✓ contre la montre : ${NIVEAUX.filter((n) => n.chrono).length} niveaux`);
+  if (mal.length) echecs++;
+}
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
