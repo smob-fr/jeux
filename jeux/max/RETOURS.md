@@ -142,3 +142,16 @@ restait que le fond sombre, et les boutons (qui ne sont pas dans le canevas).
 du canevas rendu par le navigateur), le jeu jette toutes ses images en cache et recrée le canevas. Un
 morceau de décor dont le contexte a été perdu est aussi redessiné. Nouveau test automatique : on
 vide les images en cache comme le fait Android, et le décor doit revenir.
+
+## 1-11 : les trois pics du début, et la « latence » du retour arrière
+
+**Retour** : au 1-11, les commandes de retour arrière et de saut semblent avoir un temps de latence,
+et les pics tombent sur la tête.
+
+**Constat** : pas de retard ajouté au saut. Mais après une première chute, les trois pics ne se
+décrochaient que quand Max était dessous et le touchaient en 0,23 s : ni reculer ni sauter ne marchait.
+Et avec un doigt encore posé sur ▶, appuyer sur ◀ arrêtait Max sans le faire reculer.
+
+**Fait** : les trois pics tombent à chaque essai comme au premier (ils tremblent avant que Max soit
+dessous). Avec les deux flèches tenues, la dernière touchée gagne, dans tous les niveaux. Deux
+nouveaux tests automatiques.

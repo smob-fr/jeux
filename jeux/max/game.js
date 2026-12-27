@@ -154,7 +154,9 @@
     KeyX: "fire", KeyJ: "fire",
     KeyC: "tnt", KeyK: "tnt", ArrowDown: "tnt", KeyS: "tnt",
   };
+  let derniereFleche = "";   // ◀ et ▶ tenus ensemble : la dernière touchée gagne (sinon Max s'arrête, et on croit à une latence)
   function setInput(name, down, nouveau) {
+    if (down && !input[name] && (name === "left" || name === "right")) derniereFleche = name;
     // un nouveau doigt sur le bouton = un nouvel appui, même si un relâchement précédent s'est perdu
     if (down && (nouveau || !input[name]) && name in pressed) pressed[name] = true;
     input[name] = down;
@@ -830,6 +832,7 @@
     if (!p.alive) return;
     if (game.mode === "win") { p.vx *= 0.8; return; }
     let dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (input.left && input.right) dir = derniereFleche === "left" ? -1 : 1;
     if (game.invert > 0) dir = -dir;
     if (dir) p.face = dir;
     // sol glissant : Max a du mal à accélérer et à freiner

@@ -2036,7 +2036,10 @@ def monde_inca():
     # 11 — L'éboulement : plafond qui tombe en rythme, jaguar, stalactites, puis tout s'effondre
     n = I("L'éboulement", "action")
     n.depart(3); n.plafond_bas(26, chutes=[(4, 22), (8, 18), (12, 16), (15, 14), (19, 12), (22, 10)])
-    n.plat(3); n.plat(5, ennemi="j"); n.stalactites(10, 3); n.plat(4)
+    n.plat(3); n.plat(5, ennemi="j")
+    # pics identiques à chaque essai (retour du 27/12) : après une chute, la variante « mémoire » ne laissait
+    # que 0,23 s, ni reculer ni sauter ne marchait. Le compteur avance quand même : les autres niveaux ne changent pas.
+    n.stalactites(10, 3, "normal"); VARIANTES["stal"] += 1; n.plat(4)
     n.salle_secrete("plafond"); n.plat(3)
     x = n.fuite_effondrement(21)
     for tr in n.trig:
