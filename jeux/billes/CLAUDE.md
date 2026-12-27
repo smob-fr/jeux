@@ -9,7 +9,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - La rouge (1) fait tout son trajet, puis la bleue (2) part.
 - **Rampe** : elle envoie la bille en escalier, une case sur le côté et une case vers le bas. La case d'à côté doit être libre
   (bord, bloc, autre pièce, porte fermée ou bille : la bille reste sur la rampe). Les rampes s'enchaînent en diagonale.
-- **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste dans son creux.
+- **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste posée dessus. Dessin : une plaque d'acier vissée aux quatre coins (0.12.0).
 - **Rien ne se traverse**.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** (porte violette) : fermée, elle occupe toute sa case et arrête la bille (dessus ou à côté). **Bouton** : l'ouvre
@@ -135,6 +135,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.12.0 (27/12) : plateau redessiné, règles et niveaux inchangés. Les testeurs ne voyaient pas la limite du haut : cases crème
+  à trait fin, barre épaisse en haut avec un trou cerclé de la couleur de chaque bille, tubes au-dessus. Rampe, bascule, verre,
+  tremplin et portillon au milieu de leur case (la bille roule au-dessus). Bloc : plaque d'acier vissée aux quatre coins, à la
+  place du bloc à creux jugé grossier. Maquette « limites du plateau », choix de Sébastien. Le fond est clair : pas de repère blanc.
 - 0.10.0 (26/12) : niveaux contre la montre (33, 42, 56, 67, 74, 87, 96, 102, 113, 122, 138, 152, 162, 177, 183, 192).
 - 0.9.1 (26/12) : une rampe (ou une autre pièce) dans la case où retombe la bille n'empêche plus le tremplin de sauter
   (Sébastien, niveau 176) : elle reçoit la bille. Niveaux inchangés, 13 ont des solutions en plus (63, 81, 111, 135,
