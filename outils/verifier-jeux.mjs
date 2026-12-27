@@ -73,7 +73,7 @@ export function verifierJeu(dossier) {
     if (ad.test) warn("pubs en mode test (admob.test = true) : à changer avant publication");
   }
   const inter = jeu.interstitielle || {};
-  // toutesLes sous 3 : permis si le propriétaire l'a décidé (Max : à chaque niveau, dès le 2) ; le délai de 2 minutes, lui, reste un minimum
+  // toutesLes sous 2 : permis si le propriétaire l'a décidé (Max : à chaque niveau, dès le 2) ; le délai de 2 minutes, lui, reste un minimum
   if (inter.toutesLes !== undefined && !(Number.isInteger(inter.toutesLes) && inter.toutesLes >= 1)) err("interstitielle.toutesLes : nombre entier de parties attendu, 1 au minimum");
   if (inter.delaiMin !== undefined && inter.delaiMin < 120) err("interstitielle.delaiMin < 120 s : plus agressif que la règle commune");
   if (inter.aPartirDuNiveau !== undefined && inter.aPartirDuNiveau < 2) err("interstitielle.aPartirDuNiveau < 2 : pas de pub à la fin du tout premier niveau (tutoriel)");
