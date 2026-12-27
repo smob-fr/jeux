@@ -97,7 +97,8 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .stats b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
 .stats small { font-size: 12px; color: var(--frost); text-transform: uppercase; letter-spacing: .06em; }
 .record { color: var(--fish); font-weight: 800; }
-.proto { font-size: 12px; color: var(--frost); margin-top: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.version { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); margin: 0; padding: 4px 10px;
+  border-radius: 9px; background: rgba(10, 45, 80, .75); color: #fff; font-size: 13px; pointer-events: none; }
 .rangee { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 12px; }
 .lien { min-height: 36px; border: 0; background: none; color: var(--frost); font: 600 14px var(--display); text-decoration: underline; cursor: pointer; padding: 4px 2px; }
 .lien:focus-visible { outline: 2px solid var(--fish); }
@@ -230,8 +231,8 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <button class="lien" id="b-essai" type="button">Terrain d'essai</button>
     </div>
     <button class="lien stats-btn" id="stats-btn" type="button" hidden></button>
-    <p class="proto" id="proto">Prototype</p>
   </div>
+  <p class="version" id="version"></p>
 </div>
 
 <!-- Difficulté : choisie au premier « Aventure », modifiable depuis l'accueil (DIFFICULTES) -->
@@ -459,7 +460,7 @@ const stats = (event, props) => { if (K) K.Stats.track(event, props); };
 let runs = 0, runT0 = 0;
 if (K) {
   K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
-  $("proto").textContent = "Prototype · version " + K.config().version;   // pour savoir quelle version on joue
+  $("version").textContent = "Version " + K.config().version;   // pour savoir quelle version on joue
   const btn = $("stats-btn");
   const maj = () => { btn.hidden = !K.Stats.disponible; btn.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées"); };
   btn.onclick = () => { K.Stats.activer(save.stats === false); maj(); };
