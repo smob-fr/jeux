@@ -50,7 +50,8 @@
    *  ligne, puis continue de tomber. Elle y arrive par le haut : une pièce posée là la reçoit et la renvoie (Sébastien,
    *  26/12, niveau 176), mais un bloc, une porte fermée ou une bille empêchent le saut. Le saut passe haut : les deux
    *  cases au-dessus (celle qu'elle survole et celle où elle retombe) doivent être libres, sans pièce ni élément fixe
-   *  (sauf une trappe ouverte). */
+   *  (sauf une porte ouverte : trappe, ou porte à un seul passage, que la bille traverse et qui se referme derrière elle ;
+   *  Sébastien, 27/12, niveau 137). */
   function simuler(niveau, pieces, leger) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
     const { t: tubes, corps } = niveau._tuyaux || tuyaux(niveau);
@@ -105,13 +106,14 @@
         } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
           const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
           // sur la première ligne, pas de place au-dessus : la bille sortirait du cadre
-          // la courbe passe dans la case : rien de fixe ne doit s'y trouver (tapis, bouton, porte…), sauf une trappe ouverte
+          // la courbe passe dans la case : rien de fixe ne doit s'y trouver (tapis, bouton, porte…), sauf une porte ouverte
           const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1)
-            || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !"TQ".includes(fixes[cle(x, b.y - 1)]) ? "element" : null));
+            || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !"TQU".includes(fixes[cle(x, b.y - 1)]) ? "element" : null));
           const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
           const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile
           else {
+            for (const k of [cle(b.x + piece.d, b.y - 1), cle(nx, b.y - 1)]) if (fixes[k] === "U") fermees.push(k);   // porte à un passage : traversée en sautant, elle se referme
             const recue = voit(cle(nx, b.y));                 // une pièce l'attend : elle la renverra à l'étape suivante
             entrer(nx, b.y);
             if (!recue && !"<>".includes(fixes[cle(nx, b.y)] || "#")) tomber();

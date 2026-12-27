@@ -94,12 +94,13 @@ function chercher(niveau, stock = niveau.stock, options = {}) {
       if (type === TREMPLIN) {
         const nx = x + 2 * d;
         if (y === 0 || nx < 0 || nx >= l) return;
-        for (const a of [x + d, nx]) {      // la courbe du saut : rien au-dessus, sauf une porte à cadenas ouverte
+        for (const a of [x + d, nx]) {      // la courbe du saut : rien au-dessus, sauf une porte ouverte
           const j = (y - 1) * l + a;
-          if (bloque(a, y - 1) || cases[j] > VIDE || (fixes[j] && !"TQ".includes(fixes[j]))) return;
+          if (bloque(a, y - 1) || cases[j] > VIDE || (fixes[j] && !"TQU".includes(fixes[j]))) return;
           cases[j] = VIDE;
         }
         if (bloque(nx, y, true)) return;
+        for (const a of [x + d, nx]) if (fixes[(y - 1) * l + a] === "U") etat.faits[(y - 1) * l + a] = 1;   // traversée en sautant
         entrer(nx, y);
         if (fixes[y * l + x][0] === "E" && !tomber()) return;
         continue;

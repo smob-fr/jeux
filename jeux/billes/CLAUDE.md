@@ -19,7 +19,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une porte ouverte compte comme libre ; celle à un seul passage se referme derrière la bille qui la traverse en sautant) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
 - **Mur de portes** (dès le 54, Sébastien 23-24/12, maquette `maquette_murs_de_portes`) : une rangée de blocs sur toute la
@@ -135,6 +135,8 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.12.2 (27/12) : le tremplin saute à travers une porte à un seul passage encore ouverte, qui se referme derrière la bille (Sébastien,
+  niveau 137 : « la porte est ouverte ! »). Le 137 est ajusté : l'aiguillage, devenu inutile, est une rampe vissée ; sa solution gagne.
 - 0.12.1 (27/12) : niveaux contre la montre, bille fantôme en bas et rampes impossibles à tourner (Sébastien, niveau 152). La barre
   du chrono rétrécissait le plateau sans qu'il soit remesuré ; `remesurer()` le fait à chaque image et à chaque toucher.
 - 0.12.0 (27/12) : plateau redessiné, règles et niveaux inchangés. Les testeurs ne voyaient pas la limite du haut : cases crème
