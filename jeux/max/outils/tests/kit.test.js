@@ -38,6 +38,28 @@ module.exports = [
     },
   },
   {
+    nom: "Écran de pause : niveau affiché, son, émeraude, boutique, tout tient à l'écran",
+    async run(page) {
+      const v = [], txt = (s) => page.textContent(s);
+      await page.evaluate(() => { __temple.playFrom(4); __temple.progress.amulettes = 2; });
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+      v.push(["niveau affiché", (await txt("#pause-niveau")).startsWith("Niveau 1-5 · ")]);
+      v.push(["réserve d'émeraudes", (await txt("#pause-emeraudes")) === "2"]);
+      v.push(["pas de défilement", await page.$eval("#ecran-pause", (e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      const icone = () => page.$eval("#ecran-pause [data-son]", (b) => !!b.querySelector("svg") && b.textContent.trim());
+      v.push(["son activé", (await icone()) === "Son"]);
+      await page.click("#ecran-pause [data-son]"); v.push(["son coupé, icône gardée", (await icone()) === "Son coupé"]);
+      await page.click("#ecran-pause [data-son]");
+      await page.click("#ecran-pause [data-boutique]"); await page.click("#btn-retour-boutique");
+      v.push(["retour de la boutique en pause", await visible(page, "ecran-pause")]);
+      await page.click("#btn-utiliser-amulette"); await page.waitForTimeout(100);
+      v.push(["émeraude activée, partie reprise", !(await visible(page, "ecran-pause")) && (await progres(page)).amulettes === 1]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout répond" };
+    },
+  },
+  {
     nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];

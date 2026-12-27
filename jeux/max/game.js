@@ -5866,7 +5866,11 @@
     if (game.mode === "title" || game.mode === "end" || game.mode === "relance" || game.mode === "recit" || game.mode === "intro") return;
     const ua = document.getElementById("btn-utiliser-amulette");
     ua.hidden = !R || !R.player || R.player.shield > 0 || (progress.amulettes || 0) <= 0;
-    ua.textContent = `✦ Activer une émeraude (${progress.amulettes || 0})`;
+    document.getElementById("pause-emeraudes").textContent = progress.amulettes || 0;
+    if (R) {
+      const nm = window.MondesUI ? MondesUI.NIV : 20;
+      document.getElementById("pause-niveau").textContent = `Niveau ${Math.floor(R.index / nm) + 1}-${(R.index % nm) + 1} · ${R.def.name}`;
+    }
     document.getElementById("btn-passer-pause").hidden = !R || R.index >= LEVELS.length - 1;
     game.paused = !game.paused;
     releaseAll();
@@ -5879,7 +5883,11 @@
     updateMuteLabel();
   }
   function updateMuteLabel() {
-    document.querySelectorAll("[data-son]").forEach((b) => { b.textContent = muted ? "Son : coupé" : "Son : activé"; b.setAttribute("aria-pressed", String(!muted)); });
+    document.querySelectorAll("[data-son]").forEach((b) => {
+      const lib = b.querySelector("[data-son-lib]");  // bouton à icône de la pause
+      if (lib) lib.textContent = muted ? "Son coupé" : "Son"; else b.textContent = muted ? "Son : coupé" : "Son : activé";
+      b.setAttribute("aria-pressed", String(!muted));
+    });
   }
 
   const QUOTES = [

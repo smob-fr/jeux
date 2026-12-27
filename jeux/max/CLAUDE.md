@@ -116,6 +116,16 @@ npm test                           # build, régénère les niveaux (levels.js d
 - Sauvegarde `temple-progres` : `progress` reçoit aussi `noAds` et `bought` (kit). La clé ne suit pas la convention `<id>.v1` : ne pas la renommer, les joueurs perdraient leur progression.
 - Appli : le jeu se joue en paysage. Android : `jeu.json › orientation = "paysage"`, que `kit/outils/preparer-android.mjs` traduit en `android:screenOrientation="sensorLandscape"`. iOS : orientations paysage seulement dans Xcode (à faire).
 
+## Menus : style et typo
+
+- **Une seule typo pour tous les menus** : Alegreya Sans (`--f-menu`), choisie par le propriétaire fin décembre 2026
+  parce qu'elle ressemble à celle de l'accueil. Livrée dans `fonts/` (licence OFL), donc disponible hors ligne. Ne pas
+  revenir aux anciennes typos rétro (Alfa Slab One, Special Elite, machine à écrire, pixels) dans les menus.
+  Les textes dessinés dans le jeu (canvas) et les touches tactiles gardent la typo à pixels.
+- **Écran de pause** (`#ecran-pause`, maquette validée) : la partie à gauche (Reprendre en grand, Recommencer, Accueil,
+  Carte du monde), « Un coup de pouce ? » à droite (émeraude si on en a, passer le niveau, boutique), réglages en haut
+  (son, plein écran, avis). Mise en page par *container queries* : elle suit le panneau, qui pivote avec le jeu.
+
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 
 - **Prix** : l'ancien « Pack aventurier » coûtait 2,99 € (40 amulettes + chapeau), hors de la grille 0,99/1,99/4,99 €. Il passe à 1,99 € (25 émeraudes + chapeau, une seule fois), et un coffre de 60 émeraudes à 4,99 € est ajouté.

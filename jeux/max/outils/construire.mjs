@@ -14,7 +14,7 @@ const WWW = join(RACINE, "www");
 rmSync(WWW, { recursive: true, force: true });
 mkdirSync(WWW);
 execFileSync(process.execPath, [join(RACINE, "../../kit/outils/installer.mjs"), RACINE, join(RACINE, "kit"), "--global", `--promo=${WWW}`], { stdio: "inherit" });
-for (const f of ["index.html", "privacy.html", "game.js", "levels.js", "mondes.js", "sw.js", "manifest.webmanifest", ".nojekyll", "icons", "images", "kit"]) {
+for (const f of ["index.html", "privacy.html", "game.js", "levels.js", "mondes.js", "sw.js", "manifest.webmanifest", ".nojekyll", "icons", "images", "fonts", "kit"]) {
   cpSync(join(RACINE, f), join(WWW, f), { recursive: true });
 }
 console.log("www/ prêt");
