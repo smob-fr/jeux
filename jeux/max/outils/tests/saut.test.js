@@ -93,4 +93,67 @@ module.exports = [
       return { ok: r.every((s) => /passé|assommée/.test(s)), detail: "saut lancé à " + r.join(", ") };
     },
   },
+  {
+    nom: "Demi-tour : la dernière flèche touchée gagne, même si l'autre est encore tenue",
+    mobile: true,
+    async run(page, contexte) {
+      await niveauCalme(page, "Le seuil");
+      const boite = async (d) => { const b = await page.locator(`[data-dir="${d}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+      const g = await boite("left"), d = await boite("right");
+      const cdp = await contexte.newCDPSession(page);
+      const doigts = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      const sens = async () => { await page.waitForTimeout(150); return page.evaluate(() => Math.sign(__temple.room.player.vx)); };
+      await page.evaluate(() => { __temple.room.player.invuln = 1e9; });
+      const res = [];
+      for (const [a, b] of [[d, g], [g, d]]) {
+        await doigts("touchStart", [{ ...a, id: 1 }]); res.push(await sens());
+        await doigts("touchStart", [{ ...a, id: 1 }, { ...b, id: 2 }]); res.push(await sens());
+        await doigts("touchEnd", [{ ...b, id: 2 }]); res.push(await sens());   // le second doigt se lève : on repart avec le premier
+        await doigts("touchEnd", []); await page.waitForTimeout(200);
+      }
+      return { ok: res.join() === "1,-1,1,-1,1,-1", detail: "sens : " + res.join(", ") };
+    },
+  },
+  {
+    nom: "1-11 : les trois pics se comportent pareil à chaque essai, on peut reculer puis les sauter",
+    async run(page) {
+      const r = await page.evaluate(() => {
+        const t = __temple, T = 16, i = t.LEVELS.findIndex((x) => x.id === "inca-11"), out = [];
+        const pics = [40, 43, 46];
+        const preparer = (morts) => {
+          t.playFrom(i); t.game.deathsByRoom[i] = morts; t.startLevel(i); t.game.mode = "play"; t.game.cardT = 99;
+          const R = t.room, P = R.player; R.enemies.forEach((e) => { e.alive = false; });
+          R.def.triggers.forEach((q, j) => { if (q.act[0][0] === "fall") R.fired.add(j); });
+          P.x = 36 * T; P.y = 16 * T - P.h; P.vy = 0;
+        };
+        const jouer = (g, d, s) => { t.input.left = g; t.input.right = d; t.pressed.jump = s && !t.input.jump; t.input.jump = s; t.mesurePerf(1); };
+        for (const morts of [0, 1, 37]) {
+          // Max court, voit le premier pic trembler, et recule 0,25 s plus tard
+          preparer(morts);
+          let vu = null;
+          for (let f = 0; f < 200 && t.room.player.alive && (vu === null || f < vu + 60); f++) {
+            if (vu === null && t.room.blocks.some((b) => b.spike)) vu = f;
+            const recule = vu !== null && f >= vu + 15;
+            jouer(recule, !recule, false);
+          }
+          out.push(`${morts} chute(s), recul : ${vu !== null && t.room.player.alive ? "évité" : "touché"}`);
+          // Max s'arrête avant chaque pic, attend sa chute, puis saute par-dessus (à quelques pixels près)
+          for (const ecart of [-3, 0, 3]) {
+            preparer(morts);
+            const R = t.room, P = R.player; let n = 0;
+            for (let f = 0; f < 1500 && P.alive && n < 4; f++) {
+              const but = 40 * T + n * 3 * T - 22 + ecart, dx = but - P.x;
+              const pret = P.grounded && Math.abs(dx) < 2 && (n === 3 || R.tiles[15][pics[n]] === "^");
+              if (pret) { n++; if (n < 4) jouer(false, true, true); continue; }
+              jouer(dx < -1, dx > 1, !P.grounded && P.vy < 0);
+            }
+            out.push(`${morts} chute(s), saut ${ecart} px : ${P.alive && n === 4 ? "passé" : "touché"}`);
+          }
+        }
+        Object.assign(t.input, { left: false, right: false, jump: false });
+        return out;
+      });
+      return { ok: r.every((x) => /évité|passé/.test(x)), detail: r.join(", ") };
+    },
+  },
 ];
