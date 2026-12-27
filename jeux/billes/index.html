@@ -197,6 +197,7 @@ let num = 0, niveau = N[0], pieces = [], choisie = "rampe", tuto = 0;
 let chute = null, glisse = null; // animation en cours, pièce tenue au doigt
 const cv = $("plateau"), ctx = cv.getContext("2d");
 let C = 60, OX = 0, OY = 0;      // taille d'une case et coin du plateau
+const HAUT = 1.69, HORS = 2.74;  // en cases : place au-dessus du plateau (numéro, tube, barre), et au-dessus et en dessous en tout
 
 const reste = (type) => (niveau.stock[type] || 0) - pieces.filter((p) => p.type === type).length;
 const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
@@ -290,7 +291,7 @@ const FICHES = {
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 } }), pieces: [] },
   rampe: { titre: "La rampe", texte: "Elle envoie la bille en escalier : une case sur le côté, une case plus bas. Côte à côte, deux rampes se bloquent. Chaque bille doit finir dans le trou de sa couleur.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
-  bloc: { titre: "Le bloc", texte: "Par le côté, la bille bute contre lui. Par le dessus, elle reste dans son creux. Les bords du plateau aussi arrêtent les billes.",
+  bloc: { titre: "Le bloc", texte: "Par le côté, la bille bute contre lui. Par le dessus, elle reste posée dessus. Les bords du plateau aussi arrêtent les billes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }],
     puis: { niveau: demoNiveau({ rouge: { depart: 1, arrivee: 1 }, fixes: { "1,1": "#" } }), pieces: [] } },   // la démonstration alterne
   retourner: { titre: "Retourner une rampe", texte: "Touche une rampe posée pour la faire pencher de l'autre côté. Touche-la encore pour la retirer.",
@@ -563,8 +564,8 @@ function trajet(n, r, poses) {
     if (b.y < 0) return [b.x, -1.05];
     if (b.fini) return [b.x, n.h - .03];
     if (b.arret) {
-      if (b.contre) return [b.x + b.contre * .28, b.y + .08];                // sur la rampe, contre l'obstacle
-      if (b.arret === "bloc") return [b.x, b.y + .55];                       // nichée dans le creux
+      if (b.contre) return [b.x + b.contre * .28, b.y - .22];                // sur la rampe, contre l'obstacle
+      if (b.arret === "bloc") return [b.x, b.y + .29];                       // posée sur la plaque
       if (b.arret === "trappe") return [b.x, b.y + .29];
       if (b.arret === "porte") return [b.x, b.y + .65];                       // posée sur la barrière
       if (b.arret === "tuyau") return [b.x, b.y + .43];
@@ -572,9 +573,9 @@ function trajet(n, r, poses) {
       return [b.x, j < 0 ? b.y : ou[j].y - .5];                              // posée sur l'autre bille
     }
     if ("<>".includes(n.fixes[B.cle(b.x, b.y)] || "#")) return [b.x, b.y];          // posée sur le tapis
-    if (poses.some((p) => p.x === b.x && p.y === b.y && p.type === "tremplin")) return [b.x, b.y];   // posée sur la toile
+    if (poses.some((p) => p.x === b.x && p.y === b.y && p.type === "tremplin")) return [b.x, b.y - .3];   // posée sur la toile
     const d = sens(k, b.x, b.y, i);
-    return d ? [b.x - .1 * d, b.y - .03] : [b.x, b.y];                       // arrivée sur le haut d'une pente
+    return d ? [b.x - .1 * d, b.y - .33] : [b.x, b.y];                       // arrivée sur le haut d'une pente
   };
   const images = [], fins = [];
   let t = 0, avant = -1;
@@ -592,15 +593,15 @@ function trajet(n, r, poses) {
       pts.push([zx, zy]);
     } else if (fa === ">" || fa === "<") pts.push([zx, zy]);                 // poussée par le tapis
     else if (saut && z.x !== a.x) {                   // rebond : une courbe haute au-dessus de la case d'à côté, puis la chute
-      const P = [[a.x, a.y], [a.x + .3 * d, a.y - 1.35], [a.x + 1.55 * d, a.y - 1.2], [a.x + 2 * d, a.y]];
+      const P = [[a.x, a.y - .3], [a.x + .3 * d, a.y - 1.35], [a.x + 1.55 * d, a.y - 1.2], [a.x + 2 * d, a.y]];
       for (let j = 1; j <= 24; j++) {
         const u = j / 24, v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
         pts.push([0, 1].map((e) => w.reduce((acc, wi, m) => acc + wi * P[m][e], 0)));
       }
       pts.push([zx, zy]);
-    } else if (z.x !== a.x && a.y >= 0 && z.y === a.y) pts.push([a.x + .45 * d, a.y + .1], [zx, zy]);   // d'une rampe sur un tapis
+    } else if (z.x !== a.x && a.y >= 0 && z.y === a.y) pts.push([a.x + .45 * d, a.y - .2], [zx, zy]);   // d'une rampe sur un tapis
     else if (z.x !== a.x && a.y >= 0) {               // elle quitte une rampe : le long de la pente, puis en courbe
-      const d = z.x - a.x, p = [a.x + .45 * d, a.y + .14], q = [a.x + .95 * d, a.y + .3];
+      const d = z.x - a.x, p = [a.x + .45 * d, a.y - .16], q = [a.x + .95 * d, a.y];
       pts.push(p);
       for (let j = 1; j <= 16; j++) { const u = j / 16, v = 1 - u; pts.push([v * v * p[0] + 2 * v * u * q[0] + u * u * zx, v * v * p[1] + 2 * v * u * q[1] + u * u * zy]); }
     } else pts.push([zx, zy]);
@@ -658,7 +659,7 @@ function finChute() {
     note(160, .3, .2, "triangle");
     const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
-    const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée dans le creux d'un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
+    const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     if (gagneEn) apresEchec();
@@ -714,8 +715,8 @@ function placerIndice(s) {
 function taille() {
   const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  C = Math.min(w / (niveau.l + .5), h / (niveau.h + 2.75), 84);
-  OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + 2.5)) / 2 + C * 1.45;
+  C = Math.min(w / (niveau.l + .6), h / (niveau.h + HORS + .25), 84);
+  OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + HORS)) / 2 + C * HAUT;
 }
 addEventListener("resize", () => { taille(); guide(); });
 
@@ -728,11 +729,11 @@ function vis(c, x, y, r) {
   c.beginPath(); c.moveTo(x - r * .6, y + r * .6); c.lineTo(x + r * .6, y - r * .6); c.stroke();
 }
 
-/** Une rampe : une goulotte sous la bille, qui penche vers le côté où elle part. */
+/** Une rampe : une goulotte au milieu de sa case, sous la bille, qui penche vers le côté où elle part. */
 function dessinerPiece(c, p, x, y, s, fixe) {
   if (p.type === "tremplin") return dessinerTremplin(c, p.d, x, y, s);
   if (p.type === "verre" && p.cassee) return dessinerEclats(c, x, y, s);
-  c.save(); c.translate(x, y + s * .3);
+  c.save(); c.translate(x, y);
   if (p.type === "bascule") {          // pivot triangulaire
     ombre(c, s); c.fillStyle = degrade(c, 0, s * .2, "#f4d27a", "#a87a22");
     c.beginPath(); c.moveTo(0, 0); c.lineTo(s * .14, s * .19); c.lineTo(-s * .14, s * .19); c.fill();
@@ -749,9 +750,9 @@ function dessinerPiece(c, p, x, y, s, fixe) {
   else if (p.type === "bascule") vis(c, 0, s * .03, s * .055);
   c.restore();
 }
-/** Rampe de verre brisée : quelques éclats au fond de la case. */
+/** Rampe de verre brisée : quelques éclats au milieu de la case. */
 function dessinerEclats(c, x, y, s) {
-  c.save(); c.translate(x, y + s * .36);
+  c.save(); c.translate(x, y + s * .06);
   c.fillStyle = "rgba(150,215,240,.9)"; c.strokeStyle = "#2f6f8c"; c.lineWidth = s * .02; c.lineJoin = "round";
   for (const [a, b, r, k] of [[-.32, 0, .3, 1], [-.14, .03, -.5, .8], [.04, -.02, .8, 1.2], [.22, .02, -.2, .9], [.36, .01, .4, .7]]) {
     c.save(); c.translate(a * s, b * s); c.rotate(r); c.scale(k, k); c.beginPath(); c.moveTo(-s * .09, s * .02); c.lineTo(-s * .01, -s * .1); c.lineTo(s * .08, s * .02); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -771,7 +772,7 @@ function dessinerInverseur(c, x, y, s, tour) {
 }
 /** Le tremplin : une toile élastique sur ressorts, penchée vers le côté où elle renvoie la bille. */
 function dessinerTremplin(c, d, x, y, s) {
-  c.save(); c.translate(x, y + s * .3); c.scale(d, 1);
+  c.save(); c.translate(x, y); c.scale(d, 1);
   c.save(); ombre(c, s);
   c.fillStyle = degrade(c, -s * .2, s * .16, "#5aa6a0", "#2a5e5a");                 // pieds
   c.fillRect(-s * .38, -s * .08, s * .06, s * .24); c.fillRect(s * .32, s * .04, s * .06, s * .12);
@@ -825,19 +826,28 @@ function dessinerTuyau(c, t, s, cx, cy) {          // un tuyau gris : entonnoir 
   c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(sx, bas, s * .25, s * .05, 0, 0, 7); c.fill();
   c.restore();
 }
-function formeBloc(c, x, y, s) {              // d'une seule pièce, avec une cuvette arrondie sur le dessus
-  const L = x - s * .45, R = x + s * .45, H = y - s * .45, Bas = y + s * .45, k = s * .12;
-  c.beginPath(); c.moveTo(L, H + k); c.quadraticCurveTo(L, H, L + k, H); c.lineTo(x - s * .33, H);
-  c.bezierCurveTo(x - s * .24, H, x - s * .25, H + s * .25, x, H + s * .25);
-  c.bezierCurveTo(x + s * .25, H + s * .25, x + s * .24, H, x + s * .33, H);
-  c.lineTo(R - k, H); c.quadraticCurveTo(R, H, R, H + k); c.lineTo(R, Bas - k); c.quadraticCurveTo(R, Bas, R - k, Bas);
-  c.lineTo(L + k, Bas); c.quadraticCurveTo(L, Bas, L, Bas - k); c.closePath();
+/** Une vis à fente, tournée de a. */
+function visPlaque(c, x, y, r, a) {
+  rond(c, x, y + r * .22, r * 1.12, "rgba(30,20,10,.35)");
+  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, "#fff"); g.addColorStop(.45, "#dfe6ea"); g.addColorStop(1, "#74828d");
+  rond(c, x, y, r, g);
+  c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = "rgba(40,30,20,.75)"; c.lineWidth = r * .34; c.lineCap = "round";
+  c.beginPath(); c.moveTo(-r * .55, 0); c.lineTo(r * .55, 0); c.stroke(); c.restore();
 }
+/** Le bloc : une plaque d'acier vissée aux quatre coins (choix de Sébastien, 27/12). */
 function dessinerBloc(c, x, y, s) {
-  c.save(); ombre(c, s); formeBloc(c, x, y, s);
-  c.fillStyle = degrade(c, y - s * .45, y + s * .45, "#7d8fa0", "#4d5c6b", "#2e3944"); c.fill(); c.restore();
-  c.save(); formeBloc(c, x, y, s); c.clip(); formeBloc(c, x, y + s * .045, s);      // liseré clair sur le bord
-  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = s * .04; c.stroke(); c.restore();
+  const a = s * .46, b = a - s * .025, m = a - s * .045;
+  c.save(); ombre(c, s); boite(c, x - a, y - a, a * 2, a * 2, s * .1, "#7c8b97"); c.restore();
+  c.save(); c.beginPath(); c.roundRect(x - b, y - b, b * 2, b * 2, s * .085);
+  c.fillStyle = degrade(c, y - a, y + a, "#eef3f6", "#c3ced6", "#9eacb7"); c.fill(); c.clip();
+  for (const [de, large, alpha] of [[-.12, .26, .38], [.22, .07, .22]]) {     // reflets en biais
+    c.fillStyle = `rgba(255,255,255,${alpha})`; c.beginPath(); c.moveTo(x + de * s, y - a); c.lineTo(x + (de + large) * s, y - a);
+    c.lineTo(x + (de + large - .34) * s, y + a); c.lineTo(x + (de - .34) * s, y + a); c.fill();
+  }
+  c.restore();
+  c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = s * .018; c.beginPath(); c.roundRect(x - m, y - m, m * 2, m * 2, s * .073); c.stroke();
+  for (const [i, j, t] of [[-1, -1, .6], [1, -1, -.5], [-1, 1, 1.3], [1, 1, .15]]) visPlaque(c, x + i * s * .32, y + j * s * .32, s * .065, t);
 }
 /** Cadenas : fermé, l'anse entre des deux côtés ; ouvert (modèle validé par Sébastien), elle remonte et part vers la
  *  droite, son bout libre à côté du corps. */
@@ -893,13 +903,13 @@ function charniere(c, x, y, s) { rond(c, x, y, s * .075, "#6b4a2a"); rond(c, x, 
 function dessinerPortillon(c, x, y, s, d, rabattu) {
   if (rabattu) dessinerPiece(c, { type: "rampe", d }, x, y, s);
   else {
-    c.save(); c.translate(x, y + s * .3); c.rotate(d * .3);
+    c.save(); c.translate(x, y); c.rotate(d * .3);
     c.globalAlpha = .32; boite(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, "#e39a36"); c.globalAlpha = 1;
     c.setLineDash([s * .08, s * .05]); c.strokeStyle = "#8a4c10"; c.lineWidth = s * .05;
     c.beginPath(); c.roundRect(-s * .47, -s * .04, s * .94, s * .14, s * .07); c.stroke(); c.restore();
   }
   const a = d * .3, r = s * .45;
-  charniere(c, x - d * Math.cos(a) * r, y + s * .3 + s * .03 - Math.sin(a) * r * d * d, s);
+  charniere(c, x - d * Math.cos(a) * r, y + s * .03 - Math.sin(a) * r * d * d, s);
 }
 /** Porte à un seul passage : un portillon de bois ouvert (pointillé) ; fermé, des planches clouées. */
 function dessinerUnPassage(c, x, y, s, fermee) {
@@ -932,6 +942,28 @@ function dessinerBille(c, x, y, couleur, r, angle) {
   c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = r * .08; c.beginPath(); c.arc(x, y, r * .86, .4, 1.9); c.stroke();
 }
 
+/** Les cases du plateau, crème à trait fin : on voit d'un coup d'œil où poser (testeurs perdus sur l'ancien fond, 27/12). */
+function dessinerCases(c, n, s, ox, oy) {
+  boite(c, ox, oy, s * n.l, s * n.h, s * .06, degrade(c, oy, oy + s * n.h, "#e3c39c", "#dcb98f"));
+  for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) {
+    const X = ox + (x + .012) * s, Y = oy + y * s, l = s * .976;
+    boite(c, X, Y + s * .012, l, l, s * .1, "#dcb98f");
+    boite(c, X, Y + s * .03, l, s * .958, s * .1, "#fffaf0");
+    boite(c, X, Y + s * .03, l, s * .945, s * .1, "#fbeedb");
+  }
+}
+/** La barre du haut : elle ferme le plateau. Chaque bille y entre par son trou, cerclé de sa couleur. */
+function dessinerBarre(c, n, s, ox, oy) {
+  const L = s * n.l, y = oy - s * .34;
+  c.save(); ombre(c, s * 1.4); boite(c, ox - s * .27, y, L + s * .54, s * .36, s * .1, degrade(c, y, oy + s * .02, "#7d4a24", "#4a2810")); c.restore();
+  boite(c, ox - s * .2, oy - s * .31, L + s * .4, s * .045, s * .02, "rgba(255,225,175,.45)");
+  for (const k of B.COULEURS) if (n[k]) {
+    const x = ox + (n[k].depart + .5) * s;
+    boite(c, x - s * .37, y, s * .74, s * .36, s * .05, COUL[k][1]);
+    boite(c, x - s * .3, y, s * .6, s * .36, 0, "#1c0f08");
+  }
+}
+
 /** Dessine un plateau (niveau ou démonstration). v : { s, ox, oy, pieces, anim: { r, t } | null } */
 function scene(c, n, v) {
   const { s, ox, oy } = v, L = s * n.l, H = s * n.h;
@@ -942,17 +974,12 @@ function scene(c, n, v) {
     const e = v.anim.r.etapes;
     etape = e[ici.k]; z = e[Math.min(ici.k + 1, e.length - 1)];
   }
-  // cadre et fond en érable
+  // cadre, cases claires, puis barre du haut
   c.save(); ombre(c, s * 2);
   boite(c, ox - s * .2, oy - s * .14, L + s * .4, H + s * .28, s * .22, degrade(c, oy, oy + H, "#8a5328", "#4d2a11"));
   c.restore();
-  boite(c, ox, oy, L, H, s * .1, degrade(c, oy, oy + H, "#f0d2a0", "#d5a667"));
-  c.strokeStyle = "rgba(140,85,35,.2)"; c.lineWidth = 1.2;
-  for (let i = 0; i < n.h * 5; i++) {
-    const y = oy + (i + .5) * s / 5;
-    c.beginPath(); c.moveTo(ox, y); c.bezierCurveTo(ox + L * .3, y + s * .09 * Math.sin(i), ox + L * .7, y - s * .09 * Math.sin(i * 2), ox + L, y); c.stroke();
-  }
-  for (let y = 0; y < n.h; y++) for (let x = 0; x < n.l; x++) rond(c, cx(x), cy(y), s * .035, "rgba(110,65,25,.35)");
+  dessinerCases(c, n, s, ox, oy);
+  dessinerBarre(c, n, s, ox, oy);
   // étagère sous le plateau : une bille sortie hors d'un godet s'y pose
   boite(c, ox - s * .2, oy + H + s * .71, L + s * .4, s * .2, s * .08, degrade(c, oy + H + s * .71, oy + H + s * .91, "#b57a43", "#5e3517"));
   boite(c, ox - s * .14, oy + H + s * .73, L + s * .28, s * .035, s * .015, "rgba(255,255,255,.3)");
@@ -1008,16 +1035,16 @@ function scene(c, n, v) {
     }
   }
   // tubes de départ et billes
-  const arretees = [];
+  const arretees = [], oh = oy - s * .24;                // oh : pied des tubes, sur la barre
   B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
     const tx = cx(n[k].depart);
-    let px = tx, py = oy - s * .55, angle = 0;
-    boite(c, tx - s * .31, oy - s, s * .62, s * .8, s * .12, "rgba(210,240,255,.18)");
-    boite(c, tx - s * .36, oy - s * 1.04, s * .72, s * .14, s * .06, COUL[k][1]);
-    boite(c, tx - s * .36, oy - s * .24, s * .72, s * .12, s * .05, degrade(c, oy - s * .24, oy - s * .12, "#f4d27a", "#8f6418"));
+    let px = tx, py = oh - s * .55, angle = 0;
+    boite(c, tx - s * .31, oh - s, s * .62, s * .8, s * .12, "rgba(210,240,255,.18)");
+    boite(c, tx - s * .36, oh - s * 1.04, s * .72, s * .14, s * .06, COUL[k][1]);
+    boite(c, tx - s * .36, oh - s * .24, s * .72, s * .12, s * .05, degrade(c, oh - s * .24, oh - s * .12, "#f4d27a", "#8f6418"));
     if (ici) {
       const b = ici.billes[i];
-      px = cx(b.x); py = cy(b.y); angle = b.angle;
+      px = cx(b.x); py = cy(b.y) - s * .24 * Math.min(1, Math.max(0, (-.3 - b.y) / .75)); angle = b.angle;   // du tube au plateau
       if (fin && !v.anim.r.etapes.at(-1).billes[i].fini) arretees.push([px, py]);
     }
     dessinerBille(c, px, py, k, s * .25, angle);
@@ -1037,7 +1064,7 @@ function scene(c, n, v) {
     c.fillStyle = degrade(c, y, y + s * .62, COUL[k][1], COUL[k][2]); c.fill(); c.restore();
     c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
     c.fillStyle = "rgba(255,255,255,.9)"; signe(c, k, x, y + s * .36, s * .1);
-    const tx = cx(n[k].depart), ty = oy - s * 1.27;
+    const tx = cx(n[k].depart), ty = oh - s * 1.27;
     rond(c, tx, ty, s * .19, "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * .27}px sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(i + 1), tx, ty + s * .01);
   });
@@ -1061,8 +1088,8 @@ function dessiner(maintenant) {
     while (u > demo.scenes[j].tr.duree + 1) u -= demo.scenes[j++].tr.duree + 1;
     const sc = demo.scenes[j], n = sc.niveau;
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-    const s = Math.min(w / (n.l + .6), h / (n.h + 2.6));
-    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + 2.5)) / 2 + s * 1.45, pieces: sc.pieces, anim: { r: B.simuler(n, sc.pieces), tr: sc.tr, t: u - .3 } });
+    const s = Math.min(w / (n.l + .6), h / (n.h + HORS + .1));
+    scene(c, n, { s, ox: (w - s * n.l) / 2, oy: (h - s * (n.h + HORS)) / 2 + s * HAUT, pieces: sc.pieces, anim: { r: B.simuler(n, sc.pieces), tr: sc.tr, t: u - .3 } });
   }
   const fc = cvFete.getContext("2d");
   if (cvFete.width !== innerWidth) { cvFete.width = innerWidth; cvFete.height = innerHeight; }
@@ -1087,13 +1114,13 @@ function dessiner(maintenant) {
   scene(ctx, niveau, { s: C, ox: OX, oy: OY, pieces, anim });
   // pièces posées par un indice : un liseré doré (elles ne bougent plus)
   if (!chute) for (const p of pieces) if (p.indice) {
-    ctx.strokeStyle = "#ffd257"; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#e0950c"; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.roundRect(OX + p.x * C + 2, OY + p.y * C + 2, C - 4, C - 4, 10); ctx.stroke(); ctx.setLineDash([]);
   }
   // case éclairée du tutoriel
   if (tuto === 1 || tuto === 2) {
     const s = niveau.solution[0];
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
+    ctx.strokeStyle = "#f0a020"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(OX + s.x * C + 3, OY + s.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
   }
   // pièce en cours de glissement : la case visée s'éclaire et la pièce s'y montre
   if (glisse && glisse.bouge) {
@@ -1101,12 +1128,12 @@ function dessiner(maintenant) {
     const vise = libre(x, y) && (!tuto || (x === niveau.solution[0].x && y === niveau.solution[0].y));
     ctx.save();
     if (vise) {
-      ctx.shadowColor = "#fff"; ctx.shadowBlur = C * .25;
-      boite(ctx, OX + x * C + 3, OY + y * C + 3, C - 6, C - 6, C * .15, "rgba(255,255,255,.5)");
+      ctx.shadowColor = "#f0a020"; ctx.shadowBlur = C * .25;
+      boite(ctx, OX + x * C + 3, OY + y * C + 3, C - 6, C - 6, C * .15, "rgba(255,210,87,.6)");
       ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = .85;
-    dessinerPiece(ctx, glisse.piece, vise ? cx(x) : glisse.x - r.left, vise ? cy(y) - C * .3 : glisse.y - glisse.dy - r.top - C * .3, C);
+    dessinerPiece(ctx, glisse.piece, vise ? cx(x) : glisse.x - r.left, vise ? cy(y) : glisse.y - glisse.dy - r.top, C);
     ctx.restore();
   }
   // niveau 1 : la main montre tour à tour le glissement, puis les deux touchers
