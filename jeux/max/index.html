@@ -172,6 +172,12 @@
     font-family: var(--f-menu); font-size: clamp(11px, 1.5vw, 15px); color: var(--parchemin);
     background: rgba(20,12,5,.62); padding: 4px 10px; border-radius: 4px;
   }
+  .accueil-version {
+    position: absolute; margin: 0; pointer-events: none;
+    left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    font-family: var(--f-menu); font-size: clamp(12px, 1.5vw, 15px); color: var(--parchemin);
+    background: rgba(20,12,5,.62); padding: 4px 10px; border-radius: 4px;
+  }
   @media (prefers-reduced-motion: reduce) { .zone { transition: none; } }
 
   /* ---------- Carte des mondes ---------- */
@@ -443,6 +449,7 @@
     <button id="btn-quitter" class="zone z-quitter" type="button" aria-label="Quitter"></button>
     <p class="progression" id="accueil-stats">100 niveaux · 10 actes</p>
   </div>
+  <p class="accueil-version" id="accueil-version"></p>
 </section>
 
 <section id="ecran-options" class="panneau fond-affiche" hidden>

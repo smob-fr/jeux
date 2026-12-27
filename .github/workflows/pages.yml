@@ -46,6 +46,10 @@ jobs:
           jeux="$(node outils/jeux-modifies.mjs "$base")"
           echo "Jeux à tester : $jeux"
           echo "jeux=$jeux" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - name: Un jeu modifié a un nouveau numéro de version
+        if: steps.choix.outputs.base != ''
+        run: node outils/verifier-versions.mjs "${{ steps.choix.outputs.base }}"
   jeu:
     needs: choix
     if: needs.choix.outputs.jeux != '[]'
