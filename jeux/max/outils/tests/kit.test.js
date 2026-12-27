@@ -14,7 +14,7 @@ module.exports = [
       await page.evaluate(() => { __temple.progress.unlocked = 1; const p = { ...__temple.progress, tester: true }; localStorage.setItem("temple-progres", JSON.stringify(p)); });
       await page.reload(); await page.waitForFunction(() => window.__temple);
       const r = await page.evaluate(() => ({ tester: "tester" in __temple.progress, unlocked: __temple.progress.unlocked, texte: /mode testeur/i.test(document.body.textContent) }));
-      await page.click("#btn-options"); await page.click("#btn-niveaux");
+      await page.click("#btn-jouer");
       const ok = !r.tester && r.unlocked === 1 && !r.texte;
       return { ok, detail: JSON.stringify(r) };
     },
@@ -35,6 +35,62 @@ module.exports = [
       v.push(["pause ouverte", pause], ["pas de bannière en pause", !(await banniere(page))]);
       const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
       return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "options : oui ; accueil, partie et pause : non" };
+    },
+  },
+  {
+    nom: "Écran de pause : niveau affiché, son, émeraude, boutique, tout tient à l'écran",
+    async run(page) {
+      const v = [], txt = (s) => page.textContent(s);
+      await page.evaluate(() => { __temple.playFrom(4); __temple.progress.amulettes = 2; });
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+      v.push(["niveau affiché", (await txt("#pause-niveau")).startsWith("Niveau 1-5 · ")]);
+      v.push(["réserve d'émeraudes", (await txt("#pause-emeraudes")) === "2"]);
+      v.push(["pas de défilement", await page.$eval("#ecran-pause", (e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      const icone = () => page.$eval("#ecran-pause [data-son]", (b) => !!b.querySelector("svg") && b.textContent.trim());
+      v.push(["son activé", (await icone()) === "Son"]);
+      await page.click("#ecran-pause [data-son]"); v.push(["son coupé, icône gardée", (await icone()) === "Son coupé"]);
+      await page.click("#ecran-pause [data-son]");
+      await page.click("#ecran-pause [data-boutique]"); await page.click("#btn-retour-boutique");
+      v.push(["retour de la boutique en pause", await visible(page, "ecran-pause")]);
+      await page.click("#btn-utiliser-amulette"); await page.waitForTimeout(100);
+      v.push(["émeraude activée, partie reprise", !(await visible(page, "ecran-pause")) && (await progres(page)).amulettes === 1]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout répond" };
+    },
+  },
+  {
+    nom: "Plein écran dans l'appli : barres du système masquées au démarrage et au retour",
+    async run(page) {
+      const r = await page.evaluate(async () => {
+        let n = 0; const vrai = window.Capacitor;
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { SystemBars: { hide: async () => { n++; } } } };
+        document.dispatchEvent(new Event("visibilitychange"));
+        const retour = n;
+        window.Capacitor = vrai;
+        document.dispatchEvent(new Event("visibilitychange"));
+        return { retour, web: n - retour };
+      });
+      const cfg = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../../capacitor.config.json"), "utf8"));
+      return { ok: r.retour === 1 && r.web === 0 && cfg.plugins.SystemBars.hidden === true, detail: JSON.stringify(r) };
+    },
+  },
+  {
+    nom: "Options : tout tient à l'écran, interrupteur du son, « Comment jouer », résultats, version",
+    async run(page) {
+      const v = [];
+      await page.click("#btn-options");
+      v.push(["pas de défilement", await page.$eval("#ecran-options", (e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      v.push(["version", /^Version \d/.test(await page.textContent("#options-version"))]);
+      const son = () => page.getAttribute("#ecran-options [data-son]", "aria-pressed");
+      const avant = await son(); await page.click("#ecran-options [data-son]");
+      v.push(["son basculé, interrupteur gardé", (await son()) !== avant && !!(await page.$("#ecran-options [data-son] .p-inter"))]);
+      await page.click("#ecran-options [data-son]");
+      await page.click("#btn-aide"); v.push(["comment jouer", await visible(page, "ecran-aide")]); await page.click("#btn-retour-aide");
+      await page.click("#btn-stats"); v.push(["mes résultats", await visible(page, "ecran-stats")]); await page.click("#btn-retour-stats");
+      v.push(["retour aux options", await visible(page, "ecran-options")]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout répond" };
     },
   },
   {
@@ -181,7 +237,7 @@ module.exports = [
       // le joueur coupe les statistiques dans les options
       await page.evaluate(() => __temple.goHome());
       await page.click("#btn-options"); await page.click("#btn-statistiques");
-      v.push(["bouton « coupées »", (await page.textContent("#btn-statistiques")).includes("coupées")]);
+      v.push(["interrupteur coupé", (await page.getAttribute("#btn-statistiques", "aria-pressed")) === "false"]);
       const avant = envois.length;
       await page.evaluate(() => { Kit.Stats.track("essai"); Kit.Stats.flush(); }); await page.waitForTimeout(300);
       v.push(["plus aucun envoi", !envois.slice(avant).flatMap((e) => e.batch).some((e) => e.event === "essai")]);
