@@ -117,12 +117,32 @@ module.exports = [
     },
   },
   {
+    nom: "Autres écrans : boutique, avis, résultats, vidéo, fin de niveau, introduction et fin du jeu tiennent sans défiler",
+    async run(page) {
+      const v = [];
+      const tient = async (id) => v.push([id, await page.$eval("#ecran-" + id, (e) => !e.hidden && e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      await page.evaluate(() => { const p = __temple.progress; [1, 2, 3, 4].forEach((i) => { p.stats[i] = { morts: 10 * i, essais: 3, fini: 1, temps: 40 }; }); });
+      await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]"); await tient("boutique");
+      await page.click("#btn-video-amulette"); await tient("pub"); await page.click("#btn-pub-annuler"); await page.click("#btn-retour-boutique");
+      await page.click("#btn-stats"); await tient("stats");
+      v.push(["3 niveaux, le plus dur en tête", await page.$$eval("#stats-pires li", (l) => l.length === 3 && l[0].textContent.endsWith("40 chutes"))]);
+      await page.click("#btn-retour-stats"); await page.click("#ecran-options [data-avis]");
+      await page.click("#ecran-avis label:has(#r-dur)"); v.push(["ressenti choisi", await page.$eval("#r-dur", (e) => e.checked)]); await tient("avis");
+      await page.evaluate(() => { __temple.playFrom(19); __temple.game.mode = "play"; __temple.montrerRecit(); }); await tient("recit");
+      v.push(["nom du niveau", (await page.textContent("#recit-surtitre")).startsWith("1-20 · ")]);
+      await page.evaluate(() => { window.__sansNouveautes = false; __temple.progress.intros = {}; __temple.playFrom(20); }); await tient("intro");
+      await page.evaluate(() => { __temple.showEnd(); }); await tient("fin");
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout tient" };
+    },
+  },
+  {
     nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];
       await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]");
-      const offres = await page.$$eval("#offres-payantes [data-produit]", (b) => b.map((x) => x.textContent.trim()));
-      v.push(["4 offres aux prix de la grille", offres.join("|") === "3,99 €|0,99 €|1,99 €|4,99 €"]);
+      const offres = await page.$$eval("#offres-payantes [data-produit] i", (b) => b.map((x) => x.textContent.trim()));
+      v.push(["4 offres aux prix de la grille", offres.join("|") === "0,99 €|4,99 €|1,99 €|3,99 €"]);
       const avant = (await progres(page)).amulettes || 0;
       await page.click('[data-produit="maxjade_amulettes_10"]');
       v.push(["écran d'achat simulé", await visible(page, "ecran-achat")]);
