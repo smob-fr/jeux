@@ -1688,8 +1688,11 @@ async function boot() {
   addEventListener("resize", layout);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { Sound.suspend(); scheduleNotifications(); }
-    else { Sound.resume(); Notify.cancelAll(); }
+    else { if (!demoOuverte) Sound.resume(); Notify.cancelAll(); }
   });
+  // démo jouable d'un autre jeu (autopromotion du kit) : elle a ses propres sons, le nôtre se tait
+  let demoOuverte = false;
+  Ads.surDemo = (ouverte) => { demoOuverte = ouverte; if (ouverte) Sound.suspend(); else Sound.resume(); };
   setInterval(updateLivesUi, 1000);
 
   // Écran de chargement : on attend les polices, avec une durée minimale pour l'animation.

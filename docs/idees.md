@@ -5,7 +5,7 @@ restent dans le dossier de chaque jeu.
 
 ## Pour tous les jeux
 
-- **Promotion croisée** : l'autopromotion entre les interstitielles est faite (`kit/ads.js`). Reste
+- **Promotion croisée** : l'autopromotion entre les interstitielles est faite, avec vidéo et démo jouable (`kit/promo.js`). Reste
   possible : une carte « Nos autres jeux » dans les réglages ou l'accueil.
 - **Musique** enregistrée par un musicien, pour remplacer la musique synthétisée.
 - **Calendrier d'événements** : rallye du week-end, défi de la semaine, avec le même système de

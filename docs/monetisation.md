@@ -27,24 +27,33 @@ joueur les choisit.
 ### Autopromotion : nos jeux se font de la pub entre eux
 
 Une interstitielle sur 3 (`autopromo.toutesLes` dans `jeu.json`, 3 par défaut) n'est pas une pub de la
-régie : c'est une fiche pour un autre de nos jeux (icône, nom, accroche, boutons « Découvrir ▶ » et
-« Plus tard »). Elle compte comme une interstitielle : les règles de fréquence ne changent pas, et elle
-disparaît avec « Sans pub ». Quand la régie n'a pas de pub prête (hors ligne, pas de remplissage), le kit
-montre aussi une de nos fiches.
+régie : c'est la vidéo d'un autre de nos jeux, avec « Télécharger gratuitement », « Jouer la démo » (une
+mini-partie dans la pub) et « Plus tard ». Elle compte comme une interstitielle : les règles de fréquence ne
+changent pas, et elle disparaît avec « Sans pub ». Quand la régie n'a pas de pub prête (hors ligne, pas de
+remplissage), le kit montre aussi un de nos jeux. Le compte des interstitielles continue d'un lancement à
+l'autre (sinon une partie courte n'arriverait presque jamais à la troisième).
 
 - Chaque jeu à promouvoir a une section `autopromo` dans son `jeu.json` :
-  `{ "accroche": "…", "icone": "chemin/vers/icone-192.png", "android": false, "ios": "" }`.
+  `{ "accroche": "…", "icone": "chemin/vers/icone-192.png", "android": true, "ios": "" }`,
+  et un dossier `promo/` : `video.mp4` (720 × 1280, sans son, avec le bouton « Télécharger gratuitement »
+  dessiné en bas), `affiche.jpg` (image fixe de la vidéo) et `demo.html` (mini-partie autonome, portrait et
+  paysage ; son bouton « Télécharger » appelle `window.ExitApi.exit()`, comme dans Google Ads).
 - `kit/outils/installer.mjs` rassemble les autres jeux du dépôt (nom, accroche, icône intégrée, liens) dans
-  la configuration de chaque jeu (`autopromo.jeux`).
+  la configuration de chaque jeu (`autopromo.jeux`). Avec `--promo=<dossier web>`, il y copie aussi leurs
+  vidéos et leurs démos (2,5 à 4 Mo par appli) : tout marche hors ligne. Sans cette option, ou si les fichiers
+  manquent, une fiche simple s'affiche (icône, accroche, « Découvrir »).
 - Liens : dans le navigateur, la version web (`https://smob-fr.github.io/jeux/<dossier>/`) ; dans l'appli,
   la fiche du store, **seulement une fois le jeu publié** : passer `autopromo.android` à `true` (Google
-  Play, d'après l'`appId`) ou mettre l'identifiant numérique App Store dans `autopromo.ios`, puis reconstruire
-  les autres jeux.
-- Les jeux sont proposés à tour de rôle ; un jeu sur lequel le joueur a touché « Découvrir » n'est plus
+  Play, d'après l'`appId` ; fait pour les trois jeux) ou mettre l'identifiant numérique App Store dans
+  `autopromo.ios`, puis reconstruire les autres jeux.
+- Les jeux sont proposés à tour de rôle ; un jeu dont le joueur a ouvert la fiche du store n'est plus
   proposé sur cet appareil (`localStorage` › `kit.autopromo`).
-- Écran : fenêtre du kit par défaut ; un jeu peut le remplacer par `Ads.ecranPromo = (jeu) => Promise<bool>`
-  (Max le fait, pour que l'écran pivote avec le jeu).
-- Statistiques : `promo_vue` et `promo_clic` (propriété `cible`).
+- Écran : `kit/promo.js`. `Ads.parentPromo` dit où le poser (Max : `#rot`, pour pivoter avec le jeu),
+  `Ads.surDemo(ouverte)` prévient quand la démo s'ouvre ou se ferme (Mélo Pop coupe sa musique), et
+  `Ads.ecranPromo` le remplace entièrement.
+- Quoi que fasse le joueur (démo fermée, « Plus tard », store ouvert), `maybeInterstitial` se termine et le jeu
+  passe à la suite : chaque jeu a un test « Autopromotion » qui vérifie l'arrivée au niveau suivant.
+- Statistiques : `promo_vue`, `promo_demo` et `promo_clic` (propriété `cible`).
 
 ### Consentement et vie privée
 

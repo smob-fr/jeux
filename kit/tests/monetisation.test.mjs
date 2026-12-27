@@ -195,6 +195,33 @@ test("autopromo : un jeu déjà découvert n'est plus proposé ; plus rien à pr
   } finally { Ads.ecranPromo = null; delete globalThis.localStorage; delete globalThis.open; }
 });
 
+test("autopromo : le compte continue d'un lancement à l'autre", async () => {
+  avecStockage();
+  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { jeux: AUTRES } });
+  const vus = [];
+  Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
+  try {
+    for (let lancement = 0; lancement < 3; lancement++) {
+      Ads._reinitialiser();
+      await Ads.init();
+      for (let i = 0; i < 3; i++) await Ads.maybeInterstitial(10);   // 1 interstitielle par lancement
+    }
+    assert.deepEqual(vus, ["a"]);
+    assert.equal(pubs.length, 2);
+  } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
+});
+
+test("autopromo : un écran en panne ne bloque pas la suite du jeu", async () => {
+  avecStockage();
+  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  Ads.ecranPromo = async () => { throw new Error("panne"); };
+  try {
+    await Ads.init();
+    for (let i = 0; i < 2; i++) await Ads.maybeInterstitial(10);
+    assert.equal(await Ads.maybeInterstitial(10), true);
+  } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
+});
+
 test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux publiés sur ce store", async () => {
   avecStockage();
   configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });

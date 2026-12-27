@@ -1,12 +1,12 @@
 {
   "name": "caroule",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Ça Roule : jeu mobile de puzzle de parking (Course, Casse-tête, défi du jour)",
   "scripts": {
     "build": "node tools/build.js",
     "verify": "node tests/verify-levels.js",
-    "test:e2e": "node tests/e2e-run-touch.js && node tests/e2e-puzzle-touch.js && node tests/e2e-puzzle-mouse.js && node tests/e2e-levels-sheet.js && node tests/e2e-kit.js && node tests/e2e-stats.js && node tests/e2e-chest.js",
+    "test:e2e": "node tests/e2e-run-touch.js && node tests/e2e-puzzle-touch.js && node tests/e2e-puzzle-mouse.js && node tests/e2e-levels-sheet.js && node tests/e2e-kit.js && node tests/e2e-stats.js && node tests/e2e-chest.js && node tests/e2e-promo.js",
     "puzzles:search": "node tools/gen_puzzles.js 1 300 25",
     "puzzles:select": "node tools/select_pz.js",
     "screenshot": "node tools/screenshot.js",

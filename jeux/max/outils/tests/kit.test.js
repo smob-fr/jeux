@@ -94,6 +94,51 @@ module.exports = [
     },
   },
   {
+    nom: "Autopromotion : après la démo jouable, la vidéo ou Google Play, on arrive bien au niveau suivant (téléphone couché et droit)",
+    mobile: true,
+    async run(page) {
+      const v = [];
+      await page.goto(new URL("www/", page.url()).href);   // le jeu construit, avec promo/
+      await page.waitForFunction(() => window.__temple && window.__temple.LEVELS.length > 0);
+      await page.evaluate(() => {
+        window.__sansNouveautes = true;
+        Element.prototype.requestFullscreen = async () => {};   // plein écran : la fenêtre de test ne pourrait plus changer de sens
+        Kit.config().interstitielle = { toutesLes: 1, delaiMin: 0, aPartirDuNiveau: 1 };
+        window.ouverts = []; window.open = (u) => { window.ouverts.push(u); };
+      });
+      const finir = async (i) => {
+        await page.evaluate((n) => {
+          localStorage.setItem("kit.autopromo", JSON.stringify({ ...JSON.parse(localStorage.getItem("kit.autopromo") || "{}"), interstitielles: 2 }));
+          __temple.playFrom(n); __temple.game.mode = "recit"; document.getElementById("ecran-recit").hidden = false;
+        }, i);
+        await page.click("#btn-recit-suite");
+        await page.waitForSelector("#rot .kit-promo-video", { timeout: 4000 });
+        v.push([`niveau ${i + 1} : écran en paysage`, await page.evaluate(() => document.querySelector(".kit-promo-video").classList.contains("large"))]);
+      };
+      const suivant = async (i, d) => {
+        // carte de titre du niveau, puis le jeu commence
+        await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 6000 }).catch(() => {});
+        const r = await page.evaluate(() => ({ promo: !!document.querySelector(".kit-promo-video"), index: __temple.room && __temple.room.index, mode: __temple.game.mode, pause: __temple.game.paused, recit: !document.getElementById("ecran-recit").hidden }));
+        v.push([`${d} : niveau ${i + 1} en jeu (vu ${JSON.stringify(r)})`, !r.promo && r.index === i && r.mode === "play" && !r.pause && !r.recit]);
+      };
+      const demo = () => page.frameLocator(".kit-promo-demo");
+      await finir(4);
+      await page.click(".kit-promo-jouer"); await demo().locator("#stage").waitFor(); await page.click("[data-fermer]");
+      await suivant(5, "démo fermée");
+      await finir(5);
+      await page.click(".kit-promo-video [data-non]");
+      await suivant(6, "« Plus tard »");
+      await page.setViewportSize({ width: 390, height: 844 });   // téléphone tenu droit : le jeu est affiché tourné
+      await finir(6);
+      await page.click(".kit-promo-jouer"); await demo().locator("footer .cta").click();
+      await suivant(7, "« Télécharger » dans la démo");
+      const ouverts = await page.evaluate(() => window.ouverts);
+      v.push([`lien du jeu ouvert (${ouverts})`, ouverts.length === 1 && /\/jeux\/(melopop|ca-roule)\/$/.test(ouverts[0])]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "niveaux 6, 7 et 8 lancés" };
+    },
+  },
+  {
     nom: "Kit : statistiques anonymes (niveau, chute, abandon), puis désactivation dans les options",
     async run(page) {
       const envois = [];
