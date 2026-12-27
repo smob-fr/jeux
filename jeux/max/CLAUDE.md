@@ -114,6 +114,9 @@ npm test                           # build, régénère les niveaux (levels.js d
   statistiques locales par niveau). Bouton « Statistiques anonymes » dans les options. Liste : `docs/statistiques.md`.
 - Les fenêtres du kit ne sont pas utilisées : elles ne pivoteraient pas avec le jeu quand le téléphone est tenu droit (`body.rot`).
 - Sauvegarde `temple-progres` : `progress` reçoit aussi `noAds` et `bought` (kit). La clé ne suit pas la convention `<id>.v1` : ne pas la renommer, les joueurs perdraient leur progression.
+- **Plein écran forcé, sans bouton** (décision du propriétaire) : dans l'appli Android, barres du système masquées par
+  `SystemBars.hidden` (`capacitor.config.json`), puis à chaque lancement depuis un menu et à chaque retour dans l'appli
+  (`masquerBarres`). Capacitor refuse le plein écran demandé par une page web ; dans un navigateur, `enterFullscreen` le demande.
 - Appli : le jeu se joue en paysage. Android : `jeu.json › orientation = "paysage"`, que `kit/outils/preparer-android.mjs` traduit en `android:screenOrientation="sensorLandscape"`. iOS : orientations paysage seulement dans Xcode (à faire).
 
 ## Menus : style et typo
@@ -124,7 +127,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   Les textes dessinés dans le jeu (canvas) et les touches tactiles gardent la typo à pixels.
 - **Écran de pause** (`#ecran-pause`, maquette validée) : la partie à gauche (Reprendre en grand, Recommencer, Accueil,
   Carte du monde), « Un coup de pouce ? » à droite (émeraude si on en a, passer le niveau, boutique), réglages en haut
-  (son, plein écran, avis). Mise en page par *container queries* : elle suit le panneau, qui pivote avec le jeu.
+  (son, avis). Mise en page par *container queries* : elle suit le panneau, qui pivote avec le jeu.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

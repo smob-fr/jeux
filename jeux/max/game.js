@@ -6087,16 +6087,23 @@
   const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   function enterFullscreen() {
+    // Appli Android : Capacitor refuse le plein écran demandé par la page ; ce sont les barres du système qu'on masque
+    // (aussi au lancement : SystemBars.hidden dans capacitor.config.json)
+    if (Kit.Store.native) { masquerBarres(); return; }
     if (!fsSupported || isFs()) return;
     try {
       const r = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" });
       Promise.resolve(r).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
     } catch (_) {}
   }
-  function toggleFullscreen() { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else enterFullscreen(); }
-  document.querySelectorAll("[data-plein]").forEach((b) => { b.hidden = !fsSupported || standalone; b.addEventListener("click", toggleFullscreen); });
+  function masquerBarres() {
+    const barres = window.Capacitor?.Plugins?.SystemBars;
+    if (barres?.hide) Promise.resolve(barres.hide({})).catch(() => {});
+  }
+  // au retour dans l'appli (après une pub, un appel…), Android peut avoir remis les barres
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Kit.Store.native) masquerBarres(); });
   const astuce = document.getElementById("astuce-plein");
-  if (astuce && !fsSupported && !standalone) {
+  if (astuce && !fsSupported && !standalone && !Kit.Store.native) {
     astuce.hidden = false;
     astuce.textContent = inFrame
       ? "Plein écran indisponible dans cet aperçu : il le sera dans la version installée."

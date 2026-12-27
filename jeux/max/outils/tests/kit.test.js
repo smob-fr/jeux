@@ -60,6 +60,22 @@ module.exports = [
     },
   },
   {
+    nom: "Plein écran dans l'appli : barres du système masquées au démarrage et au retour",
+    async run(page) {
+      const r = await page.evaluate(async () => {
+        let n = 0; const vrai = window.Capacitor;
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { SystemBars: { hide: async () => { n++; } } } };
+        document.dispatchEvent(new Event("visibilitychange"));
+        const retour = n;
+        window.Capacitor = vrai;
+        document.dispatchEvent(new Event("visibilitychange"));
+        return { retour, web: n - retour };
+      });
+      const cfg = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../../capacitor.config.json"), "utf8"));
+      return { ok: r.retour === 1 && r.web === 0 && cfg.plugins.SystemBars.hidden === true, detail: JSON.stringify(r) };
+    },
+  },
+  {
     nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];
