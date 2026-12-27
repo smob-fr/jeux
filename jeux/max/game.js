@@ -3583,7 +3583,7 @@
   document.getElementById("btn-recit-suite").addEventListener("click", async () => {
     if (game.mode !== "recit" || suiteEnCours) return;
     suiteEnCours = true;
-    // interstitielle seulement si les règles du kit le permettent (à partir du niveau 4, une partie sur 3, 2 min)
+    // interstitielle seulement si les règles du kit le permettent (à partir du niveau 2, à chaque niveau, 2 min au moins entre deux)
     const pub = await Kit.Ads.maybeInterstitial(R.index + 1);
     suiteEnCours = false;
     if (pub) reprendreAffichage();

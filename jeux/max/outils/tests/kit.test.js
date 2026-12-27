@@ -1,6 +1,6 @@
 // Branchement sur le kit commun (window.Kit) : bannière seulement sur les menus hors partie (pas l'accueil),
 // boutique (offres de jeu.json, achat simulé, « Sans pub », offre unique), vidéo récompensée,
-// interstitielle à la fin d'un niveau selon les règles communes.
+// interstitielle à la fin de chaque niveau (niveau 2 et plus, 2 minutes au moins entre deux).
 "use strict";
 
 const banniere = (page) => page.evaluate(() => document.body.classList.contains("kit-banniere-simulee"));
@@ -131,7 +131,7 @@ module.exports = [
     },
   },
   {
-    nom: "Kit : interstitielle à la fin d'un niveau, seulement selon les règles (niveau 4+, 1 sur 3)",
+    nom: "Kit : interstitielle à la fin d'un niveau, seulement selon les règles (niveau 2+, 2 minutes entre deux)",
     async run(page) {
       // fin de niveau simulée : récit affiché, puis « Suite »
       const finir = async (i) => {
@@ -144,13 +144,31 @@ module.exports = [
       };
       const vues = [];
       for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) vues.push(await finir(i));
-      // niveaux 1 à 3 : jamais ; à partir du 4 : la 3e partie terminée ; puis 2 minutes de pause
-      const attendu = [false, false, false, false, false, true, false, false];
+      // niveau 1 : jamais ; dès le 2 : une pub ; puis 2 minutes de pause
+      const attendu = [false, true, false, false, false, false, false, false];
       return { ok: JSON.stringify(vues) === JSON.stringify(attendu), detail: "pubs : " + vues.map((x) => (x ? "oui" : "non")).join(" ") };
     },
   },
   {
-    nom: "Autopromotion : après la démo jouable, la vidéo ou Google Play, on arrive bien au niveau suivant (téléphone couché et droit)",
+    nom: "Interstitielle : à chaque fin de niveau à partir du niveau 2, 2 minutes au moins entre deux",
+    async run(page) {
+      const r = await page.evaluate(async () => {
+        const vrai = Date.now, pub = Kit.Ads.simulateur.pub, vues = [];
+        let t = vrai() + 1e9;
+        Date.now = () => t;
+        Kit.Ads.simulateur.pub = async () => { vues.push(1); return true; };
+        localStorage.removeItem("kit.autopromo");
+        try {
+          const suite = [];
+          for (const [niveau, secondes] of [[1, 0], [2, 0], [3, 60], [4, 70]]) { t += secondes * 1000; suite.push(await Kit.Ads.maybeInterstitial(niveau)); }
+          return { suite, vues: vues.length };
+        } finally { Date.now = vrai; Kit.Ads.simulateur.pub = pub; }
+      });
+      return { ok: JSON.stringify(r) === JSON.stringify({ suite: [false, true, false, true], vues: 2 }), detail: JSON.stringify(r) };
+    },
+  },
+  {
+    nom: "Autopromotion : démo tout de suite, croix après 10 secondes, lien du store ; on arrive bien au niveau suivant (téléphone couché et droit)",
     mobile: true,
     async run(page) {
       const v = [];
@@ -168,30 +186,32 @@ module.exports = [
           __temple.playFrom(n); __temple.game.mode = "recit"; document.getElementById("ecran-recit").hidden = false;
         }, i);
         await page.click("#btn-recit-suite");
-        await page.waitForSelector("#rot .kit-promo-video", { timeout: 4000 });
-        v.push([`niveau ${i + 1} : écran en paysage`, await page.evaluate(() => document.querySelector(".kit-promo-video").classList.contains("large"))]);
+        await page.waitForSelector("#rot .kit-promo-ecran", { timeout: 4000 });
+        await demo().locator("#stage").waitFor();   // la démo est là sans rien toucher
+        v.push([`niveau ${i + 1} : écran en paysage`, await page.evaluate(() => { const e = document.querySelector(".kit-promo-ecran"); return e.clientWidth > e.clientHeight; })]);
+        v.push([`niveau ${i + 1} : pas de croix au début`, await page.locator(".kit-promo-croix").isDisabled()]);
       };
       const suivant = async (i, d) => {
         // carte de titre du niveau, puis le jeu commence
         await page.waitForFunction(() => __temple.game.mode === "play", null, { timeout: 6000 }).catch(() => {});
-        const r = await page.evaluate(() => ({ promo: !!document.querySelector(".kit-promo-video"), index: __temple.room && __temple.room.index, mode: __temple.game.mode, pause: __temple.game.paused, recit: !document.getElementById("ecran-recit").hidden }));
+        const r = await page.evaluate(() => ({ promo: !!document.querySelector(".kit-promo-ecran"), index: __temple.room && __temple.room.index, mode: __temple.game.mode, pause: __temple.game.paused, recit: !document.getElementById("ecran-recit").hidden }));
         v.push([`${d} : niveau ${i + 1} en jeu (vu ${JSON.stringify(r)})`, !r.promo && r.index === i && r.mode === "play" && !r.pause && !r.recit]);
       };
       const demo = () => page.frameLocator(".kit-promo-demo");
       await finir(4);
-      await page.click(".kit-promo-jouer"); await demo().locator("#stage").waitFor(); await page.click("[data-fermer]");
+      const t0 = Date.now();
+      await page.click("[data-fermer]", { timeout: 15000 });
+      const attente = Date.now() - t0;
+      v.push([`croix après 10 secondes (vu ${attente} ms)`, attente > 8000 && attente < 13000]);
       await suivant(5, "démo fermée");
-      await finir(5);
-      await page.click(".kit-promo-video [data-non]");
-      await suivant(6, "« Plus tard »");
       await page.setViewportSize({ width: 390, height: 844 });   // téléphone tenu droit : le jeu est affiché tourné
       await finir(6);
-      await page.click(".kit-promo-jouer"); await demo().locator("footer .cta").click();
+      await demo().locator("footer .cta").click();
       await suivant(7, "« Télécharger » dans la démo");
       const ouverts = await page.evaluate(() => window.ouverts);
       v.push([`lien du jeu ouvert (${ouverts})`, ouverts.length === 1 && /\/jeux\/(melopop|ca-roule)\/$/.test(ouverts[0])]);
       const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
-      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "niveaux 6, 7 et 8 lancés" };
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "niveaux 6 et 8 lancés" };
     },
   },
   {

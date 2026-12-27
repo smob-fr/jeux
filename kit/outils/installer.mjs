@@ -3,7 +3,7 @@
 //
 //   node kit/outils/installer.mjs <dossier du jeu> <destination>            modules ES
 //   node kit/outils/installer.mjs <dossier du jeu> <destination> --global   un seul script classique
-//   … --promo=<dossier web> : copie aussi les vidéos et les démos des autres jeux dans <dossier web>/promo/
+//   … --promo=<dossier web> : copie aussi les démos des autres jeux dans <dossier web>/promo/
 //
 // Modules ES : copie kit/*.js et kit/styles/ dans <destination>, plus jeu.js (export default de jeu.json).
 //   Le jeu fait : import JEU from "../kit/jeu.js"; import { configurer, … } from "../kit/index.js"; configurer(JEU);
@@ -24,7 +24,7 @@ export const SITE = "https://smob-fr.github.io/jeux/";
  * Lit jeux/<nom>/jeu.json et y ajoute `autopromo.jeux` : les autres jeux du dépôt qui ont une section
  * `autopromo` (nom, accroche, icône intégrée, liens web et stores). Le kit les montre de temps en temps
  * à la place d'une interstitielle (Ads.maybeInterstitial).
- * medias : ajoute les adresses de leur vidéo et de leur démo, copiées à part par copierPromos().
+ * medias : ajoute les adresses de leur démo et de son affiche, copiées à part par copierPromos().
  */
 export function lireJeu(dossierJeu, { medias = false } = {}) {
   const jeu = JSON.parse(readFileSync(join(dossierJeu, "jeu.json"), "utf8"));
@@ -41,8 +41,8 @@ export function lireJeu(dossierJeu, { medias = false } = {}) {
     try { icone = "data:image/png;base64," + readFileSync(join(dj, cfg.autopromo.icone)).toString("base64"); } catch (e) { /* sans icône */ }
     autres.push({
       id: cfg.id, nom: cfg.nom, accroche: cfg.autopromo.accroche || cfg.description || "", icone,
-      ...(medias && existsSync(join(dj, "promo", "video.mp4"))
-        ? { video: `promo/${dossier}/video.mp4`, affiche: `promo/${dossier}/affiche.jpg`, demo: `promo/${dossier}/demo.html` } : {}),
+      ...(medias && existsSync(join(dj, "promo", "demo.html"))
+        ? { affiche: `promo/${dossier}/affiche.jpg`, demo: `promo/${dossier}/demo.html` } : {}),
       web: `${SITE}${dossier}/`,
       // liens des stores : seulement quand le jeu y est publié (autopromo.android : true, autopromo.ios : identifiant App Store)
       android: cfg.autopromo.android && appId ? `https://play.google.com/store/apps/details?id=${appId}` : "",
@@ -53,15 +53,15 @@ export function lireJeu(dossierJeu, { medias = false } = {}) {
   return jeu;
 }
 
-/** Copie la vidéo, l'affiche et la démo des autres jeux dans <dossierWeb>/promo/<dossier>/. */
+/** Copie l'affiche et la démo des autres jeux dans <dossierWeb>/promo/<dossier>/. */
 export function copierPromos(dossierJeu, dossierWeb) {
   const racine = dirname(resolve(dossierJeu)), dest = join(dossierWeb, "promo");
   rmSync(dest, { recursive: true, force: true });
   for (const j of lireJeu(dossierJeu, { medias: true }).autopromo.jeux) {
-    if (!j.video) continue;
-    const dossier = j.video.split("/")[1];
+    if (!j.demo) continue;
+    const dossier = j.demo.split("/")[1];
     mkdirSync(join(dest, dossier), { recursive: true });
-    for (const f of ["video.mp4", "affiche.jpg", "demo.html"]) cpSync(join(racine, dossier, "promo", f), join(dest, dossier, f));
+    for (const f of ["affiche.jpg", "demo.html"]) cpSync(join(racine, dossier, "promo", f), join(dest, dossier, f));
   }
 }
 
@@ -151,7 +151,7 @@ export function installerGlobal(jeu, dest) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const global = args.includes("--global");
-  // --promo=<dossier web> : y copie aussi les vidéos et les démos des autres jeux (autopromotion)
+  // --promo=<dossier web> : y copie aussi les démos des autres jeux (autopromotion)
   const promo = args.find((a) => a.startsWith("--promo="))?.slice("--promo=".length);
   const [dossierJeu, dest] = args.filter((a) => !a.startsWith("--"));
   if (!dossierJeu || !dest) {

@@ -2,7 +2,7 @@
 // Construit Max et l'Œil de Jade :
 // 1. installe le kit commun (format global) dans kit/, pour jouer et tester depuis la racine du jeu ;
 // 2. copie le jeu et le kit dans www/, le dossier web de l'appli (webDir de Capacitor) et du site.
-//    avec les vidéos et les démos de nos autres jeux (promo/, autopromotion).
+//    avec les démos de nos autres jeux (promo/, autopromotion).
 // Les niveaux (levels.js) sont générés à part : python3 outils/niveaux.py.
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";

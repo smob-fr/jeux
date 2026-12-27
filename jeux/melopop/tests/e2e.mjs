@@ -270,7 +270,7 @@ const TESTS = [
     },
   },
   {
-    nom: "Autopromotion : après la démo jouable, la vidéo ou Google Play, on arrive bien au niveau suivant",
+    nom: "Autopromotion : la démo tout de suite, puis la croix ou Google Play ; on arrive bien au niveau suivant",
     save: { ...DEJA_JOUE, unlocked: 9 },
     async run(page) {
       await accueil(page);
@@ -295,31 +295,28 @@ const TESTS = [
         });
         await page.waitForSelector('#kit-fenetre-boite [data-act="next"]', { state: "visible", timeout: FIN_CASCADES });
         await clic(page, '#kit-fenetre-boite [data-act="next"]');
-        await page.waitForSelector(".kit-promo-video", { timeout: 5000 });
+        await page.waitForSelector(".kit-promo-ecran", { timeout: 5000 });
       };
       const suivant = async (n, d) => {
         await fenetre(page);
-        verifier(!(await page.$(".kit-promo-video")), `${d} : l'écran de promo devrait être parti`);
+        verifier(!(await page.$(".kit-promo-ecran")), `${d} : l'écran de promo devrait être parti`);
         const carte = await page.textContent("#kit-fenetre-boite");
         verifier(carte.includes(`Niveau ${n}`), `${d} : fiche du niveau ${n} attendue, vu : ${carte}`);
         await bouton(page, "play");
         await page.waitForFunction((k) => window.__melopop.state.level.number === k && !window.__melopop.state.ended, n, { timeout: 15000 });
       };
       await gagner(4);
-      await clic(page, ".kit-promo-jouer");
       await page.frameLocator(".kit-promo-demo").locator("#stage").waitFor();
+      verifier(await page.locator(".kit-promo-croix").isDisabled(), "la croix ne doit pas être active au début");
+      await page.waitForSelector("[data-fermer]", { timeout: 15000 });
       await clic(page, "[data-fermer]");
       await suivant(5, "démo fermée");
       await gagner(5);
-      await clic(page, ".kit-promo-video [data-non]");
-      await suivant(6, "« Plus tard »");
-      await gagner(6);
-      await clic(page, ".kit-promo-jouer");
       await page.frameLocator(".kit-promo-demo").locator("footer .cta").click({ force: true });
-      await suivant(7, "« Télécharger » dans la démo");
+      await suivant(6, "« Télécharger » dans la démo");
       const ouverts = await page.evaluate(() => window.ouverts);
       verifier(ouverts.length === 1 && /\/jeux\/(max|ca-roule)\/$/.test(ouverts[0]), `lien ouvert : ${ouverts}`);
-      return `niveaux 5, 6 et 7 lancés ; lien ouvert : ${ouverts}`;
+      return `niveaux 5 et 6 lancés ; lien ouvert : ${ouverts}`;
     },
   },
   {

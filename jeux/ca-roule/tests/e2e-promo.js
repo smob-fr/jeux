@@ -1,5 +1,5 @@
-/* Autopromotion (vidéo et démo jouable d'un autre jeu) après une victoire : une fois la démo fermée, la vidéo
-   passée ou Google Play ouvert depuis la démo, « Niveau suivant » doit bien mener au niveau d'après.
+/* Autopromotion (démo jouable d'un autre jeu, tout de suite) après une victoire : une fois la démo fermée par la croix
+   (après 10 secondes) ou Google Play ouvert depuis la démo, « Niveau suivant » doit bien mener au niveau d'après.
    Joue sur site/ (construit par npm run build), qui contient les fichiers promo/. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -37,24 +37,23 @@ let b, srv;
     for (const i of solution(n)) { await p.tap('.car[data-id="' + i + '"]'); await p.waitForTimeout(420); }
     await p.waitForSelector('#win-next', { state: 'visible', timeout: 5000 }); await p.waitForTimeout(400);
     await p.tap('#win-next');
-    await p.waitForSelector('.kit-promo-video', { timeout: 4000 });
+    await p.waitForSelector('.kit-promo-ecran', { timeout: 4000 });
   };
   const suivant = async (n, d) => {
     await p.waitForTimeout(700);
-    const r = await p.evaluate(() => ({ niveau: window.__caroule.S.level, promo: !!document.querySelector('.kit-promo-video'), victoire: !document.getElementById('win').hidden, voitures: document.querySelectorAll('.car').length }));
+    const r = await p.evaluate(() => ({ niveau: window.__caroule.S.level, promo: !!document.querySelector('.kit-promo-ecran'), victoire: !document.getElementById('win').hidden, voitures: document.querySelectorAll('.car').length }));
     console.log(d + ' :', JSON.stringify(r));
     ok(r.niveau === n && !r.promo && !r.victoire && r.voitures > 0, d + ' : le niveau ' + n + ' devrait être lancé');
   };
   const demo = p.frameLocator('.kit-promo-demo');
   await gagner(5);
-  await p.tap('.kit-promo-jouer'); await demo.locator('#stage').waitFor(); await p.tap('[data-fermer]');
+  await demo.locator('#stage').waitFor();
+  ok(await p.locator('.kit-promo-croix').isDisabled(), 'la croix ne doit pas être active au début');
+  await p.tap('[data-fermer]', { timeout: 15000 });
   await suivant(6, 'démo fermée');
   await gagner(6);
-  await p.tap('.kit-promo-video [data-non]');
-  await suivant(7, '« Plus tard »');
-  await gagner(7);
-  await p.tap('.kit-promo-jouer'); await demo.locator('footer .cta').tap();
-  await suivant(8, '« Télécharger » dans la démo');
+  await demo.locator('footer .cta').tap();
+  await suivant(7, '« Télécharger » dans la démo');
   const ouverts = await p.evaluate(() => window.ouverts);
   ok(ouverts.length === 1 && /\/jeux\/(melopop|max)\/$/.test(ouverts[0]), 'lien ouvert : ' + ouverts);
   console.log(errs); ok(!errs.length, 'erreurs : ' + errs);

@@ -11,12 +11,14 @@ quelques lots de bonus vendus par RevenueCat. Le code est commun (`kit/ads.js`, 
 | Format | Où | Règle |
 |---|---|---|
 | Bannière adaptative, en bas | accueil, carte des niveaux, menus | jamais pendant le jeu : un clic accidentel sur le plateau est interdit par AdMob, et gâche la partie |
-| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | à partir du niveau 4, une partie sur 3, au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
+| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | à partir du niveau 4, une partie sur 3 (**Max : à chaque niveau, dès le 1-2**), au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
 | Vidéo récompensée | sur un bouton que le joueur choisit | récompense annoncée sur le bouton, accordée seulement si la vidéo est vue jusqu'au bout |
 
 Les valeurs par défaut sont dans `kit/ads.js`. Un jeu peut les ajuster dans `jeu.json`
 (`interstitielle.toutesLes`, `interstitielle.delaiMin` en secondes, `interstitielle.aPartirDuNiveau`),
-sans jamais les rendre plus agressives sans en parler au propriétaire.
+sans jamais les rendre plus agressives sans en parler au propriétaire. Le délai de 2 minutes et le niveau 2
+sont des minimums contrôlés par `npm run verifier`. Max a `toutesLes: 1` et `aPartirDuNiveau: 2` (décision du propriétaire, 27/12/2026 : 3 pubs
+en 29 minutes de jeu avec une partie sur 3).
 
 Récompenses habituelles : +1 vie, +1 bonus, +5 coups une fois par partie, une aide, un objet
 exclusif (style de voiture, émeraude).
@@ -27,8 +29,9 @@ joueur les choisit.
 ### Autopromotion : nos jeux se font de la pub entre eux
 
 Une interstitielle sur 3 (`autopromo.toutesLes` dans `jeu.json`, 3 par défaut) n'est pas une pub de la
-régie : c'est la vidéo d'un autre de nos jeux, avec « Télécharger gratuitement », « Jouer la démo » (une
-mini-partie dans la pub) et « Plus tard ». Elle compte comme une interstitielle : les règles de fréquence ne
+régie : c'est la démo d'un autre de nos jeux, jouable dès l'ouverture, avec « Télécharger » toujours visible.
+Elle est imposée 10 secondes (compteur en haut à droite), puis une croix prend la place du compteur
+(`DUREE_IMPOSEE` dans `kit/promo.js` ; Google Play interdit plus de 15 secondes, et plus de 5 pour les enfants). Elle compte comme une interstitielle : les règles de fréquence ne
 changent pas, et elle disparaît avec « Sans pub ». Quand la régie n'a pas de pub prête (hors ligne, pas de
 remplissage), le kit montre aussi un de nos jeux. Le compte des interstitielles continue d'un lancement à
 l'autre (sinon une partie courte n'arriverait presque jamais à la troisième).
@@ -40,7 +43,7 @@ l'autre (sinon une partie courte n'arriverait presque jamais à la troisième).
   paysage ; son bouton « Télécharger » appelle `window.ExitApi.exit()`, comme dans Google Ads).
 - `kit/outils/installer.mjs` rassemble les autres jeux du dépôt (nom, accroche, icône intégrée, liens) dans
   la configuration de chaque jeu (`autopromo.jeux`). Avec `--promo=<dossier web>`, il y copie aussi leurs
-  vidéos et leurs démos (2,5 à 4 Mo par appli) : tout marche hors ligne. Sans cette option, ou si les fichiers
+  démos et leurs affiches (moins de 1 Mo par appli ; `video.mp4` n'est plus utilisée dans les jeux) : tout marche hors ligne. Sans cette option, ou si les fichiers
   manquent, une fiche simple s'affiche (icône, accroche, « Découvrir »).
 - Liens : dans le navigateur, la version web (`https://smob-fr.github.io/jeux/<dossier>/`) ; dans l'appli,
   la fiche du store, **seulement une fois le jeu publié** : passer `autopromo.android` à `true` (Google
@@ -51,7 +54,7 @@ l'autre (sinon une partie courte n'arriverait presque jamais à la troisième).
 - Écran : `kit/promo.js`. `Ads.parentPromo` dit où le poser (Max : `#rot`, pour pivoter avec le jeu),
   `Ads.surDemo(ouverte)` prévient quand la démo s'ouvre ou se ferme (Mélo Pop coupe sa musique), et
   `Ads.ecranPromo` le remplace entièrement.
-- Quoi que fasse le joueur (démo fermée, « Plus tard », store ouvert), `maybeInterstitial` se termine et le jeu
+- Quoi que fasse le joueur (démo fermée, store ouvert), `maybeInterstitial` se termine et le jeu
   passe à la suite : chaque jeu a un test « Autopromotion » qui vérifie l'arrivée au niveau suivant.
 - Statistiques : `promo_vue`, `promo_demo` et `promo_clic` (propriété `cible`).
 

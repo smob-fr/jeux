@@ -11,7 +11,7 @@ import { estNatif, plateforme, plugin } from "./plateforme.js";
 import { Stats } from "./stats.js";
 import { ecranPromo } from "./promo.js";
 
-/** Règles de fréquence par défaut des interstitielles. Un jeu peut seulement les rendre plus douces. */
+/** Règles de fréquence par défaut des interstitielles. Un jeu peut les ajuster dans jeu.json, sans descendre sous 2 minutes. */
 export const REGLES_INTERSTITIELLE = { toutesLes: 3, delaiMin: 120, aPartirDuNiveau: 4 };
 /** Autopromotion : une interstitielle sur `toutesLes` montre un autre jeu de l'équipe au lieu d'une pub de la régie. */
 export const REGLES_AUTOPROMO = { toutesLes: 3 };
@@ -165,10 +165,8 @@ async function montrerAutopromo(Ads, levelNumber) {
   const ecran = Ads.ecranPromo || (globalThis.document
     ? (jeu) => ecranPromo(jeu, {
       parent: Ads.parentPromo?.(),
-      surDemo: (ouverte) => {
-        if (ouverte) Stats.track("promo_demo", { cible: jeu.id });
-        Ads.surDemo?.(ouverte);
-      },
+      surDemo: (ouverte) => Ads.surDemo?.(ouverte),
+      surJeu: () => Stats.track("promo_demo", { cible: jeu.id }),
     })
     : null);
   const j = ecran && prochainJeu();
@@ -232,8 +230,8 @@ export const Ads = {
 
   /**
    * Écran de l'autopromotion, remplaçable par le jeu : (jeu) → Promise<true si le joueur veut le découvrir>.
-   * jeu = { id, nom, accroche, icone (image data:), video, affiche, demo, web, android, ios }.
-   * Par défaut : l'écran du kit (promo.js), avec la vidéo du jeu et sa démo jouable.
+   * jeu = { id, nom, accroche, icone (image data:), affiche, demo, web, android, ios }.
+   * Par défaut : l'écran du kit (promo.js), avec la démo jouable du jeu.
    */
   ecranPromo: null,
   /** Où poser l'écran du kit : () => élément. Par défaut, body (Max : son conteneur, qui pivote avec le jeu). */
