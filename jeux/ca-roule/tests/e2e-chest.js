@@ -11,14 +11,21 @@ const ok = (c, m) => { if (!c) { console.error('ÉCHEC : ' + m); process.exitCod
 const vu = (p, id) => p.evaluate(i => !document.getElementById(i).hidden, id);
 /* 37 étoiles de Course et un coffre déjà ouvert : gagner le niveau 24 à l'objectif fait 40 étoiles, donc un coffre prêt */
 const rs = {}; for (let i = 1; i <= 12; i++) rs[i] = 3; rs[13] = 1;
-const SAVE = JSON.stringify({ crv: 1, level: 24, max: 24, rs, chest: 1, sfx: false, music: false, stats: false, seen: { colgate: 1 } });
+const sauvegarde = (level, rs) => JSON.stringify({ crv: 1, level, max: level, rs, chest: 1, sfx: false, music: false, stats: false, seen: { colgate: 1 } });
 let b;
 (async () => {
   b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(s => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', '1'); localStorage.setItem('caroule.v1', s); } }, SAVE);
-  await p.goto('file://' + require('path').resolve(__dirname, '../dist/index.html')); await p.waitForTimeout(500);
+  const errs = [];
+  /* une page neuve par partie, avec sa sauvegarde de départ : pas de rechargement, car sur une machine chargée
+     Chromium perd parfois le stockage d'une page file:// rechargée, et la partie repartait du niveau 24 */
+  const ouvrir = async s => {
+    const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(s => localStorage.setItem('caroule.v1', s), s);
+    await p.goto('file://' + require('path').resolve(__dirname, '../dist/index.html')); await p.waitForTimeout(500);
+    return p;
+  };
+  let p = await ouvrir(sauvegarde(24, rs));
 
   /* 1. depuis la fenêtre de victoire */
   await p.tap('#home-run'); await p.waitForTimeout(500);
@@ -42,10 +49,10 @@ let b;
   ok(niveau === 25, '« Niveau suivant » ne mène pas au niveau 25');
 
   /* 2. depuis l'accueil : un deuxième coffre prêt, la fenêtre de victoire ne doit pas apparaître */
-  await p.evaluate(() => { const S = window.__caroule.S; S.chest = 1; window.__caroule.save(); });
-  await p.reload(); await p.waitForTimeout(600);
+  await p.close();
+  p = await ouvrir(sauvegarde(25, { ...rs, 24: 3 }));
   ok(await vu(p, 'home'), 'accueil absent');
-  await p.tap('#home-chest', { force: true }); // le bouton bat quand un coffre est prêt await p.waitForTimeout(400);
+  await p.tap('#home-chest', { force: true }); await p.waitForTimeout(400); // force : le bouton bat quand un coffre est prêt
   ok(await vu(p, 'chest'), 'le coffre ne s\'ouvre pas depuis l\'accueil');
   await p.tap('#chest-close'); await p.waitForTimeout(400);
   const accueil = { win: await vu(p, 'win'), home: await vu(p, 'home'), fenetre: await vu(p, 'chest') };
