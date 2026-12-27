@@ -338,10 +338,12 @@ export const Ads = {
    */
   async maybeInterstitial(levelNumber) {
     const r = regles();
-    if (removeAds || !ready || levelNumber < r.aPartirDuNiveau) return false;
+    if (removeAds || !ready) return false;
+    // toutes les parties comptent, dès le niveau 1, mais aucune pub avant `aPartirDuNiveau` :
+    // avec une partie sur 2 dès le niveau 3, les pubs tombent après les niveaux 3, 5, 7…
     lirePubs();
     gamesSinceAd++;
-    if (gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) { ecrirePubs(); return false; }
+    if (levelNumber < r.aPartirDuNiveau || gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) { ecrirePubs(); return false; }
     gamesSinceAd = 0;
     lastAdAt = Date.now();
     ecrirePubs();
