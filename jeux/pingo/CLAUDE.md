@@ -630,7 +630,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.35.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.36.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
