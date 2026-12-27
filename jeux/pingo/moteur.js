@@ -49,6 +49,11 @@ const VENT = 250, FLAQUE = { garde: 0.45, duree: 1 };
 //       dépasser la limite habituelle de ELAN.plus ; la banquise suit le parcours qui les prend toutes ;
 //   niveau.flaque : flaques plus dures ({ garde, duree }, à la place de FLAQUE).
 const ELAN = { gain: 1.25, plus: 450 };
+// Monde 5 (0.35.0) :
+//   "n" pont de neige fragile au-dessus d'une crevasse (au fond d'un creux) : toucher la neige dessus, crac, plouf ! Pingo
+//       nage, très lent (vitesse × PONT.garde, au plus PONT.max) et ne peut plus appuyer pendant PONT.duree secondes ;
+//   "s" phoque qui fait la sieste au fond d'un creux : toucher la neige dessus, il se réveille, « Boum » (vitesse × PHOQUE).
+const PONT = { garde: 0.3, max: 500, duree: 1.8 }, PHOQUE = 0.35;
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -410,6 +415,11 @@ function creerPartie(opts = {}) {
       if (z === "p") s *= 1 - POUDRE * dt;
       if (z === "e" && !p.flaque && enJeu) { s *= FLQ.garde; p.trempe = FLQ.duree; on("flaque", { x: p.x, vitesse: s }); }
       p.flaque = z === "e";
+      if ((z === "n" || z === "s") && p.obstacle !== z && enJeu) {
+        if (z === "n") { s = Math.min(s * PONT.garde, PONT.max); p.trempe = PONT.duree; on("pont", { x: p.x, vitesse: s }); }
+        else { s *= PHOQUE; g.boums++; on("phoque", { x: p.x, vitesse: s }); }
+      }
+      p.obstacle = z === "n" || z === "s" ? z : null;
       // Vitesse maximale souple : les pentes n'accélèrent pas au-delà, mais les bonus (glisse parfaite,
       // salto) la dépassent ; l'excès s'estompe peu à peu. Bien enchaîner fait donc aller plus vite.
       const lim = VMAX + (z === "g" ? GLACE.vmax : 0);
@@ -441,7 +451,7 @@ function creerPartie(opts = {}) {
       const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
       if (zones.length && enJeu) { const zv = zoneEn(p.x, true); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
-      p.flaque = false;
+      p.flaque = false; p.obstacle = null;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
       p.x += p.vx * dt; p.y += p.vy * dt; p.air += dt;
@@ -518,7 +528,7 @@ function rejouer(niveau, entrees = niveau.entrees) {
 }
 
 /* ---------------- Mondes et niveaux ----------------
-   Les 40 niveaux de l'aventure sont construits à l'avance par outils/construire-niveaux.mjs, selon les plans
+   Les 50 niveaux de l'aventure sont construits à l'avance par outils/construire-niveaux.mjs, selon les plans
    d'outils/plans-niveaux.mjs (relief calculé pour la vitesse du pingouin parfait, sauts dont la bosse cible
    est posée là où il retombe), et enregistrés dans niveaux-construits.js : relief, poissons, crevasses,
    appuis du pingouin parfait et marge. Ici : les noms des mondes, les aides et les fiches « Nouveau ! ». */
@@ -527,6 +537,7 @@ const MONDES = [
   { id: 2, nom: "Le Fjord du Couchant", ciel: 1, texte: "De grandes descentes : survole 4 ou 5 bosses d'un coup !" },
   { id: 3, nom: "La Nuit Polaire", ciel: 2, texte: "Sous l'aurore : flaques d'eau au fond des creux et rafales de vent. Vise juste !" },
   { id: 4, nom: "Le Grand Glacier", ciel: 3, texte: "À l'aube : retombe en glisse parfaite sur les bosses dorées pour prendre de l'élan, sinon la banquise te rattrape !" },
+  { id: 5, nom: "L'Archipel", ciel: 4, texte: "Sous le soleil de minuit : survole les ponts de neige fragiles et les phoques qui font la sieste !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -536,6 +547,7 @@ const EXTRAS = {
   "2-4": { nouveau: "tremplin" }, "2-6": { nouveau: "poudre" },   // objets sur la piste (0.31.0)
   "3-2": { nouveau: "flaque" }, "3-4": { nouveau: "ventDos" }, "3-6": { nouveau: "ventFace" },   // monde 3 (0.33.0)
   "4-1": { nouveau: "bosseElan" }, "4-2": { nouveau: "grandeFlaque" },   // monde 4 (0.34.0)
+  "5-2": { nouveau: "pont" }, "5-5": { nouveau: "phoque" },   // monde 5 (0.35.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -636,7 +648,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;
