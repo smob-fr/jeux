@@ -26,12 +26,11 @@ beforeEach(() => {
   Ads.simulateur = { pub: async (o) => { pubs.push(o.title); return true; }, banniere: () => {} };
 });
 
-test("interstitielle : pas avant le niveau 4, puis une partie sur 3", async () => {
+test("interstitielle : pas avant le niveau 3, puis une partie sur 2", async () => {
   await Ads.init();
-  for (let n = 1; n <= 3; n++) assert.equal(await Ads.maybeInterstitial(n), false);
-  assert.equal(await Ads.maybeInterstitial(4), false);
-  assert.equal(await Ads.maybeInterstitial(4), false);
-  assert.equal(await Ads.maybeInterstitial(4), true, "3e partie terminée");
+  for (let n = 1; n <= 2; n++) assert.equal(await Ads.maybeInterstitial(n), false);
+  assert.equal(await Ads.maybeInterstitial(3), false);
+  assert.equal(await Ads.maybeInterstitial(3), true, "2e partie terminée");
   assert.deepEqual(pubs, ["Pub interstitielle"]);
 });
 
@@ -67,7 +66,7 @@ test("interstitielle : jeu.json peut adoucir les règles", async () => {
 test("interstitielle : le compte des parties et le délai continuent d'un lancement à l'autre", async () => {
   const m = new Map();
   globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-  configurer({ ...JEU, interstitielle: {} });   // configurer() garde les réglages du test précédent
+  configurer({ ...JEU, interstitielle: { toutesLes: 3 } });   // configurer() garde les réglages du test précédent
   mock.timers.enable({ apis: ["Date"], now: 1e12 });
   try {
     await Ads.init();
@@ -194,7 +193,7 @@ function avecStockage() {
 
 test("autopromo : une interstitielle sur 3 montre un autre jeu de l'équipe, à tour de rôle", async () => {
   avecStockage();
-  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { jeux: AUTRES } });
+  configurer({ ...JEU, interstitielle: { toutesLes: 3, delaiMin: 0 }, autopromo: { jeux: AUTRES } });
   const vus = [];
   Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
   try {
@@ -207,7 +206,7 @@ test("autopromo : une interstitielle sur 3 montre un autre jeu de l'équipe, à 
 
 test("autopromo : un jeu déjà découvert n'est plus proposé ; plus rien à proposer = pub normale", async () => {
   avecStockage();
-  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  configurer({ ...JEU, interstitielle: { toutesLes: 3, delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
   const vus = [];
   Ads.ecranPromo = async (j) => { vus.push(j.id); return true; };   // le joueur clique « Découvrir »
   globalThis.open = () => {};
@@ -221,7 +220,7 @@ test("autopromo : un jeu déjà découvert n'est plus proposé ; plus rien à pr
 
 test("autopromo : le compte continue d'un lancement à l'autre", async () => {
   avecStockage();
-  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { jeux: AUTRES } });
+  configurer({ ...JEU, interstitielle: { toutesLes: 3, delaiMin: 0 }, autopromo: { jeux: AUTRES } });
   const vus = [];
   Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
   try {
@@ -237,7 +236,7 @@ test("autopromo : le compte continue d'un lancement à l'autre", async () => {
 
 test("autopromo : un écran en panne ne bloque pas la suite du jeu", async () => {
   avecStockage();
-  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  configurer({ ...JEU, interstitielle: { toutesLes: 3, delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
   Ads.ecranPromo = async () => { throw new Error("panne"); };
   try {
     await Ads.init();
@@ -248,7 +247,7 @@ test("autopromo : un écran en panne ne bloque pas la suite du jeu", async () =>
 
 test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux publiés sur ce store", async () => {
   avecStockage();
-  configurer({ ...JEU, interstitielle: { delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
+  configurer({ ...JEU, interstitielle: { toutesLes: 3, delaiMin: 0 }, autopromo: { toutesLes: 1, jeux: AUTRES } });
   const vus = [];
   Ads.ecranPromo = async (j) => { vus.push(j.id); return false; };
   try {

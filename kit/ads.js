@@ -12,7 +12,7 @@ import { Stats } from "./stats.js";
 import { ecranPromo } from "./promo.js";
 
 /** Règles de fréquence par défaut des interstitielles. Un jeu peut les ajuster dans jeu.json, sans descendre sous 2 minutes. */
-export const REGLES_INTERSTITIELLE = { toutesLes: 3, delaiMin: 120, aPartirDuNiveau: 4 };
+export const REGLES_INTERSTITIELLE = { toutesLes: 2, delaiMin: 120, aPartirDuNiveau: 3 };
 /** Autopromotion : une interstitielle sur `toutesLes` montre un autre jeu de l'équipe au lieu d'une pub de la régie. */
 export const REGLES_AUTOPROMO = { toutesLes: 3 };
 const CLE_AUTOPROMO = "kit.autopromo";
