@@ -11,13 +11,13 @@ quelques lots de bonus vendus par RevenueCat. Le code est commun (`kit/ads.js`, 
 | Format | Où | Règle |
 |---|---|---|
 | Bannière adaptative, en bas | accueil, carte des niveaux, menus | jamais pendant le jeu : un clic accidentel sur le plateau est interdit par AdMob, et gâche la partie |
-| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | à partir du niveau 4, une partie sur 3 (**Max : à chaque niveau**), au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
+| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | à partir du niveau 4, une partie sur 3 (**Max : à chaque niveau, dès le 1-2**), au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
 | Vidéo récompensée | sur un bouton que le joueur choisit | récompense annoncée sur le bouton, accordée seulement si la vidéo est vue jusqu'au bout |
 
 Les valeurs par défaut sont dans `kit/ads.js`. Un jeu peut les ajuster dans `jeu.json`
 (`interstitielle.toutesLes`, `interstitielle.delaiMin` en secondes, `interstitielle.aPartirDuNiveau`),
-sans jamais les rendre plus agressives sans en parler au propriétaire. Le délai de 2 minutes et le niveau 4
-sont des minimums contrôlés par `npm run verifier`. Max a `toutesLes: 1` (décision du propriétaire, 27/12/2026 : 3 pubs
+sans jamais les rendre plus agressives sans en parler au propriétaire. Le délai de 2 minutes et le niveau 2
+sont des minimums contrôlés par `npm run verifier`. Max a `toutesLes: 1` et `aPartirDuNiveau: 2` (décision du propriétaire, 27/12/2026 : 3 pubs
 en 29 minutes de jeu avec une partie sur 3).
 
 Récompenses habituelles : +1 vie, +1 bonus, +5 coups une fois par partie, une aide, un objet

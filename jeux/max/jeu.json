@@ -27,7 +27,7 @@
   "interstitielle": {
     "toutesLes": 1,
     "delaiMin": 120,
-    "aPartirDuNiveau": 4
+    "aPartirDuNiveau": 2
   },
   "revenuecat": {
     "android": "goog_UyErHXqJgiYsGlxzMmZAKUERHAD",

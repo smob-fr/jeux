@@ -1,6 +1,6 @@
 // Branchement sur le kit commun (window.Kit) : bannière seulement sur les menus hors partie (pas l'accueil),
 // boutique (offres de jeu.json, achat simulé, « Sans pub », offre unique), vidéo récompensée,
-// interstitielle à la fin de chaque niveau (niveau 4 et plus, 2 minutes au moins entre deux).
+// interstitielle à la fin de chaque niveau (niveau 2 et plus, 2 minutes au moins entre deux).
 "use strict";
 
 const banniere = (page) => page.evaluate(() => document.body.classList.contains("kit-banniere-simulee"));
@@ -75,7 +75,7 @@ module.exports = [
     },
   },
   {
-    nom: "Kit : interstitielle à la fin d'un niveau, seulement selon les règles (niveau 4+, 2 minutes entre deux)",
+    nom: "Kit : interstitielle à la fin d'un niveau, seulement selon les règles (niveau 2+, 2 minutes entre deux)",
     async run(page) {
       // fin de niveau simulée : récit affiché, puis « Suite »
       const finir = async (i) => {
@@ -88,13 +88,13 @@ module.exports = [
       };
       const vues = [];
       for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) vues.push(await finir(i));
-      // niveaux 1 à 3 : jamais ; dès le 4 : une pub ; puis 2 minutes de pause
-      const attendu = [false, false, false, true, false, false, false, false];
+      // niveau 1 : jamais ; dès le 2 : une pub ; puis 2 minutes de pause
+      const attendu = [false, true, false, false, false, false, false, false];
       return { ok: JSON.stringify(vues) === JSON.stringify(attendu), detail: "pubs : " + vues.map((x) => (x ? "oui" : "non")).join(" ") };
     },
   },
   {
-    nom: "Interstitielle : à chaque fin de niveau à partir du niveau 4, 2 minutes au moins entre deux",
+    nom: "Interstitielle : à chaque fin de niveau à partir du niveau 2, 2 minutes au moins entre deux",
     async run(page) {
       const r = await page.evaluate(async () => {
         const vrai = Date.now, pub = Kit.Ads.simulateur.pub, vues = [];
@@ -104,7 +104,7 @@ module.exports = [
         localStorage.removeItem("kit.autopromo");
         try {
           const suite = [];
-          for (const [niveau, secondes] of [[3, 0], [4, 0], [5, 60], [6, 70]]) { t += secondes * 1000; suite.push(await Kit.Ads.maybeInterstitial(niveau)); }
+          for (const [niveau, secondes] of [[1, 0], [2, 0], [3, 60], [4, 70]]) { t += secondes * 1000; suite.push(await Kit.Ads.maybeInterstitial(niveau)); }
           return { suite, vues: vues.length };
         } finally { Date.now = vrai; Kit.Ads.simulateur.pub = pub; }
       });
