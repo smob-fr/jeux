@@ -35,8 +35,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `ad_interstitial` | interstitielle montrée | `level` |
 | `ad_interstitial_closed` | interstitielle refermée, le jeu reprend (appli seulement) | `level`, `via` (`fermee` : fermeture signalée par AdMob ; `visible` ou `delai` : jamais signalée, le jeu a repris grâce à un secours), `ms` (durée à l'écran) |
 | `promo_vue` | autopromotion : un autre de nos jeux montré à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
-| `promo_demo` | le joueur a ouvert la démo jouable de ce jeu | `cible` |
-| `promo_clic` | le joueur a ouvert la page du store de ce jeu | `cible`, `via` (`video`, `demo` ou `fiche`) |
+| `promo_demo` | le joueur a touché la démo jouable de ce jeu (elle s'ouvre toute seule ; avant le 27/12/2026 : il l'avait ouverte) | `cible` |
+| `promo_clic` | le joueur a ouvert la page du store de ce jeu | `cible`, `via` (`demo` ou `fiche` ; `video` avant le 27/12/2026) |
 | `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` ; en cas d'échec, aussi `reason` (`cle_manquante`, `plugin_absent`, `erreur_init`, `boutique_indisponible`, `produit_introuvable`, `erreur_store`, `annule`), `products_loaded` (produits renvoyés par le store) et, quand RevenueCat donne une erreur, `code`, `code_lisible`, `message`, `message_store` |
 | `restore` | « Restaurer mes achats » | `ok`, `noAds` |
 | `setting_change` | statistiques coupées ou rallumées | `stats` |

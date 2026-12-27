@@ -25,7 +25,7 @@
     }
   },
   "interstitielle": {
-    "toutesLes": 3,
+    "toutesLes": 1,
     "delaiMin": 120,
     "aPartirDuNiveau": 4
   },

@@ -109,13 +109,13 @@ Détails, mise en place des comptes et catalogue de chaque jeu : `docs/monetisat
 | Format | Où | Règle |
 |---|---|---|
 | Bannière | menus, carte des niveaux, accueil | **jamais pendant le jeu** (plateau, niveau en cours) : évite les clics accidentels, interdits par AdMob |
-| Interstitielle | entre deux parties, jamais au milieu | plafonnée : à partir du niveau 4, 1 partie terminée sur 3, au moins 2 minutes entre deux |
+| Interstitielle | entre deux parties, jamais au milieu | plafonnée : à partir du niveau 4, 1 partie terminée sur 3 (Max : à chaque niveau), au moins 2 minutes entre deux |
 | Vidéo récompensée | à la demande du joueur | toujours volontaire, récompense annoncée avant (vie, bonus, coups, aide) |
 
 - Consentement RGPD par le formulaire Google UMP au lancement, ATT sur iOS, bouton
   « Confidentialité et publicité » dans les réglages quand la loi l'exige.
 - Pas d'interstitielle juste après une vidéo récompensée, ni pendant le tutoriel.
-- **Autopromotion** : une interstitielle sur 3 montre un autre de nos jeux (sa vidéo, sa démo jouable et le
+- **Autopromotion** : une interstitielle sur 3 montre un autre de nos jeux (sa démo jouable tout de suite, une croix après 10 secondes et le
   lien Google Play, fichiers dans `jeux/<nom>/promo/`) au lieu d'une pub de la régie, et aussi quand la régie n'a pas de pub prête. Section
   `autopromo` de `jeu.json` (accroche, icône, `android`/`ios` une fois le jeu publié). Détail : `docs/monetisation.md`.
 - Identifiants de test Google tant que `admob.test` vaut `true` dans `jeu.json`.
