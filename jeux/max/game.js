@@ -3205,6 +3205,18 @@
     if (game.mode !== "intro") showOverlay(null);
   }
 
+  // « 1-3 · La salle des gardes »
+  function nomNiveau() {
+    const nm = window.MondesUI ? MondesUI.NIV : 20;
+    return `${Math.floor(R.index / nm) + 1}-${(R.index % nm) + 1} · ${R.def.name}`;
+  }
+  // Bulle de récit : les longs textes passent en plus petit, pour tenir sans défiler
+  function ecrireBulle(id, texte) {
+    const el = document.getElementById(id);
+    el.textContent = texte.replace(/ (?=[»:;!?])/g, "\u00a0").replace(/« /g, "«\u00a0");   // pas de guillemet seul en début de ligne
+    el.parentElement.classList.toggle("long", texte.length > 170);
+  }
+
   // Premier niveau d'un monde : on raconte d'abord l'histoire (une fois), le jeu commence après « C'est parti ».
   function montrerIntro(i) {
     const d = LEVELS[i], nm = window.MondesUI ? MondesUI.NIV : 20, k = Math.floor(i / nm);
@@ -3213,7 +3225,7 @@
     releaseAll(); resize();
     document.getElementById("intro-surtitre").textContent = `Monde ${k + 1}${MO ? " · " + MO.nom : ""}`;
     document.getElementById("intro-titre").textContent = d.intro.titre;
-    document.getElementById("intro-texte").textContent = d.intro.texte;
+    ecrireBulle("intro-texte", d.intro.texte);
     const n = nbFragments(fragmentsTrouves());
     document.getElementById("intro-fragments").textContent = n ? `Fragments de l'Œil : ${n} sur 5` : "L'Œil de Jade : 5 fragments à trouver";
     document.getElementById("intro-oeil").src = lesSprites().oeil(fragmentsTrouves());
@@ -3292,25 +3304,40 @@
   const AMULETTE_APRES = 3;   // proposer l'émeraude après 3 chutes
   const PIECES_PAR_AMULETTE = 30;
   let pubEnCours = false;
-  function demoPub() {
+  // prépare l'écran : titre, sous-titre, texte, et bouton de refus (null : pas de boutons, c'est une pub simulée)
+  function preparerPub(titre, sous, texte, refus) {
+    document.getElementById("pub-titre").textContent = titre;
+    document.getElementById("pub-etiquette").textContent = sous;
+    document.getElementById("pub-texte").textContent = texte;
+    document.getElementById("pub-demo").hidden = !!PUB.admob();
+    document.getElementById("pub-compte").hidden = true;
+    boutonPub("Regarder la vidéo", false);
+    const non = document.getElementById("btn-pub-annuler");
+    non.hidden = !refus; non.textContent = refus || "";
+  }
+  function boutonPub(texte, occupe) {
+    document.getElementById("pub-lancer-lib").textContent = texte;
+    document.getElementById("btn-pub-lancer").disabled = occupe;
+  }
+  function compterPub(secondes) {
     return new Promise((res) => {
-      const el = document.getElementById("pub-compte"), lancer = document.getElementById("btn-pub-lancer");
-      let n = 5; el.textContent = n; lancer.disabled = true; lancer.textContent = "Vidéo en cours…";
-      const t = setInterval(() => { n--; el.textContent = n; if (n <= 0) { clearInterval(t); res(true); } }, 1000);
+      const el = document.getElementById("pub-compte");
+      let n = secondes; el.textContent = n; el.hidden = false;
+      const t = setInterval(() => { n--; el.textContent = n; if (n <= 0) { clearInterval(t); el.hidden = true; res(true); } }, 1000);
     });
   }
-  // Interstitielle simulée (navigateur) : le même écran, sans bouton, avec un compte à rebours.
+  function demoPub() {
+    boutonPub("Vidéo en cours…", true);
+    const non = document.getElementById("btn-pub-annuler"), cache = non.hidden;
+    non.hidden = true;
+    return compterPub(5).then((ok) => { non.hidden = cache; return ok; });
+  }
+  // Interstitielle simulée (navigateur) : le même écran, avec un compte à rebours.
   function demoInterstitielle(secondes) {
-    return new Promise((res) => {
-      document.getElementById("pub-titre").textContent = "Publicité";
-      document.getElementById("pub-etiquette").textContent = "PUBLICITÉ · DÉMO";
-      document.getElementById("pub-video").hidden = false;
-      document.getElementById("pub-texte").textContent = "Dans l'appli des stores, une pub plein écran s'affiche ici de temps en temps entre deux niveaux.";
-      const el = document.getElementById("pub-compte"), lancer = document.getElementById("btn-pub-lancer");
-      let n = secondes; el.textContent = n; lancer.disabled = true; lancer.textContent = "Publicité…";
-      showOverlay("pub");
-      const t = setInterval(() => { n--; el.textContent = n; if (n <= 0) { clearInterval(t); res(true); } }, 1000);
-    });
+    preparerPub("Publicité", "Démo", "Dans l'appli des stores, une pub plein écran s'affiche ici de temps en temps entre deux niveaux.", null);
+    boutonPub("Publicité…", true);
+    showOverlay("pub");
+    return compterPub(secondes);
   }
   if (window.Kit) Kit.Ads.simulateur.pub = ({ seconds, closable }) => (closable ? demoPub() : demoInterstitielle(seconds));
   // Autopromotion (kit) : l'écran du kit se pose dans #rot, pour pivoter avec le jeu (body.rot).
@@ -3318,26 +3345,14 @@
   let pubRetour = null;
   function ouvrirPubAmulette(retour) {
     pubBut = "amulette"; pubRetour = retour;
-    document.getElementById("pub-titre").textContent = "Gagner une émeraude";
-    document.getElementById("pub-etiquette").textContent = PUB.admob() ? "VIDÉO SPONSORISÉE" : "VIDÉO SPONSORISÉE · DÉMO";
-    document.getElementById("pub-video").hidden = !!PUB.admob();
-    document.getElementById("pub-compte").textContent = "5";
-    const lancer = document.getElementById("btn-pub-lancer");
-    lancer.disabled = false; lancer.textContent = "▶ Regarder la vidéo";
-    document.getElementById("pub-texte").textContent = "Regarde la vidéo jusqu'au bout : tu gagnes une émeraude, qui absorbe 2 coups.";
+    preparerPub("Gagner une émeraude ?", "Vidéo sponsorisée", "Regarde la vidéo jusqu'au bout : tu gagnes une émeraude, qui absorbe 2 coups.", "Non merci");
     showOverlay("pub");
   }
   function ouvrirPub() {
     if (!R || R.index >= LEVELS.length - 1) return;
     pubBut = "passer"; pubRetour = null;
     if (!game.paused) { game.paused = true; releaseAll(); }
-    document.getElementById("pub-titre").textContent = `Passer « ${R.def.name} »`;
-    document.getElementById("pub-etiquette").textContent = PUB.admob() ? "VIDÉO SPONSORISÉE" : "VIDÉO SPONSORISÉE · DÉMO";
-    document.getElementById("pub-video").hidden = !!PUB.admob();
-    document.getElementById("pub-compte").textContent = "5";
-    const lancer = document.getElementById("btn-pub-lancer");
-    lancer.disabled = false; lancer.textContent = "▶ Regarder la vidéo";
-    document.getElementById("pub-texte").textContent = "Regarde la vidéo jusqu'au bout pour passer ce niveau. Archibald, lui, n'a pas besoin de publicité pour tricher.";
+    preparerPub("Passer ce niveau ?", nomNiveau(), "Regarde la vidéo jusqu'au bout pour passer au niveau suivant. Archibald, lui, n'a pas besoin de publicité pour tricher.", "Non merci, je réessaie");
     showOverlay("pub");
   }
   let pubBut = "passer";   // « passer » le niveau ou gagner une « émeraude »
@@ -3349,7 +3364,7 @@
     if (ok && pubBut === "amulette") { gagnerAmulettes(1, "Merci ! +1 émeraude."); showOverlay(pubRetour); return; }
     if (!ok) {
       document.getElementById("pub-texte").textContent = "Pas de vidéo disponible pour le moment. Réessaie un peu plus tard, ou retente le niveau !";
-      const lancer = document.getElementById("btn-pub-lancer"); lancer.disabled = false; lancer.textContent = "▶ Réessayer";
+      boutonPub("Réessayer", false);
       return;
     }
     passerNiveau();
@@ -3404,6 +3419,7 @@
   });
 
   /* « Repartir d'ici ? » : après une chute où Max avait bien avancé */
+  const RELANCE_S = 4;                     // secondes pour choisir (même durée dans le style : relance-reste)
   let relanceT = null;
   function offrirRelance() {
     const p = R.player;
@@ -3413,8 +3429,12 @@
     game.mode = "relance";
     const n = progress.amulettes || 0;
     document.getElementById("btn-relance-amulette").hidden = n <= 0;
-    document.getElementById("btn-relance-amulette").textContent = `✦ Oui, avec une émeraude (il t'en reste ${n})`;
-    let reste = 4;
+    document.getElementById("relance-reserve").textContent = `${n} en réserve`;
+    document.getElementById("btn-relance-video").classList.toggle("p-dore", n <= 0);
+    // après un drapeau, on ne revient pas au début du niveau
+    document.getElementById("relance-non-lib").textContent = `Non, je recommence depuis le ${R.cp && R.cp.on ? "drapeau" : "début"}`;
+    document.querySelector(".relance").classList.remove("fige");
+    let reste = RELANCE_S;
     const cpt = document.getElementById("relance-compte"); cpt.textContent = reste;
     clearInterval(relanceT);
     relanceT = setInterval(() => { reste--; cpt.textContent = reste; if (reste <= 0) refuserRelance(); }, 1000);
@@ -3464,9 +3484,11 @@
   });
   document.getElementById("btn-relance-video").addEventListener("click", async () => {
     clearInterval(relanceT);
-    const b = document.getElementById("btn-relance-video"); b.disabled = true; b.textContent = "Vidéo en cours…";
+    const b = document.getElementById("btn-relance-video"); b.disabled = true;
+    const lib = document.getElementById("relance-video-lib"); lib.textContent = "Vidéo en cours…";
+    document.querySelector(".relance").classList.add("fige");
     const ok = await PUB.regarder("relance");
-    b.disabled = false; b.textContent = "▶ Oui, avec une vidéo";
+    b.disabled = false; lib.textContent = "Avec une vidéo";
     if (ok) relancer(); else refuserRelance();
   });
   document.getElementById("btn-relance-non").addEventListener("click", refuserRelance);
@@ -3518,18 +3540,19 @@
   document.getElementById("btn-restaurer").addEventListener("click", () => restaurer("options-msg"));
   document.getElementById("btn-confidentialite").addEventListener("click", () => Kit.Ads.showPrivacyOptions());
   let boutiqueRetour = "options";
+  const ORDRE_OFFRES = ["consumable", "once", "noads"];
   function majBoutique() {
-    const el = document.getElementById("boutique-solde");
-    if (!el) return;
-    el.textContent = `${progress.pieces || 0} pièces · ${progress.amulettes || 0} émeraudes`;
+    document.getElementById("solde-pieces").textContent = (progress.pieces || 0).toLocaleString("fr-FR");
+    document.getElementById("solde-emeraudes").textContent = (progress.amulettes || 0).toLocaleString("fr-FR");
     const ech = document.getElementById("btn-echange");
     ech.disabled = (progress.pieces || 0) < PIECES_PAR_AMULETTE;
-    ech.textContent = `Échanger ${PIECES_PAR_AMULETTE} pièces → 1 émeraude`;
+    document.getElementById("echange-lib").textContent = `${PIECES_PAR_AMULETTE} pièces`;
     document.getElementById("boutique-demo").hidden = Kit.Store.native;
     const echap = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-    document.getElementById("offres-payantes").innerHTML = Kit.Boutique.produits().map((p) => {
+    document.getElementById("offres-payantes").innerHTML = Kit.Boutique.produits().sort((a, b) => ORDRE_OFFRES.indexOf(a.type) - ORDRE_OFFRES.indexOf(b.type)).map((p) => {
       const achete = p.type === "noads" && progress.noAds;
-      return `<div class="offre"><p>${echap(p.titre)}<small>${echap(p.description)}</small></p><button class="bouton" type="button" data-produit="${p.id}" ${achete ? "disabled" : ""}>${achete ? "Acheté ✓" : echap(Kit.Store.priceOf(p))}</button></div>`;
+      const c = p.court || {};   // textes courts des tuiles (jeu.json) ; l'écran d'achat garde le titre complet
+      return `<button class="offre" type="button" data-produit="${echap(p.id)}" ${achete ? "disabled" : ""}><span>${echap(c.titre || p.titre)}<small>${echap(c.description || p.description)}</small></span><i>${achete ? "Acheté ✓" : echap(Kit.Store.priceOf(p))}</i></button>`;
     }).join("");
   }
   function ouvrirBoutique() {
@@ -3567,15 +3590,15 @@
     game.mode = "recit";
     Kit.Stats.gagne({ pieces: game.coins, morts: game.deathsByRoom[R.index] });
     releaseAll();
-    const d = R.def, nm = window.MondesUI ? MondesUI.NIV : 20;
-    document.getElementById("recit-surtitre").textContent = `Niveau ${(R.index % nm) + 1} terminé · ${d.name}`;
+    const d = R.def;
+    document.getElementById("recit-surtitre").textContent = nomNiveau();
     const t = d.fin.replace(/^Histoire\.\s*/, "");
-    document.getElementById("recit-texte").textContent = t;
-    document.getElementById("recit-histoire").hidden = !/^Histoire\./.test(d.fin) && !d.boss;
+    ecrireBulle("recit-texte", t);
+    document.getElementById("recit-qui").textContent = /^Histoire\./.test(d.fin) || d.boss ? "Histoire" : "Professeur Archibald";
     const img = document.getElementById("recit-archibald");
     if (img && !img.src.startsWith("data:")) img.src = lesSprites().archibald;
     const morts = game.deathsByRoom[R.index];
-    document.getElementById("recit-morts").textContent = morts ? `${morts} chute${morts > 1 ? "s" : ""}` : "Sans une chute !";
+    document.getElementById("recit-morts").textContent = morts ? `${morts} chute${morts > 1 ? "s" : ""} dans ce niveau` : "Sans une chute !";
     showOverlay("recit");
     setTimeout(() => document.getElementById("btn-recit-suite").focus(), 50);
   }
@@ -5872,8 +5895,7 @@
     ua.hidden = !R || !R.player || R.player.shield > 0 || (progress.amulettes || 0) <= 0;
     document.getElementById("pause-emeraudes").textContent = progress.amulettes || 0;
     if (R) {
-      const nm = window.MondesUI ? MondesUI.NIV : 20;
-      document.getElementById("pause-niveau").textContent = `Niveau ${Math.floor(R.index / nm) + 1}-${(R.index % nm) + 1} · ${R.def.name}`;
+      document.getElementById("pause-niveau").textContent = `Niveau ${nomNiveau()}`;
     }
     document.getElementById("btn-passer-pause").hidden = !R || R.index >= LEVELS.length - 1;
     game.paused = !game.paused;
@@ -5966,8 +5988,8 @@
   function ouvrirAvis() {
     avisDepuis = game.mode === "title" ? "options" : "pause";
     document.getElementById("avis-contexte").textContent = R
-      ? `Ton message parlera du niveau ${R.index + 1} (« ${R.def.name} »), avec tes statistiques.`
-      : "Ton message sera envoyé avec tes statistiques de partie.";
+      ? `Ton message parlera du niveau ${nomNiveau()}, avec tes statistiques.`
+      : "Envoyé avec tes statistiques de partie.";
     document.getElementById("avis-retour").hidden = true;
     document.getElementById("avis-apercu").hidden = true;
     showOverlay("avis");
@@ -6005,17 +6027,18 @@
     const essais = ids.reduce((a, i) => a + progress.stats[i].essais, 0);
     const tot = document.getElementById("stats-totaux");
     tot.innerHTML = "";
-    [["Niveaux finis", `${finis} / ${LEVELS.length}`], ["Chutes", progress.deaths], ["Parties lancées", essais]].forEach(([k, v]) => {
+    [["niveaux finis", `${finis} / ${LEVELS.length}`], ["chutes", progress.deaths], ["parties lancées", essais]].forEach(([k, v]) => {
       const d = document.createElement("div"); const dt = document.createElement("dt"); const dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = String(v); d.append(dt, dd); tot.appendChild(d);
     });
     const ol = document.getElementById("stats-pires"); ol.innerHTML = "";
-    const pires = ids.filter((i) => progress.stats[i].morts > 0).sort((a, b) => progress.stats[b].morts - progress.stats[a].morts).slice(0, 8);
+    const pires = ids.filter((i) => progress.stats[i].morts > 0).sort((a, b) => progress.stats[b].morts - progress.stats[a].morts).slice(0, 3);
     if (!pires.length) { const li = document.createElement("li"); li.textContent = "Aucune chute pour l'instant. Ça ne va pas durer."; ol.appendChild(li); }
-    pires.forEach((i) => {
-      const st = progress.stats[i], li = document.createElement("li");
-      li.textContent = `${i + 1}. ${LEVELS[i].name} — ${st.morts} chute${st.morts > 1 ? "s" : ""} `;
-      const sp = document.createElement("span"); sp.textContent = st.fini ? `(fini, meilleur temps ${st.temps} s)` : "(pas encore fini)"; li.appendChild(sp);
+    pires.forEach((i, rang) => {
+      const morts = progress.stats[i].morts, li = document.createElement("li");
+      [["b", rang + 1], ["span", LEVELS[i].name], ["span", `${morts} chute${morts > 1 ? "s" : ""}`]].forEach(([balise, texte]) => {
+        const e = document.createElement(balise); e.textContent = texte; li.appendChild(e);
+      });
       ol.appendChild(li);
     });
     showOverlay("stats");
@@ -6218,5 +6241,5 @@
   majStatsBouton();
   // tests : imite ce que fait Android pendant une pub plein écran (images en cache vidées, clés inchangées)
   const simulerPerteCanevas = () => { for (const m of morceaux.values()) m.c.width = m.c.width; };
-  window.__temple = { Kit, mesurePerf, game, simulerPerteCanevas, get room() { return R; }, LEVELS, input, pressed, startLevel, playFrom, goHome, showEnd, mancheSuivante, progress, apercuNiveau, camera: () => updateCamera(true) };
+  window.__temple = { Kit, mesurePerf, game, simulerPerteCanevas, get room() { return R; }, LEVELS, input, pressed, startLevel, playFrom, goHome, showEnd, montrerRecit, mancheSuivante, progress, apercuNiveau, camera: () => updateCamera(true) };
 })();

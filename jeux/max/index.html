@@ -77,15 +77,6 @@
   body:not(.en-jeu) #btn-passer, body:not(.en-jeu) #btn-amulette { display: none; }
   @keyframes invite { 0%, 100% { transform: translateX(-50%) scale(1) } 50% { transform: translateX(-50%) scale(1.05) } }
   @media (prefers-reduced-motion: reduce) { #btn-passer, #btn-amulette { animation: none; } }
-  .compte-relance { font-family: var(--f-menu); font-weight: 700; font-size: 28px; color: var(--or); margin: 0; }
-  .offres { display: grid; gap: 10px; }
-  .offre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid rgba(236,220,180,.25); border-radius: 6px; background: rgba(236,220,180,.05); }
-  .offre p { margin: 0; font-size: 17px; color: var(--parchemin); min-width: 0; }
-  .offre small { display: block; color: var(--terne); font-size: 15px; }
-  .solde { margin: 0; font-family: var(--f-menu); font-weight: 700; font-size: 18px; color: var(--jade, #3fd08a); }
-  .ecran-video { position: relative; aspect-ratio: 16 / 9; max-height: 34vh; width: 100%; border-radius: 6px; background: linear-gradient(135deg, #1d140c, #3a2a18); display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(236,220,180,.25); }
-  .pub-demo { margin: 0; padding: 0 18px; text-align: center; font-size: 16px; color: var(--terne); max-width: 40ch; }
-  .pub-compte { position: absolute; right: 10px; bottom: 6px; margin: 0; font-family: var(--f-menu); font-weight: 700; font-size: 18px; color: var(--or); }
 
   /* ---------- Contrôles tactiles ---------- */
   .pad { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: none; gap: 8px; z-index: 4; }
@@ -131,6 +122,8 @@
   }
   /* bannière publicitaire (kit) : seulement sur les menus hors partie ; les panneaux lui laissent la place */
   body.kit-banniere .panneau, body.kit-banniere-simulee .panneau { bottom: var(--kit-banniere-h); }
+  /* téléphone tenu droit : le jeu est tourné, le bas de l'écran est à droite du panneau */
+  body.rot.kit-banniere .panneau, body.rot.kit-banniere-simulee .panneau { bottom: 0; right: var(--kit-banniere-h); }
   .carte { width: min(100%, 580px); display: grid; gap: 14px; }
   /* un panneau plus haut que l'écran reste défilable depuis le haut */
   .panneau:not(.accueil) { place-items: start center; }
@@ -138,7 +131,6 @@
   .surtitre { font-family: var(--f-menu); font-weight: 700; font-size: 15px; letter-spacing: .04em; color: var(--terne); margin: 0; }
   h2 { font-family: var(--f-menu); font-weight: 800; font-size: 32px; margin: 0; color: var(--or); letter-spacing: .01em; }
   .recit { margin: 0; color: var(--terne); line-height: 1.4; font-size: 17px; max-width: 72ch; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .bouton {
     font-family: var(--f-menu); font-weight: 800; font-size: 20px; letter-spacing: .03em; padding: 12px 22px; border-radius: 12px; cursor: pointer;
     border: 2px solid #f3c66b; color: #2a1606;
@@ -150,21 +142,6 @@
   .bouton.discret { font-weight: 700; font-size: 17px; background: rgba(236,220,180,.08); color: var(--parchemin); border-color: rgba(236,220,180,.35); box-shadow: none; text-shadow: none; }
 
   /* ---------- Accueil ---------- */
-  .presente { font-family: var(--f-menu); font-size: 15px; color: var(--terne); margin: 0; letter-spacing: .04em; }
-  .titre {
-    margin: 0; font-family: var(--f-menu); font-weight: 800; line-height: .9; text-wrap: balance;
-    transform: rotate(-3deg); transform-origin: left center;
-    color: #f5c463;
-    background: linear-gradient(180deg, #fff0b8 0%, #f2b94a 45%, #b9711f 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 0 #5a3410) drop-shadow(0 4px 0 #3a210a) drop-shadow(0 10px 14px rgba(0,0,0,.7));
-  }
-  .titre .l1 { display: block; font-size: clamp(30px, 5.2vw, 56px); letter-spacing: .02em; }
-  .titre .l2 { display: block; font-size: clamp(44px, 7vw, 76px); letter-spacing: .01em; white-space: nowrap; }
-  .citation-accueil { margin: 6px 0 0; font-family: var(--f-menu); font-size: 16px; color: var(--parchemin); max-width: 36ch; line-height: 1.4; transition: opacity .35s; min-height: 2.8em; }
-  .citation-accueil.fondu { opacity: 0; }
-  .signature { display: block; font-size: 13px; color: var(--or); margin-top: 2px; }
-  .stats-accueil { margin: 0; font-family: var(--f-menu); font-size: 13px; color: var(--terne); }
   .astuce { margin: 0; font-size: 15px; color: var(--terne); border-left: 2px solid var(--or); padding-left: 10px; }
   .clavier { font-size: 15px; color: var(--terne); margin: 0; line-height: 1.6; }
   .clavier kbd { font-family: var(--f-menu); color: var(--texte); border: 1px solid rgba(241,230,204,.25); border-radius: 3px; padding: 0 4px; }
@@ -196,19 +173,6 @@
     background: rgba(20,12,5,.62); padding: 4px 10px; border-radius: 4px;
   }
   @media (prefers-reduced-motion: reduce) { .zone { transition: none; } }
-
-  /* ---------- Choix du niveau ---------- */
-  /* ---------- Fin de niveau : le récit ---------- */
-  .recit-carte { width: min(100%, 640px); }
-  .recit-ligne { display: grid; grid-template-columns: 80px 1fr; gap: 16px; align-items: start; }
-  .recit-portrait { width: 80px; height: 96px; image-rendering: pixelated; background: rgba(236,220,180,.08); border: 1px solid rgba(236,220,180,.25); border-radius: 6px; }
-  .recit-bulle { margin: 0; font-family: var(--f-menu); font-size: 20px; line-height: 1.35; color: var(--parchemin); background: rgba(236,220,180,.07); border-left: 3px solid var(--or); padding: 10px 14px; border-radius: 0 6px 6px 0; }
-  .recit-badge { display: inline-block; margin: 0 0 8px; font-family: var(--f-menu); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; background: #3d6c8c; color: #fff; padding: 2px 8px; border-radius: 4px; }
-  .intro-titre { margin: 0 0 10px; }
-  .fin-trio { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin: 6px 0 10px; }
-  .fin-trio img { image-rendering: pixelated; }
-  .fin-oeil { filter: drop-shadow(0 0 12px rgba(120,255,190,.6)); }
-  .recit-morts { font-family: var(--f-menu); font-weight: 700; font-size: 16px; color: var(--terne); }
 
   /* ---------- Carte des mondes ---------- */
   .panneau.mondes { padding: 0; place-items: stretch; background: radial-gradient(circle at 50% 40%, #4a3020, #1a0f08 75%); overflow: hidden; }
@@ -247,37 +211,11 @@
   .mo-halo { animation: mo-halo 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes mo-halo { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   @media (prefers-reduced-motion: reduce) { .mo-saut, .mo-halo { animation: none; } #mo-max { transition: none; } }
-  .entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--terne); }
-  .legende li { display: flex; align-items: center; gap: 6px; }
-  .legende i { width: 10px; height: 3px; display: inline-block; }
-  #liste-niveaux { display: grid; gap: 14px; }
-
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
-  .stats div { border-top: 2px solid var(--pierre); padding-top: 8px; min-width: 0; }
-  .stats dt { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--terne); }
-  .stats dd { margin: 4px 0 0; font-family: var(--f-menu); font-weight: 700; font-size: 20px; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
-  .citation { margin: 0; color: var(--or); font-size: 19px; font-family: var(--f-menu); }
-  .interrupteur { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--parchemin); cursor: pointer; }
-  .interrupteur input { width: 20px; height: 20px; accent-color: var(--or); }
-  .choix { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .choix legend { font-size: 16px; color: var(--terne); margin-bottom: 6px; padding: 0; }
-  .choix label { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid rgba(236,220,180,.3); border-radius: 999px; font-size: 17px; cursor: pointer; }
-  .choix label:has(input:checked) { border-color: var(--or); background: rgba(226,166,64,.16); }
-  .choix input { accent-color: var(--or); }
-  .champ { display: grid; gap: 6px; font-size: 16px; color: var(--terne); }
-  .champ textarea, .champ input { font: 17px var(--f-menu); color: var(--texte); background: rgba(0,0,0,.35); border: 1px solid rgba(236,220,180,.3); border-radius: 4px; padding: 10px; -webkit-user-select: text; user-select: text; touch-action: auto; }
-  .champ textarea:focus, .champ input:focus { outline: 2px solid var(--or); outline-offset: 1px; }
-  .apercu { margin: 0; white-space: pre-wrap; font: 15px var(--f-menu); color: var(--parchemin); background: rgba(0,0,0,.35); padding: 10px; border-radius: 4px; max-height: 30vh; overflow: auto; -webkit-user-select: text; user-select: text; }
-  .sous-titre { margin: 4px 0 0; font-family: var(--f-menu); font-weight: 800; font-size: 20px; color: var(--parchemin); }
-  .classement { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: 17px; color: var(--parchemin); font-variant-numeric: lining-nums tabular-nums; }
-  .classement li span { color: var(--terne); }
-
   /* ---------- Pause ---------- */
   /* la partie à gauche, les aides à droite, les réglages en haut ; tailles selon le panneau
      (et non l'écran) : il pivote avec le jeu quand le téléphone est tenu droit */
-  #ecran-pause, .fond-affiche { container-type: size; }
-  #ecran-pause { background: rgba(13,9,6,.68); }
+  #ecran-pause, #ecran-relance, .fond-affiche { container-type: size; }
+  #ecran-pause, #ecran-relance { background: rgba(13,9,6,.68); }
   .pause {
     box-sizing: border-box; width: min(100%, 700px); min-height: min(100cqh, 330px); grid-template-rows: auto 1fr; display: grid; gap: 12px; padding: 13px 20px 17px; font-size: 15px; line-height: 1.2;
     background: linear-gradient(#3a2413, #26170c); border: 2px solid var(--or-fonce); border-radius: 18px;
@@ -338,7 +276,95 @@
   .aide-tactile b { color: #f7c658; }
   body:not(.tactile) .aide-tactile { display: none; }
 
+  /* ---------- « Repartir d'ici ? » ---------- */
+  .pause.relance { width: min(100%, 600px); min-height: 0; grid-template-rows: none; gap: 14px; padding-bottom: 18px; }
+  .relance-rond { margin-left: auto; flex: none; position: relative; width: 50px; height: 50px; display: grid; place-items: center; font-size: 25px; font-weight: 800; color: #f7c658; }
+  .relance-rond svg { position: absolute; inset: 0; width: 50px; height: 50px; stroke-width: 4; stroke: rgba(247,198,88,.2); }
+  .relance-rond .reste { stroke: #f7c658; stroke-dasharray: 100; animation: relance-reste 4s linear forwards; }  /* même durée que RELANCE_S */
+  .relance.fige .reste { animation-play-state: paused; }
+  @keyframes relance-reste { to { stroke-dashoffset: 100; } }
+  .relance-texte { margin: 0; font-size: 17px; color: #d9c49a; }
+  .relance-choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .pause .relance-choix button { min-height: 84px; font-size: 20px; gap: 13px; padding: 0 16px; }
+  .pause .relance-choix button:only-child, .relance-choix [hidden] + button { justify-content: center; }
+  .pause .relance-choix svg { width: 34px; height: 34px; stroke-width: 1.9; }
+  .relance-choix small { font-size: 15px; }
+  .relance-choix button:disabled { opacity: .7; }
+  .relance-non { height: 48px; border-radius: 12px; background: rgba(0,0,0,.27); border: 1px solid rgba(243,198,107,.25); display: flex; align-items: center; justify-content: center; gap: 13px; font-weight: 700; font-size: 17px; }
+  .pause .relance-non svg { width: 20px; height: 20px; color: #f7c658; }
+
+  /* ---------- Autres écrans : même cadre ---------- */
+  .sur-jeu { container-type: size; }
+  .panneau.sur-jeu { background: rgba(13,9,6,.68); }
+  .pause.simple { width: min(100%, 640px); min-height: 0; grid-template-rows: none; gap: 16px; padding: 14px 20px 18px; }
+  .pause.cadre { grid-template-rows: auto 1fr auto; gap: 9px; padding: 9px 18px 11px; }
+  .p-texte { margin: 0; font-size: 19px; line-height: 1.4; color: #f0e2c2; }
+  .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .pause .pied .p-or, .fin-bas .p-or { height: 50px; font-size: 21px; padding: 0 26px; }
+  .p-or:disabled { opacity: .7; }
+  .p-second { height: 48px; border-radius: 12px; background: rgba(0,0,0,.27); border: 1px solid rgba(243,198,107,.25); padding: 0 18px; font-weight: 700; font-size: 17px; }
+  .pied-note { flex: 1 1 0; min-width: 120px; margin: 0; font-size: 15px; color: #d9c49a; }
+  .bulle { background: rgba(0,0,0,.24); border-radius: 14px; padding: 12px 18px; font-size: 20px; line-height: 1.35; color: #f6ead0; }
+  .bulle small { display: block; color: #f7c658; font-weight: 700; font-size: 15px; margin-bottom: 3px; }
+  .bulle.long { font-size: 17px; line-height: 1.3; }
+  .bulle #fin-mot { margin: 6px 0 0; }
+  .recit-ligne { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .recit-portrait { width: 100px; height: 120px; box-sizing: border-box; image-rendering: pixelated; background: rgba(0,0,0,.24); border: 1px solid rgba(243,198,107,.25); border-radius: 14px; }
+  .pub-ligne { grid-template-columns: 84px minmax(0, 1fr); }
+  .pub-ligne .pied-note { margin-top: 6px; }
+  .pub-rond { width: 84px; height: 84px; border-radius: 50%; background: rgba(0,0,0,.24); color: #f7c658; display: grid; place-items: center; font-size: 38px; }
+  .pause .pub-rond svg { width: 46px; height: 46px; stroke-width: 1.8; }
+  .pub-rond:has(b:not([hidden])) svg { display: none; }
+  .solde { height: 44px; display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; padding: 0 6px; }
+  .boutique-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 14px; }
+  .boutique-cols .p-aide:disabled { opacity: .5; }
+  .offres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 3px; }
+  .pause .offre { min-width: 0; border-radius: 12px; background: linear-gradient(#8a5528, #6b3f1b); border: 1px solid #b77a3e; box-shadow: 0 3px 0 #3c210c; padding: 6px 11px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; line-height: 1.1; }
+  .offre:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .offre:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 #3c210c; }
+  .offre small { display: block; font-weight: 400; font-size: 13px; color: #f0d9b0; margin-top: 2px; }
+  .offre i { font-style: normal; background: #f7c658; color: #3b1f08; border-radius: 99px; padding: 6px 10px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+  .offre:disabled i { background: #1f7a4d; color: #fff; }
+  #boutique-retour:not([hidden]) + #boutique-demo, #avis-retour:not([hidden]) + #avis-contexte { display: none; }
+  .avis-cols { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+  .choix { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .choix legend, .champs label { padding: 0; margin-bottom: 7px; font-size: 16px; font-weight: 700; color: #f7c658; }
+  .choix label { position: relative; height: 44px; border-radius: 12px; border: 1px solid rgba(243,198,107,.25); background: rgba(0,0,0,.27); display: grid; place-items: center; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .choix input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choix label:has(input:checked) { background: #f7c658; color: #3b1f08; border-color: #ffe39a; }
+  .choix label:has(input:focus-visible) { outline: 2px solid var(--or); outline-offset: 2px; }
+  .champs { display: grid; grid-template-rows: auto minmax(52px, 1fr) auto; min-width: 0; }
+  .champs textarea, .champs input { box-sizing: border-box; width: 100%; margin: 0; font: 16px var(--f-menu); color: var(--texte); background: rgba(0,0,0,.33); border: 1px solid rgba(243,198,107,.25); border-radius: 12px; padding: 9px 13px; resize: none; -webkit-user-select: text; user-select: text; touch-action: auto; }
+  .champs input { margin-top: 8px; }
+  .champs ::placeholder { color: var(--terne); opacity: 1; }
+  .champs textarea:focus, .champs input:focus { outline: 2px solid var(--or); outline-offset: 1px; }
+  .apercu { margin: 0; white-space: pre-wrap; font: 15px var(--f-menu); color: var(--parchemin); background: rgba(0,0,0,.35); padding: 10px; border-radius: 12px; -webkit-user-select: text; user-select: text; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+  .stats div { background: rgba(0,0,0,.24); border-radius: 12px; padding: 8px 14px; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .stats dt { font-size: 15px; color: #d9c49a; }
+  .stats dd { margin: 0; font-weight: 800; font-size: 26px; color: #f6ead0; overflow-wrap: anywhere; }
+  #ecran-stats .pause { grid-template-rows: auto auto 1fr; }
+  .classement { list-style: none; margin: 4px 0; padding: 0; font-size: 16px; }
+  .classement li { display: flex; align-items: center; gap: 12px; min-height: 28px; border-top: 1px solid rgba(243,198,107,.15); }
+  .classement li:first-child { border-top: 0; }
+  .classement b { width: 14px; color: #f7c658; }
+  .classement span:last-child:not(:only-child) { margin-left: auto; color: #d9c49a; }
+  .fin-ligne { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+  .fin-trio { display: flex; align-items: flex-end; gap: 6px; }
+  .fin-trio img { image-rendering: pixelated; }
+  .fin-oeil { filter: drop-shadow(0 0 12px rgba(120,255,190,.6)); }
+  .fin-bas { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+  .fin .stats { grid-template-columns: 1fr 1fr 1.7fr; }
+  .fin .stats dd { font-size: 19px; }
+
   @container (max-width: 700px) {
+    .pause.cadre { padding: 7px 14px 9px; gap: 7px; }
+    .boutique-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 10px; }
+    .boutique-cols .pause-aide { padding-inline: 10px; }
+    .boutique-cols .p-aide { gap: 8px; }
+    .boutique-cols .p-aide > svg { display: none; }
+    .avis-cols { grid-template-columns: 210px minmax(0, 1fr); gap: 10px; }
+    #ecran-avis .pause.cadre { gap: 5px; }
     .pause { padding: 11px 14px 15px; gap: 10px; }
     .pause.options { padding: 7px 14px 5px; gap: 7px; }
     .options-tuiles .p-bois { gap: 7px; padding: 0 8px; }
@@ -349,6 +375,27 @@
     .pause-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 12px; }
     .p-aide .res { display: none; }
     .pause-deux { grid-template-columns: auto minmax(0, 1fr); }
+  }
+  @container (max-width: 610px) {
+    .offre small { display: none; }
+    .pause .offre { padding: 4px 9px; font-size: 15px; }
+    .offre i { padding: 5px 8px; font-size: 14px; }
+    .pause.simple { gap: 11px; padding: 10px 16px 14px; }
+    .simple h2 { font-size: 25px; }
+    .simple .pause-niveau { font-size: 15px; }
+    .recit-ligne { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+    .recit-portrait { width: 76px; height: 91px; }
+    .bulle { padding: 9px 13px; font-size: 18px; }
+    .bulle.long { font-size: 16px; line-height: 1.25; }
+    .p-texte { font-size: 17px; }
+    .pause .pied .p-or, .fin-bas .p-or { height: 44px; font-size: 19px; padding: 0 20px; }
+    .p-second { height: 42px; padding: 0 14px; font-size: 16px; }
+    .stats div { padding: 4px 12px; }
+    .stats dd { font-size: 21px; }
+    .classement li { min-height: 24px; }
+    .fin-trio #fin-max, .fin-trio #fin-archibald { display: none; }
+    .fin .stats dd { font-size: 16px; }
+    .fin .stats dt { font-size: 13px; }
   }
   @container (max-width: 610px) { .options-tuiles .p-bois svg, .options .p-aide > svg { display: none; } .options-tuiles .p-bois { justify-content: center; text-align: center; } .pause-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 10px; } .pause-aide { padding-inline: 10px; } .p-bois small { font-size: 13px; } .pause .p-bois { font-size: 16px; } .pause-deux svg { display: none; } .pause-deux .p-bois { justify-content: center; } .pause .p-aide { gap: 8px; } .p-aide i { padding: 5px 9px; } .p-aide > span { font-size: 14px; } .p-aide b { font-size: 16px; } }
   @container (max-height: 310px) { .pause { padding-block: 9px 13px; gap: 9px; } .pause-partie { grid-template-rows: 62px minmax(50px, 1fr) minmax(50px, 1fr); } .pause-aide { padding-top: 8px; } .p-aide { min-height: 52px; } }
@@ -362,10 +409,6 @@
   @keyframes pivot { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
   @media (prefers-reduced-motion: reduce) { #tourner .tel { animation: none; transform: rotate(-90deg); } .touche, .citation-accueil { transition: none; } }
   @media (max-height: 430px) {
-    #ecran-titre .carte { gap: 8px; }
-    .titre .l1 { font-size: 26px; } .titre .l2 { font-size: 44px; }
-    .citation-accueil { font-size: 14px; min-height: 2.6em; }
-    .carte:not(.pause) { gap: 12px; }
     .bouton { font-size: 18px; padding: 10px 16px; }
     .bouton.discret { font-size: 16px; padding: 9px 12px; }
   }
@@ -445,14 +488,14 @@
   </div>
 </section>
 
-<section id="ecran-quitter" class="panneau" hidden>
-  <div class="carte">
-    <h2>Déjà ?</h2>
-    <p class="citation">« Tu abandonnes ? Merci, Max, l'Œil de Jade sera à moi ! » — Archibald</p>
-    <p class="recit">Sur le web, il suffit de fermer l'onglet. Ta progression est gardée.</p>
-    <div class="actions">
-      <button id="btn-rester" class="bouton" type="button">Non, je reste !</button>
+<section id="ecran-quitter" class="panneau fond-affiche" hidden>
+  <div class="carte pause simple">
+    <div class="pause-tete">
+      <h2>Déjà ?</h2>
     </div>
+    <div class="bulle"><small>Professeur Archibald</small>« Tu abandonnes ? Merci, Max, l'Œil de Jade sera à moi ! »</div>
+    <p class="p-texte">Sur le web, il suffit de fermer l'onglet. Ta progression est gardée.</p>
+    <div class="pied"><button id="btn-rester" class="p-or" type="button">Non, je reste !</button></div>
   </div>
 </section>
 
@@ -464,134 +507,143 @@
   <p id="mondes-msg" class="mo-msg" role="status" hidden></p>
 </section>
 
-<section id="ecran-intro" class="panneau recit-fin" hidden>
-  <div class="carte recit-carte">
-    <p class="surtitre" id="intro-surtitre">Monde 1</p>
-    <h2 id="intro-titre" class="intro-titre"></h2>
-    <div class="recit-ligne">
-      <img id="intro-oeil" class="recit-portrait" alt="L'Œil de Jade et ses fragments" width="80" height="96">
-      <div>
-        <p class="recit-badge">Histoire</p>
-        <p class="recit-bulle" id="intro-texte"></p>
-      </div>
+<section id="ecran-intro" class="panneau sur-jeu" hidden>
+  <div class="carte pause simple">
+    <div class="pause-tete">
+      <h2 id="intro-titre"></h2>
+      <p class="pause-niveau" id="intro-surtitre">Monde 1</p>
     </div>
-    <div class="actions"><button id="btn-intro-suite" class="bouton" type="button">C'est parti ▶</button><span class="recit-morts" id="intro-fragments"></span></div>
+    <div class="recit-ligne">
+      <img id="intro-oeil" class="recit-portrait" alt="L'Œil de Jade et ses fragments" width="100" height="120">
+      <div class="bulle"><small>Histoire</small><span id="intro-texte"></span></div>
+    </div>
+    <div class="pied"><button id="btn-intro-suite" class="p-or" type="button">C'est parti <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button><span class="pied-note" id="intro-fragments"></span></div>
   </div>
 </section>
 
-<section id="ecran-recit" class="panneau recit-fin" hidden>
-  <div class="carte recit-carte">
-    <p class="surtitre" id="recit-surtitre">Niveau terminé</p>
-    <div class="recit-ligne">
-      <img id="recit-archibald" class="recit-portrait" alt="Le professeur Archibald" width="80" height="96">
-      <div>
-        <p class="recit-badge" id="recit-histoire" hidden>Histoire</p>
-        <p class="recit-bulle" id="recit-texte"></p>
-      </div>
+<section id="ecran-recit" class="panneau sur-jeu" hidden>
+  <div class="carte pause simple">
+    <div class="pause-tete">
+      <h2>Niveau terminé !</h2>
+      <p class="pause-niveau" id="recit-surtitre"></p>
     </div>
-    <div class="actions"><button id="btn-recit-suite" class="bouton" type="button">Continuer ▶</button><span class="recit-morts" id="recit-morts"></span></div>
+    <div class="recit-ligne">
+      <img id="recit-archibald" class="recit-portrait" alt="Le professeur Archibald" width="100" height="120">
+      <div class="bulle"><small id="recit-qui">Professeur Archibald</small><span id="recit-texte"></span></div>
+    </div>
+    <div class="pied"><button id="btn-recit-suite" class="p-or" type="button">Continuer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button><span class="pied-note" id="recit-morts"></span></div>
   </div>
 </section>
 
-<section id="ecran-avis" class="panneau" hidden>
-  <form class="carte" id="form-avis">
-    <div class="entete">
-      <h2>Ton avis</h2>
-      <button id="btn-retour-avis" class="bouton discret" type="button">Retour</button>
+<section id="ecran-avis" class="panneau fond-affiche" hidden>
+  <form class="carte pause cadre" id="form-avis">
+    <div class="pause-tete">
+      <h2>Mon avis</h2>
+      <div class="pause-outils"><button id="btn-retour-avis" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button></div>
     </div>
-    <p class="recit" id="avis-contexte">Merci de tester le jeu ! Ton message sera envoyé avec ton niveau et tes statistiques.</p>
-    <fieldset class="choix">
-      <legend>Ce niveau, c'était…</legend>
-      <label><input type="radio" name="ressenti" value="Trop facile" id="r-facile"> Trop facile</label>
-      <label><input type="radio" name="ressenti" value="Bien dosé" id="r-bien" checked> Bien dosé</label>
-      <label><input type="radio" name="ressenti" value="Trop dur" id="r-dur"> Trop dur</label>
-      <label><input type="radio" name="ressenti" value="Bug" id="r-bug"> Un bug</label>
-    </fieldset>
-    <label class="champ" for="avis-texte">Ton message
-      <textarea id="avis-texte" rows="4" placeholder="Ce qui t'a plu, ce qui t'a énervé, ce qui ne marchait pas…"></textarea>
-    </label>
-    <label class="champ" for="avis-nom">Ton prénom (facultatif)
-      <input type="text" id="avis-nom" autocomplete="given-name">
-    </label>
-    <div class="actions">
-      <button id="btn-partager" class="bouton" type="submit">Envoyer</button>
-      <button id="btn-copier" class="bouton discret" type="button">Copier le message</button>
+    <div class="avis-cols">
+      <fieldset class="choix">
+        <legend>Ce niveau, c'était…</legend>
+        <label><input type="radio" name="ressenti" value="Trop facile" id="r-facile">Trop facile</label>
+        <label><input type="radio" name="ressenti" value="Bien dosé" id="r-bien" checked>Bien dosé</label>
+        <label><input type="radio" name="ressenti" value="Trop dur" id="r-dur">Trop dur</label>
+        <label><input type="radio" name="ressenti" value="Bug" id="r-bug">Un bug</label>
+      </fieldset>
+      <div class="champs">
+        <label for="avis-texte">Ton message</label>
+        <textarea id="avis-texte" rows="2" placeholder="Ce qui t'a plu, ce qui t'a énervé, ce qui ne marchait pas…"></textarea>
+        <input type="text" id="avis-nom" autocomplete="given-name" placeholder="Ton prénom (facultatif)" aria-label="Ton prénom (facultatif)">
+      </div>
     </div>
-    <p class="astuce" id="avis-retour" hidden></p>
+    <div class="pied">
+      <button id="btn-partager" class="p-or" type="submit">Envoyer</button>
+      <button id="btn-copier" class="p-second" type="button">Copier le message</button>
+      <span class="pied-note" id="avis-retour" role="status" hidden></span><span class="pied-note" id="avis-contexte"></span>
+    </div>
     <pre class="apercu" id="avis-apercu" hidden></pre>
   </form>
 </section>
 
-<section id="ecran-stats" class="panneau" hidden>
-  <div class="carte">
-    <div class="entete">
+<section id="ecran-stats" class="panneau fond-affiche" hidden>
+  <div class="carte pause cadre">
+    <div class="pause-tete">
       <h2>Mes résultats</h2>
-      <button id="btn-retour-stats" class="bouton discret" type="button">Retour</button>
+      <div class="pause-outils"><button id="btn-retour-stats" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button></div>
     </div>
     <dl class="stats" id="stats-totaux"></dl>
-    <h3 class="sous-titre">Les niveaux où tu tombes le plus</h3>
-    <ol class="classement" id="stats-pires"></ol>
+    <div class="pause-aide">
+      <h3>Les niveaux où tu tombes le plus</h3>
+      <ol class="classement" id="stats-pires"></ol>
+    </div>
   </div>
 </section>
 
-<section id="ecran-pub" class="panneau" hidden>
-  <div class="carte">
-    <p class="surtitre" id="pub-etiquette">VIDÉO SPONSORISÉE</p>
-    <h2 id="pub-titre">Passer le niveau</h2>
-    <div class="ecran-video" id="pub-video">
-      <p class="pub-demo">Démo pour les testeurs : dans la version des stores, une vraie publicité vidéo s'affichera ici.</p>
-      <p class="pub-compte" id="pub-compte">5</p>
+<section id="ecran-pub" class="panneau sur-jeu" hidden>
+  <div class="carte pause simple">
+    <div class="pause-tete">
+      <h2 id="pub-titre">Passer ce niveau ?</h2>
+      <p class="pause-niveau" id="pub-etiquette"></p>
     </div>
-    <p class="recit" id="pub-texte">Regarde la vidéo jusqu'au bout pour passer ce niveau. Archibald, lui, n'a pas besoin de publicité pour tricher.</p>
-    <div class="actions">
-      <button id="btn-pub-lancer" class="bouton" type="button">▶ Regarder la vidéo</button>
-      <button id="btn-pub-annuler" class="bouton discret" type="button">Non merci, je réessaie</button>
+    <div class="recit-ligne pub-ligne">
+      <span class="pub-rond"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><b id="pub-compte" hidden>5</b></span>
+      <div><p class="p-texte" id="pub-texte"></p>
+      <p class="pied-note" id="pub-demo">Démo pour les testeurs : dans l'appli, une vraie vidéo s'affiche.</p></div>
+    </div>
+    <div class="pied">
+      <button id="btn-pub-lancer" class="p-or" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span id="pub-lancer-lib">Regarder la vidéo</span></button>
+      <button id="btn-pub-annuler" class="p-second" type="button">Non merci, je réessaie</button>
     </div>
   </div>
 </section>
 
 <section id="ecran-relance" class="panneau" hidden>
-  <div class="carte">
-    <p class="surtitre">TU Y ÉTAIS PRESQUE !</p>
-    <h2>Repartir d'ici ?</h2>
-    <p class="recit">Max repart juste avant sa chute, protégé par une émeraude (2 coups absorbés).</p>
-    <p class="compte-relance" id="relance-compte" aria-live="polite">4</p>
-    <div class="actions">
-      <button id="btn-relance-amulette" class="bouton" type="button">✦ Oui, avec une émeraude</button>
-      <button id="btn-relance-video" class="bouton discret" type="button">▶ Oui, avec une vidéo</button>
-      <button id="btn-relance-non" class="bouton discret" type="button">Non, je recommence</button>
+  <div class="carte pause relance">
+    <div class="pause-tete">
+      <h2>Repartir d'ici ?</h2>
+      <p class="pause-niveau">Tu y étais presque !</p>
+      <div class="relance-rond"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21"/><circle class="reste" cx="25" cy="25" r="21" pathLength="100" transform="rotate(-90 25 25)"/></svg><span id="relance-compte" aria-live="polite">4</span></div>
+    </div>
+    <p class="relance-texte">Max repart juste avant sa chute, protégé contre 2 coups.</p>
+    <div class="relance-choix">
+      <button id="btn-relance-amulette" class="p-bois p-dore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l4 6-9 11L3 10z" fill="#1f9a60" stroke="#0d4a2c" stroke-width="1.5"/><path d="M3 10h18M9 10l3 11 3-11" stroke="#0d4a2c" stroke-width="1.2"/></svg><span>Avec une émeraude<small id="relance-reserve"></small></span></button>
+      <button id="btn-relance-video" class="p-bois" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span><span id="relance-video-lib">Avec une vidéo</span><small>Gratuit</small></span></button>
+    </div>
+    <button id="btn-relance-non" class="relance-non" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 3.5V8h4.5"/></svg><span id="relance-non-lib">Non, je recommence depuis le début</span></button>
+  </div>
+</section>
+
+<section id="ecran-boutique" class="panneau fond-affiche" hidden>
+  <div class="carte pause cadre">
+    <div class="pause-tete">
+      <h2>Boutique</h2>
+      <div class="pause-outils"><span class="solde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#f2c14e" stroke="#8a5a1c" stroke-width="1.5"/><path d="M12 8v8" stroke="#8a5a1c"/></svg><span id="solde-pieces" aria-label="pièces">0</span></span><span class="solde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l4 6-9 11L3 10z" fill="#3fd08a" stroke="#c8ffe2" stroke-width="1.5"/><path d="M3 10h18M9 10l3 11 3-11" stroke="#c8ffe2" stroke-width="1.2"/></svg><span id="solde-emeraudes" aria-label="émeraudes">0</span></span><button id="btn-retour-boutique" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button></div>
+    </div>
+    <div class="boutique-cols">
+      <div class="pause-aide">
+        <h3>Gratuit</h3>
+        <button id="btn-video-amulette" class="p-aide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span><b>Vidéo</b>+1 émeraude</span><i>Regarder</i></button>
+        <button id="btn-echange" class="p-aide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#f2c14e" stroke="#8a5a1c" stroke-width="1.5"/><path d="M12 8v8" stroke="#8a5a1c"/></svg><span><b id="echange-lib">30 pièces</b>= 1 émeraude</span><i>Échanger</i></button>
+      </div>
+      <!-- offres payantes : catalogue de jeu.json, prix du store dans l'appli (kit commun) -->
+      <div class="offres" id="offres-payantes"></div>
+    </div>
+    <div class="options-pied">
+      <button id="btn-restaurer-boutique" type="button">Restaurer mes achats</button>
+      <span id="boutique-retour" role="status" hidden></span><span id="boutique-demo">Version de test : rien n'est payé</span>
     </div>
   </div>
 </section>
 
-<section id="ecran-boutique" class="panneau" hidden>
-  <div class="carte">
-    <div class="entete">
-      <h2>Boutique ✦</h2>
-      <button id="btn-retour-boutique" class="bouton discret" type="button">Retour</button>
+<section id="ecran-achat" class="panneau fond-affiche" hidden>
+  <div class="carte pause simple">
+    <div class="pause-tete">
+      <h2 id="achat-nom">10 émeraudes</h2>
+      <p class="pause-niveau">Achat simulé</p>
     </div>
-    <p class="solde" id="boutique-solde">0 pièces · 0 émeraudes</p>
-    <p class="recit">Une émeraude absorbe 2 coups dans un niveau (pas les chutes dans le vide). Tu peux l'activer après quelques chutes, ou t'en servir pour repartir de l'endroit où tu es tombé.</p>
-    <div class="offres">
-      <div class="offre"><p>Échanger tes pièces d'or<small>Ramasse-les dans les niveaux</small></p><button id="btn-echange" class="bouton discret" type="button">Échanger 30 pièces → 1 émeraude</button></div>
-      <div class="offre"><p>Regarder une vidéo<small>Gratuit</small></p><button id="btn-video-amulette" class="bouton discret" type="button">▶ +1 émeraude</button></div>
-    </div>
-    <!-- offres payantes : catalogue de jeu.json, prix du store dans l'appli (kit commun) -->
-    <div class="offres" id="offres-payantes"></div>
-    <div class="actions"><button id="btn-restaurer-boutique" class="bouton discret" type="button">Restaurer mes achats</button></div>
-    <p class="astuce" id="boutique-demo">Version de test : les achats et les vidéos sont simulés, rien n'est payé. Les vrais achats arriveront avec l'appli des stores.</p>
-    <p class="astuce" id="boutique-retour" hidden></p>
-  </div>
-</section>
-
-<section id="ecran-achat" class="panneau" hidden>
-  <div class="carte">
-    <p class="surtitre">ACHAT SIMULÉ · DÉMO</p>
-    <h2 id="achat-nom">10 émeraudes</h2>
-    <p class="recit">Prix dans l'appli : <strong id="achat-prix">0,99 €</strong>. Ici, c'est une démonstration pour les testeurs : aucun paiement n'est demandé.</p>
-    <div class="actions">
-      <button id="btn-achat-ok" class="bouton" type="button">Simuler l'achat</button>
-      <button id="btn-achat-non" class="bouton discret" type="button">Annuler</button>
+    <p class="p-texte">Prix dans l'appli : <strong id="achat-prix">0,99 €</strong>. Ici, c'est une démonstration pour les testeurs : aucun paiement n'est demandé.</p>
+    <div class="pied">
+      <button id="btn-achat-ok" class="p-or" type="button">Simuler l'achat</button>
+      <button id="btn-achat-non" class="p-second" type="button">Annuler</button>
     </div>
   </div>
 </section>
@@ -625,22 +677,25 @@
   </div>
 </section>
 
-<section id="ecran-fin" class="panneau" hidden>
-  <div class="carte">
-    <p class="surtitre">LES 100 NIVEAUX SONT TERMINÉS</p>
-    <h2>L'Œil de Jade est réuni !</h2>
-    <div class="fin-trio">
-      <img id="fin-max" alt="Max" width="60" height="72"><img id="fin-oeil" class="fin-oeil" alt="L'Œil de Jade" width="100" height="120"><img id="fin-archibald" alt="Archibald" width="60" height="72">
+<section id="ecran-fin" class="panneau fond-affiche" hidden>
+  <div class="carte pause cadre fin">
+    <div class="pause-tete">
+      <h2>L'Œil de Jade est réuni !</h2>
+      <p class="pause-niveau">Les 100 niveaux sont terminés</p>
     </div>
-    <p class="recit-bulle">Au cœur du volcan, Max et Archibald soulèvent ensemble l'Œil de Jade et le glissent dans la serrure de pierre. Lentement, la porte du trésor s'ouvre. Archibald essuie une larme… ou de la suie : « Mon grand-père avait raison. Ensemble, ou pas du tout. »</p>
-    <p class="citation" id="fin-mot"></p>
-    <dl class="stats">
-      <div><dt>Morts au total</dt><dd id="fin-morts">0</dd></div>
-      <div><dt>Pièces d'or</dt><dd id="fin-pieces">0</dd></div>
-      <div><dt>Niveau le plus cruel</dt><dd id="fin-pire">–</dd></div>
-    </dl>
-    <div class="actions">
-      <button id="btn-fin-accueil" class="bouton" type="button">Retour à l'accueil</button>
+    <div class="fin-ligne">
+      <div class="fin-trio">
+        <img id="fin-max" alt="Max" width="50" height="60"><img id="fin-oeil" class="fin-oeil" alt="L'Œil de Jade" width="70" height="84"><img id="fin-archibald" alt="Archibald" width="50" height="60">
+      </div>
+      <div class="bulle long">Au cœur du volcan, Max et Archibald soulèvent ensemble l'Œil de Jade et le glissent dans la serrure de pierre. Lentement, la porte du trésor s'ouvre. Archibald essuie une larme… ou de la suie : «&nbsp;Mon grand-père avait raison. Ensemble, ou pas du tout.&nbsp;»<small id="fin-mot"></small></div>
+    </div>
+    <div class="fin-bas">
+      <dl class="stats">
+        <div><dt>chutes au total</dt><dd id="fin-morts">0</dd></div>
+        <div><dt>pièces d'or</dt><dd id="fin-pieces">0</dd></div>
+        <div><dt>niveau le plus cruel</dt><dd id="fin-pire">–</dd></div>
+      </dl>
+      <button id="btn-fin-accueil" class="p-or" type="button">Accueil</button>
     </div>
   </div>
 </section>
