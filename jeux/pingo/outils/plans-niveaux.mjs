@@ -166,6 +166,31 @@ for (let i = 1; i <= 10; i++) {
       descente: [5, 6, r2(-0.32), r2(-0.27)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
       altitude: [-8000, 500] }, indulgence: IND, flaque: { garde: 0.3, duree: 1.5 }, flaqueLarge: true, ...IDENTITES4[id] };
 }
+// Monde 5 (0.35.0, maquette validée) : « L'Archipel », sous le soleil de minuit. Encore un cran au-dessus : ponts de neige
+// fragiles (5-2) et phoques qui font la sieste (5-5) au fond des creux où retombent les sauts trop courts ; bosses d'élan
+// toujours là ; marge 2,5 → 2 s ; flaques et rafales un peu moins souvent.
+const GRAINES5 = { "5-1": 6151, "5-2": 6223, "5-3": 6449, "5-4": 6192, "5-5": 6187, "5-6": 6420, "5-7": 6275, "5-8": 6389, "5-9": 6503, "5-10": 6645 };
+const MARGES5 = { "5-1": 2.5, "5-2": 2.5, "5-3": 2.4, "5-4": 2.4, "5-5": 2.3, "5-6": 2.2, "5-7": 2.2, "5-8": 2.1, "5-9": 2, "5-10": 2 };
+const IDENTITES5 = {
+  "5-1": { nom: "Le Soleil de Minuit", decor: "minuit", objets: { elan: 3, flaque: 1 } },
+  "5-2": { nom: "Les Ponts de Neige", decor: "ponts", objets: { elan: 3, pont: 3 } },
+  "5-3": { nom: "Les Îles Blanches", decor: "iles", objets: { elan: 4, pont: 2, flaque: 1, tremplin: 1 } },
+  "5-4": { nom: "Les Macareux", decor: "macareux", objets: { elan: 4, pont: 2, ventDos: 1, glace: 1 } },
+  "5-5": { nom: "Les Phoques Barbus", decor: "barbus", objets: { elan: 4, phoque: 3 } },
+  "5-6": { nom: "Les Bélugas", decor: "belugas", objets: { elan: 5, phoque: 2, pont: 2 } },
+  "5-7": { nom: "La Grande Crevasse", decor: "crevasse", objets: { elan: 5, pont: 4, ventFace: 1 } },
+  "5-8": { nom: "Les Orques", decor: "orques", objets: { elan: 5, phoque: 2, pont: 2, flaque: 1, poudre: 1 } },
+  "5-9": { nom: "Le Chemin des Îles", decor: "chemin", objets: { elan: 6, phoque: 2, pont: 2, ventDos: 1, ventFace: 1, tremplin: 1 } },
+  "5-10": { nom: "La Fête de Minuit", decor: "fete5", objets: { elan: 6, phoque: 3, pont: 3, flaque: 1, ventDos: 1, ventFace: 1, glace: 1 } },
+};
+for (let i = 1; i <= 10; i++) {
+  const id = `5-${i}`, t = (i - 1) / 9;
+  PREMIERS[id] = { defi: r2(0.98 + 0.01 * t), long: r1(3600 + 600 * t), vmax: [r1(2250 + 100 * t), r1(2400 + 100 * t)], marge: MARGES5[id],
+    ...SANS_SAUT, poissons: { bleu: 0.5, or: r2(0.22 + 0.04 * t) },
+    parcours: { graine: GRAINES5[id], amplitude: [r1(188 + 8 * t), r1(196 + 8 * t)], demi: [r1(570 + 15 * t), r1(590 + 15 * t)],
+      descente: [5, 6, r2(-0.32), r2(-0.27)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
+      altitude: [-8000, 500] }, indulgence: IND, flaque: { garde: 0.3, duree: 1.5 }, flaqueLarge: true, parcoursPropre: true, ...IDENTITES5[id] };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
@@ -186,12 +211,12 @@ const MONDES = {
       saut: { vitesse: 0.78, decollage: 1.35, tolerance: 0.94, eau: 1, recup: 1, vol: [1800, 2600] }, poissons: { bleu: 0.5, or: 0.2 } },
   },
 };
-const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3 };
+const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4 };
 
-/** Tous les plans : { "1-1": plan, …, "4-10": plan, test: plan }. */
+/** Tous les plans : { "1-1": plan, …, "5-10": plan, test: plan }. */
 export function plans() {
   const L = {};
-  for (const m of [1, 2, 3, 4]) {
+  for (const m of [1, 2, 3, 4, 5]) {
     const debut = m === 1 ? 4 : 1;
     for (let i = 1; i <= 10; i++) {
       const id = `${m}-${i}`;

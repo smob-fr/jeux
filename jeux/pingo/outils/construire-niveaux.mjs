@@ -327,7 +327,7 @@ function construire(id, plan) {
     const boums = (zones) => {
       let b = 0;
       // (monde 3 : tomber dans une flaque compte comme un « Boum » : le bon joueur doit toujours passer au-dessus)
-      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if ((t === "atterrissage" && d.type === "boum") || t === "flaque") b++; } });
+      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if ((t === "atterrissage" && d.type === "boum") || t === "flaque" || t === "pont" || t === "phoque") b++; } });
       const robot = R.bon();
       while (gb.etat === "jeu" && gb.time < 200) { gb.hold = robot(gb); gb.step(Pingo.SOUS_PAS); }
       return gb.etat === "gagne" ? b : 99;
@@ -340,8 +340,9 @@ function construire(id, plan) {
     C.f = C.d;
     let elansPris = 0;   // bosses d'élan que prend le bon joueur (monde 4)
     // (monde 4 : bosses d'élan juste après les rafales, là où le bon joueur retombe en glisse parfaite)
-    for (const type of ["d", "f", "o", "t", "p", "g", "e"]) {
-      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque", o: "elan" }[type]] || 0;
+    // (monde 5 : ponts de neige et phoques en dernier, comme les flaques)
+    for (const type of ["d", "f", "o", "t", "p", "g", "e", "n", "s"]) {
+      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque", o: "elan", n: "pont", s: "phoque" }[type]] || 0;
       let mis = 0;
       // flaques : d'abord les creux où retombent le plus souvent les joueurs imparfaits (sauts trop courts)
       let ordre = ordreReparti(C[type].length, n);
@@ -352,7 +353,7 @@ function construire(id, plan) {
         const gj = Pingo.creerPartie({ niveau: { ...niveau, zones: zs }, rejeu: true, on: (t, d) => {
           if (t === "atterrissage" && d.type === "parfait") r.parfaits.push(gj.p.x);
           if (t === "atterrissage" && (d.type === "boum" || d.type === "tete")) r.boums++;
-          if (t === "bosseElan") r.elans++; if (t === "flaque") r.boums++; } });
+          if (t === "bosseElan") r.elans++; if (t === "flaque" || t === "pont" || t === "phoque") r.boums++; } });
         const j = JOUEURS.bon();
         while (gj.etat === "jeu" && gj.time < 200) { gj.hold = j(gj); gj.step(Pingo.SOUS_PAS); }
         r.etat = gj.etat; return r;
@@ -378,14 +379,14 @@ function construire(id, plan) {
         }
         continue;
       }
-      if (type === "e" && n) {
+      if ((type === "e" || type === "n" || type === "s") && n) {
         const chutes = [];
         for (const j of ["bon, sol 0,1 s", "bon, sol 0,2 s", "bon, piqué 0,15 s"]) {
           const gj = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t) => { if (t === "atterrissage") chutes.push(gj.p.x); } });
           const r = JOUEURS[j]();
           while (gj.etat === "jeu" && gj.time < 200) { gj.hold = r(gj); gj.step(Pingo.SOUS_PAS); }
         }
-        const nb = C.e.map(([a, b]) => chutes.filter((x) => x >= a - 40 && x <= b + 40).length);
+        const nb = C[type].map(([a, b]) => chutes.filter((x) => x >= a - 40 && x <= b + 40).length);
         ordre = nb.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((u, v) => v[0] - u[0]).map(([, i]) => i);
       }
       for (const i of ordre) {
@@ -431,6 +432,20 @@ function construire(id, plan) {
     // banquise suivent le chemin le plus rapide, avec piqués (0.29.0 : en suivant le geste, Plume était « largement
     // battue » et la banquise « jamais une menace », propriétaire)
     if (ptsVagues) pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours || plan.crescendo ? 2000 : 0 });
+    // obstacles (flaque, pont de neige, phoque) où retombe quand même le parcours parfait (que suivent Plume et la banquise) :
+    // on les retire et on recommence (0.35.0 : au 5-7, il tombait dans 2 ponts, au 5-10 sur un phoque). Monde 5 seulement
+    // (plan.parcoursPropre) : aux 4-5 et 4-8, la flaque où il tombe ralentit la banquise, et le 4-5 sans elle devenait
+    // trop dur (le bon joueur rattrapé) ; le monde 4 reste celui qu'a joué le propriétaire.
+    for (let essai = 0; ptsVagues && plan.parcoursPropre && niveau.zones && essai < 4; essai++) {
+      const touches = new Set(), bitsP = Pingo.decoder(pfPoissons.entrees);
+      const gp = Pingo.creerPartie({ niveau: { ...niveau, monde: 0, numero: 0, poissons: {} }, rejeu: true, on: (t, d) => {
+        if (t === "flaque" || t === "pont" || t === "phoque") { const z = niveau.zones.find((q) => "ens".includes(q[0]) && d.x >= q[1] && d.x <= q[2]); if (z) touches.add(z); } } });
+      for (let k = 0; gp.etat === "jeu" && k < bitsP.length + 1200; k++) { gp.hold = !!bitsP[k]; for (let q = 0; q < PAR_TRANCHE && gp.etat === "jeu"; q++) gp.step(SOUS_PAS); }
+      if (!touches.size) break;
+      niveau.zones = niveau.zones.filter((z) => !touches.has(z));
+      console.log(`  ${id} : parcours parfait dans ${[...touches].map((z) => z[0]).join("")}, retiré(s)`);
+      pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours || plan.crescendo ? 2000 : 0 });
+    }
     // relief « parcours » (0.25.0) : la banquise suit aussi ce parcours parfait sans « Boum » (celui de Plume). Le geste
     // enseigné, enregistré par tranches de 1/60 s, était devenu lent (41 à 59 s contre 31 à 40 s pour un bon joueur) :
     // la banquise restait hors de l'écran (« tu l'as complètement effacée du jeu », propriétaire).
