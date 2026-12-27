@@ -132,6 +132,8 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Menu Options** (`#ecran-options`, maquette validée) : même cadre, interrupteurs à gauche (son, statistiques anonymes),
   quatre tuiles à droite (boutique, mes résultats, comment jouer, avis), liens et version en bas. La carte des mondes s'ouvre
   par « Jouer » sur l'accueil. Les règles sont dans la fiche `#ecran-aide`.
+- **« Repartir d'ici ? »** (`#ecran-relance`, maquette validée) : même cadre, compte à rebours en cercle. Le refus dit d'où Max
+  recommence vraiment : « depuis le début », ou « depuis le drapeau » s'il en a passé un.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

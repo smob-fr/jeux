@@ -94,6 +94,29 @@ module.exports = [
     },
   },
   {
+    nom: "« Repartir d'ici ? » : réserve, texte du refus (début ou drapeau), vidéo seule sans émeraude, tout tient",
+    async run(page) {
+      const essai = (n, drapeau) => page.evaluate(async ([n, drapeau]) => {
+        const t = __temple; t.playFrom(3); t.progress.amulettes = n;
+        if (t.game.mode === "intro") document.getElementById("btn-intro-suite").click();
+        const R = t.room; if (R.cp || drapeau) R.cp = drapeau ? { x: 3, y: 3, k: 0, on: true } : null;
+        const p = R.player; p.safe = { x: 900, y: p.y }; p.alive = false; t.game.mode = "dead"; t.game.deadT = 31;
+        for (let i = 0; i < 40 && document.getElementById("ecran-relance").hidden; i++) await new Promise((r) => setTimeout(r, 25));
+        const e = document.getElementById("ecran-relance"), s = (id) => document.getElementById(id);
+        const r = { ouvert: !e.hidden, tient: e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth, reserve: s("relance-reserve").textContent,
+          emeraude: !s("btn-relance-amulette").hidden, videoDoree: s("btn-relance-video").classList.contains("p-dore"), non: s("relance-non-lib").textContent };
+        s("btn-relance-non").click(); r.ferme = e.hidden;
+        return r;
+      }, [n, drapeau]);
+      const a = await essai(10, false), b = await essai(0, true), v = [
+        ["ouvert, tient, refermé", [a, b].every((r) => r.ouvert && r.tient && r.ferme)],
+        ["avec émeraudes", a.emeraude && !a.videoDoree && a.reserve === "10 en réserve"], ["sans émeraude", !b.emeraude && b.videoDoree],
+        ["depuis le début", a.non.endsWith("depuis le début")], ["depuis le drapeau", b.non.endsWith("depuis le drapeau")]];
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") + " " + JSON.stringify([a, b]) : "tout répond" };
+    },
+  },
+  {
     nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];

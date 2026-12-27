@@ -77,7 +77,6 @@
   body:not(.en-jeu) #btn-passer, body:not(.en-jeu) #btn-amulette { display: none; }
   @keyframes invite { 0%, 100% { transform: translateX(-50%) scale(1) } 50% { transform: translateX(-50%) scale(1.05) } }
   @media (prefers-reduced-motion: reduce) { #btn-passer, #btn-amulette { animation: none; } }
-  .compte-relance { font-family: var(--f-menu); font-weight: 700; font-size: 28px; color: var(--or); margin: 0; }
   .offres { display: grid; gap: 10px; }
   .offre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid rgba(236,220,180,.25); border-radius: 6px; background: rgba(236,220,180,.05); }
   .offre p { margin: 0; font-size: 17px; color: var(--parchemin); min-width: 0; }
@@ -276,8 +275,8 @@
   /* ---------- Pause ---------- */
   /* la partie à gauche, les aides à droite, les réglages en haut ; tailles selon le panneau
      (et non l'écran) : il pivote avec le jeu quand le téléphone est tenu droit */
-  #ecran-pause, .fond-affiche { container-type: size; }
-  #ecran-pause { background: rgba(13,9,6,.68); }
+  #ecran-pause, #ecran-relance, .fond-affiche { container-type: size; }
+  #ecran-pause, #ecran-relance { background: rgba(13,9,6,.68); }
   .pause {
     box-sizing: border-box; width: min(100%, 700px); min-height: min(100cqh, 330px); grid-template-rows: auto 1fr; display: grid; gap: 12px; padding: 13px 20px 17px; font-size: 15px; line-height: 1.2;
     background: linear-gradient(#3a2413, #26170c); border: 2px solid var(--or-fonce); border-radius: 18px;
@@ -337,6 +336,23 @@
   .aide-texte .clavier, .aide-texte .aide-tactile { font-size: 17px; color: #d9c49a; }
   .aide-tactile b { color: #f7c658; }
   body:not(.tactile) .aide-tactile { display: none; }
+
+  /* ---------- « Repartir d'ici ? » ---------- */
+  .pause.relance { width: min(100%, 600px); min-height: 0; grid-template-rows: none; gap: 14px; padding-bottom: 18px; }
+  .relance-rond { margin-left: auto; flex: none; position: relative; width: 50px; height: 50px; display: grid; place-items: center; font-size: 25px; font-weight: 800; color: #f7c658; }
+  .relance-rond svg { position: absolute; inset: 0; width: 50px; height: 50px; stroke-width: 4; stroke: rgba(247,198,88,.2); }
+  .relance-rond .reste { stroke: #f7c658; stroke-dasharray: 100; animation: relance-reste 4s linear forwards; }  /* même durée que RELANCE_S */
+  .relance.fige .reste { animation-play-state: paused; }
+  @keyframes relance-reste { to { stroke-dashoffset: 100; } }
+  .relance-texte { margin: 0; font-size: 17px; color: #d9c49a; }
+  .relance-choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .pause .relance-choix button { min-height: 84px; font-size: 20px; gap: 13px; padding: 0 16px; }
+  .pause .relance-choix button:only-child, .relance-choix [hidden] + button { justify-content: center; }
+  .pause .relance-choix svg { width: 34px; height: 34px; stroke-width: 1.9; }
+  .relance-choix small { font-size: 15px; }
+  .relance-choix button:disabled { opacity: .7; }
+  .relance-non { height: 48px; border-radius: 12px; background: rgba(0,0,0,.27); border: 1px solid rgba(243,198,107,.25); display: flex; align-items: center; justify-content: center; gap: 13px; font-weight: 700; font-size: 17px; }
+  .pause .relance-non svg { width: 20px; height: 20px; color: #f7c658; }
 
   @container (max-width: 700px) {
     .pause { padding: 11px 14px 15px; gap: 10px; }
@@ -551,16 +567,18 @@
 </section>
 
 <section id="ecran-relance" class="panneau" hidden>
-  <div class="carte">
-    <p class="surtitre">TU Y ÉTAIS PRESQUE !</p>
-    <h2>Repartir d'ici ?</h2>
-    <p class="recit">Max repart juste avant sa chute, protégé par une émeraude (2 coups absorbés).</p>
-    <p class="compte-relance" id="relance-compte" aria-live="polite">4</p>
-    <div class="actions">
-      <button id="btn-relance-amulette" class="bouton" type="button">✦ Oui, avec une émeraude</button>
-      <button id="btn-relance-video" class="bouton discret" type="button">▶ Oui, avec une vidéo</button>
-      <button id="btn-relance-non" class="bouton discret" type="button">Non, je recommence</button>
+  <div class="carte pause relance">
+    <div class="pause-tete">
+      <h2>Repartir d'ici ?</h2>
+      <p class="pause-niveau">Tu y étais presque !</p>
+      <div class="relance-rond"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21"/><circle class="reste" cx="25" cy="25" r="21" pathLength="100" transform="rotate(-90 25 25)"/></svg><span id="relance-compte" aria-live="polite">4</span></div>
     </div>
+    <p class="relance-texte">Max repart juste avant sa chute, protégé contre 2 coups.</p>
+    <div class="relance-choix">
+      <button id="btn-relance-amulette" class="p-bois p-dore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l4 6-9 11L3 10z" fill="#1f9a60" stroke="#0d4a2c" stroke-width="1.5"/><path d="M3 10h18M9 10l3 11 3-11" stroke="#0d4a2c" stroke-width="1.2"/></svg><span>Avec une émeraude<small id="relance-reserve"></small></span></button>
+      <button id="btn-relance-video" class="p-bois" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span><span id="relance-video-lib">Avec une vidéo</span><small>Gratuit</small></span></button>
+    </div>
+    <button id="btn-relance-non" class="relance-non" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 3.5V8h4.5"/></svg><span id="relance-non-lib">Non, je recommence depuis le début</span></button>
   </div>
 </section>
 

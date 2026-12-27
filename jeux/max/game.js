@@ -3404,6 +3404,7 @@
   });
 
   /* « Repartir d'ici ? » : après une chute où Max avait bien avancé */
+  const RELANCE_S = 4;                     // secondes pour choisir (même durée dans le style : relance-reste)
   let relanceT = null;
   function offrirRelance() {
     const p = R.player;
@@ -3413,8 +3414,12 @@
     game.mode = "relance";
     const n = progress.amulettes || 0;
     document.getElementById("btn-relance-amulette").hidden = n <= 0;
-    document.getElementById("btn-relance-amulette").textContent = `✦ Oui, avec une émeraude (il t'en reste ${n})`;
-    let reste = 4;
+    document.getElementById("relance-reserve").textContent = `${n} en réserve`;
+    document.getElementById("btn-relance-video").classList.toggle("p-dore", n <= 0);
+    // après un drapeau, on ne revient pas au début du niveau
+    document.getElementById("relance-non-lib").textContent = `Non, je recommence depuis le ${R.cp && R.cp.on ? "drapeau" : "début"}`;
+    document.querySelector(".relance").classList.remove("fige");
+    let reste = RELANCE_S;
     const cpt = document.getElementById("relance-compte"); cpt.textContent = reste;
     clearInterval(relanceT);
     relanceT = setInterval(() => { reste--; cpt.textContent = reste; if (reste <= 0) refuserRelance(); }, 1000);
@@ -3464,9 +3469,11 @@
   });
   document.getElementById("btn-relance-video").addEventListener("click", async () => {
     clearInterval(relanceT);
-    const b = document.getElementById("btn-relance-video"); b.disabled = true; b.textContent = "Vidéo en cours…";
+    const b = document.getElementById("btn-relance-video"); b.disabled = true;
+    const lib = document.getElementById("relance-video-lib"); lib.textContent = "Vidéo en cours…";
+    document.querySelector(".relance").classList.add("fige");
     const ok = await PUB.regarder("relance");
-    b.disabled = false; b.textContent = "▶ Oui, avec une vidéo";
+    b.disabled = false; lib.textContent = "Avec une vidéo";
     if (ok) relancer(); else refuserRelance();
   });
   document.getElementById("btn-relance-non").addEventListener("click", refuserRelance);
