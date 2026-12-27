@@ -64,6 +64,30 @@ test("interstitielle : jeu.json peut adoucir les règles", async () => {
   assert.equal(pubs.length, 1);
 });
 
+test("interstitielle : le compte des parties et le délai continuent d'un lancement à l'autre", async () => {
+  const m = new Map();
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  configurer({ ...JEU, interstitielle: {} });   // configurer() garde les réglages du test précédent
+  mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  try {
+    await Ads.init();
+    for (let i = 0; i < 2; i++) assert.equal(await Ads.maybeInterstitial(10), false);
+    Ads._reinitialiser();   // l'appli est relancée
+    await Ads.init();
+    assert.equal(await Ads.maybeInterstitial(10), true, "3e partie, même après la relance");
+    Ads._reinitialiser();
+    await Ads.init();
+    for (let i = 0; i < 3; i++) await Ads.maybeInterstitial(10);
+    assert.equal(pubs.length, 1, "le délai de 2 minutes survit aussi à la relance");
+    m.set("kit.pubs.essai", "{pas du json");
+    Ads._reinitialiser();
+    await Ads.init();
+    mock.timers.tick(REGLES_INTERSTITIELLE.delaiMin * 1000);
+    for (let i = 0; i < 3; i++) await Ads.maybeInterstitial(10);
+    assert.equal(pubs.length, 2, "stockage illisible : on repart de zéro sans planter");
+  } finally { mock.timers.reset(); delete globalThis.localStorage; }
+});
+
 test("« Sans pub » coupe bannière et interstitielles, pas les vidéos récompensées", async () => {
   const bannieres = [];
   Ads.simulateur.banniere = (v) => bannieres.push(v);

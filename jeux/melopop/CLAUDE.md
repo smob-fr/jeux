@@ -65,10 +65,13 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 - Fiches « Nouveau ! » à la première apparition de chaque mécanique (`INTROS`), page « Comment jouer ».
 - Tutoriel du niveau 1 : plateau imposé (`TUT_FIXED`), vérifié par simulation (`simulateTutorial`)
   pour que les 3 coups guidés se passent toujours comme prévu.
-- Rappels proposés après le niveau 2 ; interstitielles à partir du niveau 4 (règles du kit).
+- Rappels proposés après le niveau 2 ; interstitielles à partir du niveau 3, une partie terminée sur 2, gagnée ou perdue (`jeu.json`).
 
 ## État d'avancement
 
+- Version 2.2.5 (décembre 2026) : une interstitielle toutes les 2 parties dès le niveau 3 (décision du
+  propriétaire, 27/12/2026 : aucune pub vue en 5 niveaux). Le kit garde maintenant le compte des parties et
+  l'heure de la dernière pub d'un lancement à l'autre (avant, chaque relance remettait le compte à zéro).
 - Version 2.2.4 (décembre 2026) : autopromotion avec vidéo et démo jouable de Ça Roule et de Max (kit).
 - Version 2.2.3 (décembre 2026) : écran figé sur le plateau après la victoire et une interstitielle (retour
   testeur, fin du niveau 17 ; les statistiques montrent le même blocage aux niveaux 18 et 19, toujours après
