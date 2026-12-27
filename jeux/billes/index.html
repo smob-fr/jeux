@@ -410,6 +410,7 @@ function guide() {
 // Deux façons de poser : glisser la pièce, ou toucher la réserve puis la case.
 const ecart = (e) => (e.pointerType === "mouse" ? 0 : C * .8);   // au doigt, la pièce se tient au-dessus
 function caseDe(cx, cy) {
+  remesurer();
   const r = cv.getBoundingClientRect();
   return [Math.floor((cx - r.left - OX) / C), Math.floor((cy - r.top - OY) / C)];
 }
@@ -712,12 +713,17 @@ function placerIndice(s) {
 }
 
 /* ---------- dessin ---------- */
+let mesure = "";                          // taille à l'écran pour laquelle le plateau est mesuré
 function taille() {
   const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  mesure = `${w}x${h}`;
   cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   C = Math.min(w / (niveau.l + .6), h / (niveau.h + HORS + .25), 84);
   OX = (w - C * niveau.l) / 2; OY = (h - C * (niveau.h + HORS)) / 2 + C * HAUT;
 }
+/** Le plateau peut changer de taille sans que la fenêtre bouge (la barre du chrono apparaît ou s'en va) : on le remesure,
+ *  sinon le dessin est écrasé, son bas n'est plus effacé et le doigt vise la case du dessus. */
+function remesurer() { if (cv.clientHeight && mesure !== `${cv.clientWidth}x${cv.clientHeight}`) { taille(); guide(); } }
 addEventListener("resize", () => { taille(); guide(); });
 
 function rond(c, x, y, r, style) { c.fillStyle = style; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
@@ -1103,6 +1109,7 @@ function dessiner(maintenant) {
     }
   }
   if ($("jeu").hidden) return;
+  remesurer();
   ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
   let anim = null;
   if (chute) {
@@ -1186,7 +1193,7 @@ K.Store.init(K.Boutique.surSansPub);
 
 window.__billes = {
   get etat() { return etat; }, get chrono() { return !!montre; }, avancer: (s) => { if (montre) montre.t0 -= s * 1000; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
-  centre: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
+  centre: (x, y) => { remesurer(); const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
   ouvrir: (i) => ouvrir(i),
 };
 accueil();

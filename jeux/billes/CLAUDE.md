@@ -135,6 +135,8 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.12.1 (27/12) : niveaux contre la montre, bille fantôme en bas et rampes impossibles à tourner (Sébastien, niveau 152). La barre
+  du chrono rétrécissait le plateau sans qu'il soit remesuré ; `remesurer()` le fait à chaque image et à chaque toucher.
 - 0.12.0 (27/12) : plateau redessiné, règles et niveaux inchangés. Les testeurs ne voyaient pas la limite du haut : cases crème
   à trait fin, barre épaisse en haut avec un trou cerclé de la couleur de chaque bille, tubes au-dessus. Rampe, bascule, verre,
   tremplin et portillon au milieu de leur case (la bille roule au-dessus). Bloc : plaque d'acier vissée aux quatre coins, à la
