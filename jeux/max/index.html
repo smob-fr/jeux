@@ -276,7 +276,8 @@
   /* ---------- Pause ---------- */
   /* la partie à gauche, les aides à droite, les réglages en haut ; tailles selon le panneau
      (et non l'écran) : il pivote avec le jeu quand le téléphone est tenu droit */
-  #ecran-pause { container-type: size; background: rgba(13,9,6,.68); }
+  #ecran-pause, .fond-affiche { container-type: size; }
+  #ecran-pause { background: rgba(13,9,6,.68); }
   .pause {
     box-sizing: border-box; width: min(100%, 700px); min-height: min(100cqh, 330px); grid-template-rows: auto 1fr; display: grid; gap: 12px; padding: 13px 20px 17px; font-size: 15px; line-height: 1.2;
     background: linear-gradient(#3a2413, #26170c); border: 2px solid var(--or-fonce); border-radius: 18px;
@@ -311,15 +312,45 @@
   .p-aide b { display: block; font-size: 17px; color: #f6ead0; }
   .p-aide i { flex: none; margin-left: auto; font-style: normal; font-weight: 700; border-radius: 99px; padding: 6px 13px; white-space: nowrap; background: rgba(243,198,107,.13); color: #f7dc9c; border: 1px solid rgba(243,198,107,.33); }
   .p-aide i.vert { background: #1f7a4d; color: #fff; border-color: #1f7a4d; }
+  /* ---------- Options et « Comment jouer » : même cadre que la pause, sur l'affiche floutée ---------- */
+  .panneau.fond-affiche { padding-block: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px)); background: var(--nuit); }
+  .fond-affiche::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("images/accueil.webp") center / cover; filter: blur(5px) brightness(.35); }
+  .pause.options { grid-template-rows: auto 1fr auto; gap: 8px; padding: 9px 18px 8px; }
+  .options-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; }
+  .options-tuiles { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 10px; padding-bottom: 3px; }
+  .options-tuiles .p-bois { gap: 9px; padding: 0 11px; white-space: nowrap; min-height: 52px; }
+  .pause .p-dore { background: linear-gradient(#ffd566, #eba62d); border: 2px solid #ffe39a; box-shadow: 0 4px 0 #8a5312; color: #3b1f08; }
+  .p-dore small { color: #5a3510; }
+  .options .p-aide { gap: 10px; }
+  .pause.options .p-aide svg { width: 24px; height: 24px; }
+  .options .p-aide > span { white-space: nowrap; }
+  .p-aide .p-inter { flex: none; margin-left: auto; width: 50px; height: 28px; border-radius: 99px; background: #1f7a4d; position: relative; transition: background .15s; }
+  .p-inter::after { content: ""; position: absolute; left: 25px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
+  [aria-pressed="false"] > .p-inter { background: #5a4632; }
+  [aria-pressed="false"] > .p-inter::after { left: 3px; background: #cbb893; }
+  @media (prefers-reduced-motion: reduce) { .p-aide .p-inter, .p-inter::after { transition: none; } }
+  .options-pied { display: flex; align-items: center; gap: 22px; color: #d9c49a; }
+  .options-pied button { height: 34px; padding: 0; border: 0; background: none; text-decoration: underline; text-decoration-color: rgba(217,196,154,.4); text-underline-offset: 3px; }
+  .options-pied span { margin-left: auto; opacity: .75; }
+  .aide-texte { display: grid; gap: 12px; align-content: center; font-size: 18px; line-height: 1.4; }
+  .aide-texte p { margin: 0; }
+  .aide-texte .clavier, .aide-texte .aide-tactile { font-size: 17px; color: #d9c49a; }
+  .aide-tactile b { color: #f7c658; }
+  body:not(.tactile) .aide-tactile { display: none; }
+
   @container (max-width: 700px) {
     .pause { padding: 11px 14px 15px; gap: 10px; }
+    .pause.options { padding: 7px 14px 5px; gap: 7px; }
+    .options-tuiles .p-bois { gap: 7px; padding: 0 8px; }
+    .options-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; }
+    .options .p-aide { gap: 8px; min-height: 50px; }
     .pause-outils button { padding: 0 11px; }
     .pause-outils .lib { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* icônes seules, texte lu par les lecteurs d'écran */
     .pause-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 12px; }
     .p-aide .res { display: none; }
     .pause-deux { grid-template-columns: auto minmax(0, 1fr); }
   }
-  @container (max-width: 610px) { .pause-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 10px; } .pause-aide { padding-inline: 10px; } .p-bois small { font-size: 13px; } .pause .p-bois { font-size: 16px; } .pause-deux svg { display: none; } .pause-deux .p-bois { justify-content: center; } .pause .p-aide { gap: 8px; } .p-aide i { padding: 5px 9px; } .p-aide > span { font-size: 14px; } .p-aide b { font-size: 16px; } }
+  @container (max-width: 610px) { .options-tuiles .p-bois svg, .options .p-aide > svg { display: none; } .options-tuiles .p-bois { justify-content: center; text-align: center; } .pause-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 10px; } .pause-aide { padding-inline: 10px; } .p-bois small { font-size: 13px; } .pause .p-bois { font-size: 16px; } .pause-deux svg { display: none; } .pause-deux .p-bois { justify-content: center; } .pause .p-aide { gap: 8px; } .p-aide i { padding: 5px 9px; } .p-aide > span { font-size: 14px; } .p-aide b { font-size: 16px; } }
   @container (max-height: 310px) { .pause { padding-block: 9px 13px; gap: 9px; } .pause-partie { grid-template-rows: 62px minmax(50px, 1fr) minmax(50px, 1fr); } .pause-aide { padding-top: 8px; } .p-aide { min-height: 52px; } }
 
   #tourner {
@@ -371,26 +402,46 @@
   </div>
 </section>
 
-<section id="ecran-options" class="panneau" hidden>
-  <div class="carte">
-    <div class="entete">
+<section id="ecran-options" class="panneau fond-affiche" hidden>
+  <div class="carte pause options">
+    <div class="pause-tete">
       <h2>Options</h2>
-      <button id="btn-retour-options" class="bouton discret" type="button">Retour</button>
+      <p class="pause-niveau" id="options-msg" role="status" hidden></p>
+      <div class="pause-outils"><button id="btn-retour-options" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button></div>
     </div>
-    <div class="actions">
-      <button id="btn-niveaux" class="bouton" type="button">Carte des mondes</button>
-      <button class="bouton discret" type="button" data-avis>Donner mon avis</button>
-      <button id="btn-stats" class="bouton discret" type="button">Mes statistiques</button>
-      <button class="bouton discret" type="button" data-boutique>Boutique ✦</button>
-      <button class="bouton discret" type="button" data-son>Son : activé</button>
-      <button id="btn-statistiques" class="bouton discret" type="button" aria-pressed="true">Statistiques anonymes : activées</button>
-      <button id="btn-restaurer" class="bouton discret" type="button">Restaurer mes achats</button>
-      <button id="btn-confidentialite" class="bouton discret" type="button" hidden>Confidentialité et publicité</button>
+    <div class="options-cols">
+      <div class="pause-aide">
+        <h3>Réglages</h3>
+        <button class="p-aide" type="button" data-son><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span><b>Son</b></span><span class="p-inter"></span></button>
+        <button id="btn-statistiques" class="p-aide" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><span><b>Statistiques anonymes</b>Aident à améliorer le jeu</span><span class="p-inter"></span></button>
+      </div>
+      <div class="options-tuiles">
+        <button class="p-bois p-dore" type="button" data-boutique><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg><span>Boutique<small>Émeraudes…</small></span></button>
+        <button id="btn-stats" class="p-bois" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1 5 3 5M17 5h3c0 4-1 5-3 5M12 14v5M8 20h8"/></svg><span>Mes résultats<small>Niveaux et chutes</small></span></button>
+        <button id="btn-aide" class="p-bois" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 16.8v.1"/></svg><span>Comment jouer<small>Les règles</small></span></button>
+        <button class="p-bois" type="button" data-avis><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Mon avis<small>Une idée, un bug ?</small></span></button>
+      </div>
     </div>
-    <p class="astuce" id="options-msg" hidden></p>
-    <p class="astuce" id="astuce-plein" hidden></p>
-    <p class="recit">Saute sur les ennemis ou assomme-les d'un coup de massue. La dynamite ouvre les murs fissurés. Ramasse les pièces d'or et arrive à l'Œil de Jade avant le professeur Archibald.</p>
-    <p class="clavier"><kbd>←</kbd> <kbd>→</kbd> courir · <kbd>↑</kbd> sauter · <kbd>X</kbd> massue · <kbd>C</kbd> dynamite · <kbd>R</kbd> recommencer · <kbd>Échap</kbd> pause</p>
+    <div class="options-pied">
+      <button id="btn-restaurer" type="button">Restaurer mes achats</button>
+      <button id="btn-confidentialite" type="button" hidden>Confidentialité et publicité</button>
+      <span id="options-version"></span>
+    </div>
+  </div>
+</section>
+
+<section id="ecran-aide" class="panneau fond-affiche" hidden>
+  <div class="carte pause">
+    <div class="pause-tete">
+      <h2>Comment jouer</h2>
+      <div class="pause-outils"><button id="btn-retour-aide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</button></div>
+    </div>
+    <div class="aide-texte">
+      <p>Saute sur les ennemis ou assomme-les d'un coup de massue. La dynamite ouvre les murs fissurés. Ramasse les pièces d'or et arrive à l'Œil de Jade avant le professeur Archibald.</p>
+      <p class="aide-tactile"><b>◀ ▶</b> courir · <b>SAUT</b> sauter · <b>COUP</b> massue · <b>TNT</b> dynamite</p>
+      <p class="clavier"><kbd>←</kbd> <kbd>→</kbd> courir · <kbd>↑</kbd> sauter · <kbd>X</kbd> massue · <kbd>C</kbd> dynamite · <kbd>R</kbd> recommencer · <kbd>Échap</kbd> pause</p>
+      <p class="astuce" id="astuce-plein" hidden></p>
+    </div>
   </div>
 </section>
 
@@ -474,7 +525,7 @@
 <section id="ecran-stats" class="panneau" hidden>
   <div class="carte">
     <div class="entete">
-      <h2>Mes statistiques</h2>
+      <h2>Mes résultats</h2>
       <button id="btn-retour-stats" class="bouton discret" type="button">Retour</button>
     </div>
     <dl class="stats" id="stats-totaux"></dl>

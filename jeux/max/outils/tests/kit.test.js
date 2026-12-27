@@ -14,7 +14,7 @@ module.exports = [
       await page.evaluate(() => { __temple.progress.unlocked = 1; const p = { ...__temple.progress, tester: true }; localStorage.setItem("temple-progres", JSON.stringify(p)); });
       await page.reload(); await page.waitForFunction(() => window.__temple);
       const r = await page.evaluate(() => ({ tester: "tester" in __temple.progress, unlocked: __temple.progress.unlocked, texte: /mode testeur/i.test(document.body.textContent) }));
-      await page.click("#btn-options"); await page.click("#btn-niveaux");
+      await page.click("#btn-jouer");
       const ok = !r.tester && r.unlocked === 1 && !r.texte;
       return { ok, detail: JSON.stringify(r) };
     },
@@ -73,6 +73,24 @@ module.exports = [
       });
       const cfg = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../../capacitor.config.json"), "utf8"));
       return { ok: r.retour === 1 && r.web === 0 && cfg.plugins.SystemBars.hidden === true, detail: JSON.stringify(r) };
+    },
+  },
+  {
+    nom: "Options : tout tient à l'écran, interrupteur du son, « Comment jouer », résultats, version",
+    async run(page) {
+      const v = [];
+      await page.click("#btn-options");
+      v.push(["pas de défilement", await page.$eval("#ecran-options", (e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      v.push(["version", /^Version \d/.test(await page.textContent("#options-version"))]);
+      const son = () => page.getAttribute("#ecran-options [data-son]", "aria-pressed");
+      const avant = await son(); await page.click("#ecran-options [data-son]");
+      v.push(["son basculé, interrupteur gardé", (await son()) !== avant && !!(await page.$("#ecran-options [data-son] .p-inter"))]);
+      await page.click("#ecran-options [data-son]");
+      await page.click("#btn-aide"); v.push(["comment jouer", await visible(page, "ecran-aide")]); await page.click("#btn-retour-aide");
+      await page.click("#btn-stats"); v.push(["mes résultats", await visible(page, "ecran-stats")]); await page.click("#btn-retour-stats");
+      v.push(["retour aux options", await visible(page, "ecran-options")]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout répond" };
     },
   },
   {
@@ -199,7 +217,7 @@ module.exports = [
       // le joueur coupe les statistiques dans les options
       await page.evaluate(() => __temple.goHome());
       await page.click("#btn-options"); await page.click("#btn-statistiques");
-      v.push(["bouton « coupées »", (await page.textContent("#btn-statistiques")).includes("coupées")]);
+      v.push(["interrupteur coupé", (await page.getAttribute("#btn-statistiques", "aria-pressed")) === "false"]);
       const avant = envois.length;
       await page.evaluate(() => { Kit.Stats.track("essai"); Kit.Stats.flush(); }); await page.waitForTimeout(300);
       v.push(["plus aucun envoi", !envois.slice(avant).flatMap((e) => e.batch).some((e) => e.event === "essai")]);

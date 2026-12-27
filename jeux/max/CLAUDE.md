@@ -128,6 +128,9 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Écran de pause** (`#ecran-pause`, maquette validée) : la partie à gauche (Reprendre en grand, Recommencer, Accueil,
   Carte du monde), « Un coup de pouce ? » à droite (émeraude si on en a, passer le niveau, boutique), réglages en haut
   (son, avis). Mise en page par *container queries* : elle suit le panneau, qui pivote avec le jeu.
+- **Menu Options** (`#ecran-options`, maquette validée) : même cadre, interrupteurs à gauche (son, statistiques anonymes),
+  quatre tuiles à droite (boutique, mes résultats, comment jouer, avis), liens et version en bas. La carte des mondes s'ouvre
+  par « Jouer » sur l'accueil. Les règles sont dans la fiche `#ecran-aide`.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

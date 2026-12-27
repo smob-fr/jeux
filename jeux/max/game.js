@@ -5838,6 +5838,7 @@
     options: document.getElementById("ecran-options"),
     avis: document.getElementById("ecran-avis"),
     stats: document.getElementById("ecran-stats"),
+    aide: document.getElementById("ecran-aide"),
     pub: document.getElementById("ecran-pub"),
     relance: document.getElementById("ecran-relance"),
     boutique: document.getElementById("ecran-boutique"),
@@ -5850,7 +5851,7 @@
   };
   // Bannière publicitaire (kit) : seulement sur les menus, hors partie (jamais en jeu ni en pause).
   // Pas sur l'accueil : en paysage, elle cacherait les boutons dessinés sur l'illustration.
-  const MENUS_AVEC_BANNIERE = new Set(["mondes", "options", "boutique", "stats", "avis", "quitter"]);
+  const MENUS_AVEC_BANNIERE = new Set(["mondes", "options", "aide", "boutique", "stats", "avis", "quitter"]);
   function showOverlay(name) {
     for (const k in overlays) overlays[k].hidden = k !== name;
     if (window.Kit) {
@@ -5885,7 +5886,7 @@
   function updateMuteLabel() {
     document.querySelectorAll("[data-son]").forEach((b) => {
       const lib = b.querySelector("[data-son-lib]");  // bouton à icône de la pause
-      if (lib) lib.textContent = muted ? "Son coupé" : "Son"; else b.textContent = muted ? "Son : coupé" : "Son : activé";
+      if (lib) lib.textContent = muted ? "Son coupé" : "Son"; else if (!b.querySelector(".p-inter")) b.textContent = muted ? "Son : coupé" : "Son : activé";
       b.setAttribute("aria-pressed", String(!muted));
     });
   }
@@ -6062,9 +6063,11 @@
   }
   if (window.MondesUI) MondesUI.init({ progress, LEVELS, playFrom, showOverlay, goHome, fragments: fragmentsTrouves, get sprites() { return lesSprites(); } });
   document.getElementById("btn-jouer").addEventListener("click", ouvrirCarte);
-  document.getElementById("btn-niveaux").addEventListener("click", ouvrirCarte);
   document.getElementById("btn-carte-pause").addEventListener("click", quitterVersMonde);
-  document.getElementById("btn-options").addEventListener("click", () => { unlockAudio(); showOverlay("options"); });
+  document.getElementById("btn-options").addEventListener("click", () => { unlockAudio(); document.getElementById("options-msg").hidden = true; showOverlay("options"); });
+  document.getElementById("options-version").textContent = `Version ${Kit.config().version}`;
+  document.getElementById("btn-aide").addEventListener("click", () => showOverlay("aide"));
+  document.getElementById("btn-retour-aide").addEventListener("click", () => showOverlay("options"));
   document.getElementById("btn-retour-options").addEventListener("click", () => { showOverlay("titre"); refreshHome(); });
   document.getElementById("btn-rester").addEventListener("click", () => showOverlay("titre"));
   document.getElementById("btn-quitter").addEventListener("click", () => {
@@ -6206,7 +6209,6 @@
   const majStatsBouton = () => {
     const b = document.getElementById("btn-statistiques");
     b.hidden = !Kit.Stats.disponible;
-    b.textContent = statsSauvegarde.data.stats !== false ? "Statistiques anonymes : activées" : "Statistiques anonymes : coupées";
     b.setAttribute("aria-pressed", String(statsSauvegarde.data.stats !== false));
   };
   document.getElementById("btn-statistiques").addEventListener("click", () => { Kit.Stats.activer(statsSauvegarde.data.stats === false); majStatsBouton(); });
