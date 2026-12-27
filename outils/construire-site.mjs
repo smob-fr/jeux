@@ -23,7 +23,7 @@ for (const n of listerJeux()) {
   const r = spawnSync("npm", ["run", "build", "--silent"], { cwd: d, stdio: "inherit" });
   if (r.status !== 0) { console.error(`Construction de ${n} en échec`); process.exit(1); }
   cpSync(join(d, cap.webDir), join(SITE, n), { recursive: true, dereference: true });
-  cartes.push(`<li><a href="${n}/"><b>${echap(jeu.nom)}</b><span>${echap(jeu.description || "")}</span></a></li>`);
+  cartes.push(`<li><a href="${n}/"><b>${echap(jeu.nom)} <em>Version ${echap(jeu.version)}</em></b><span>${echap(jeu.description || "")}</span></a></li>`);
 }
 writeFileSync(join(SITE, ".nojekyll"), "");
 writeFileSync(join(SITE, "index.html"), `<!doctype html>
@@ -36,9 +36,11 @@ writeFileSync(join(SITE, "index.html"), `<!doctype html>
   h1 { font-size: 28px; }
   ul { list-style: none; padding: 0; display: grid; gap: 12px; }
   a { display: grid; gap: 4px; padding: 16px; border-radius: 16px; background: #2a2148; color: inherit; text-decoration: none; }
+  b { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+  em { font-style: normal; color: #ffd45e; }
   a span { opacity: .75; font-size: 14px; }
 </style></head>
-<body><main><h1>Jeux smob-fr</h1><p>Versions de test : les pubs et les achats sont simulés.</p>
+<body><main><h1>Jeux smob-fr</h1><p>Versions de test : les pubs et les achats sont simulés. Le numéro affiché ici est celui de la dernière version en ligne : compare-le à celui de l'accueil du jeu.</p>
 <ul>${cartes.join("\n")}</ul></main></body></html>
 `);
 console.log(`\n_site/ prêt (${cartes.length} jeu(x))`);

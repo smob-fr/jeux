@@ -6091,7 +6091,7 @@
   document.getElementById("btn-jouer").addEventListener("click", ouvrirCarte);
   document.getElementById("btn-carte-pause").addEventListener("click", quitterVersMonde);
   document.getElementById("btn-options").addEventListener("click", () => { unlockAudio(); document.getElementById("options-msg").hidden = true; showOverlay("options"); });
-  document.getElementById("options-version").textContent = `Version ${Kit.config().version}`;
+  for (const id of ["options-version", "accueil-version"]) document.getElementById(id).textContent = `Version ${Kit.config().version}`;
   document.getElementById("btn-aide").addEventListener("click", () => showOverlay("aide"));
   document.getElementById("btn-retour-aide").addEventListener("click", () => showOverlay("options"));
   document.getElementById("btn-retour-options").addEventListener("click", () => { showOverlay("titre"); refreshHome(); });

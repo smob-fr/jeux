@@ -185,6 +185,11 @@ module du kit correspondant.
   réglages. Événements communs `session_start`, `level_start`, `level_win`, `level_fail`, `level_quit` ;
   le kit envoie lui-même `ad_reward`, `ad_interstitial`, `purchase`, `restore`. Rien n'est envoyé par les
   tests automatiques (navigateur piloté). Détail par jeu : `docs/statistiques.md`.
+- **Version** (demande du propriétaire, 27/12) : `jeu.json › version` est affichée sur l'accueil de chaque jeu, et la
+  page d'accueil du site liste les dernières versions en ligne. **Tout changement d'un jeu augmente son numéro**
+  (`jeu.json` et `package.json`) ; un changement du kit augmente celui de tous les jeux en production.
+  `outils/verifier-versions.mjs` bloque la branche, puis la publication, si un numéro a été oublié (documentation
+  et tests ne comptent pas).
 - **Outils de test** : chaque jeu expose un objet de débogage dans la console (`window.__<id>`)
   utilisé par ses tests automatiques.
 

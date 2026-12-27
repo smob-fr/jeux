@@ -17,6 +17,7 @@ const ok = (c, m) => { if (!c) { console.error('ÉCHEC : ' + m); process.exitCod
   const save = () => p.evaluate(() => JSON.parse(localStorage.getItem('caroule.v1')));
 
   ok(await p.evaluate(() => !!window.Kit && window.Kit.config().id === 'caroule'), 'kit absent ou mal configuré');
+  ok(await p.isVisible('#home-version') && (await p.textContent('#home-version')) === 'Version ' + require('../jeu.json').version, 'version attendue sur l\'accueil');
   ok(await banniere(), 'bannière attendue sur l\'accueil'); console.log('accueil : bannière', await banniere());
   ok(await p.evaluate(() => !document.getElementById('banner')), 'l\'ancienne bannière du plateau doit avoir disparu');
   await p.tap('#home-run'); await p.waitForTimeout(500);

@@ -9,6 +9,7 @@
 // Code de sortie : 0 si tout passe, 1 sinon.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join, extname, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -388,6 +389,8 @@ const TESTS = [
     save: { ...DEJA_JOUE, unlocked: 7, stars: { 0: 3, 1: 2 } },
     async run(page) {
       await accueil(page);
+      const attendue = JSON.parse(readFileSync(new URL("../jeu.json", import.meta.url), "utf8")).version;
+      verifier(await page.isVisible("#home-version") && (await page.textContent("#home-version")) === `Version ${attendue}`, "la version devrait être affichée sur l'accueil");
       await clic(page, "#home-settings");
       await bouton(page, "sfx");
       verifier((await lireSauvegarde(page)).sound === false, "le réglage des sons devrait être enregistré");

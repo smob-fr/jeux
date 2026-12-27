@@ -30,6 +30,7 @@ const testsKit = existsSync(join(RACINE, "kit", "tests"))
   ? readdirSync(join(RACINE, "kit", "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => join("kit", "tests", f))
   : [];
 if (testsKit.length) lancer("Kit", process.execPath, ["--test", ...testsKit], RACINE);
+lancer("Outils", process.execPath, ["--test", join("outils", "tests", "versions.test.mjs")], RACINE);
 lancer("Conventions", process.execPath, ["outils/verifier-jeux.mjs", ...jeux], RACINE);
 for (const n of jeux) {
   const d = join(RACINE, "jeux", n);

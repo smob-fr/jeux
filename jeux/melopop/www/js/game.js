@@ -1659,6 +1659,7 @@ async function boot() {
   Stats.init({ data: save, enregistrer: persist, build: JEU.version });
   Stats.track("session_start", { unlocked: save.unlocked, stars: Object.values(save.stars).reduce((a, b) => a + b, 0),
     lives: save.lives, noAds: save.noAds, returning: save.unlocked > 1 || save.tutorialDone });
+  $("#home-version").textContent = "Version " + JEU.version;
   appliquerReglages(save);
   refreshLives();
   fillIcons();

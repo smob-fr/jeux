@@ -23,6 +23,7 @@ module.exports = [
     nom: "Kit : bannière sur les menus, jamais en partie ni en pause",
     async run(page) {
       const v = [];
+      v.push(["version sur l'accueil", await page.isVisible("#accueil-version") && (await page.textContent("#accueil-version")) === `Version ${require("../../jeu.json").version}`]);
       v.push(["kit configuré", await page.evaluate(() => window.Kit && Kit.config().id === "maxjade")]);
       v.push(["pas de bannière sur l'accueil (boutons dessinés sur l'illustration)", !(await banniere(page))]);
       await page.click("#btn-options"); v.push(["bannière dans les options", await banniere(page)]);

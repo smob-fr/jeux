@@ -1129,6 +1129,7 @@ body.puzzle .level-chip {
 .sheet-tools { display: flex; gap: 8px; }
 .stats-row { padding: 10px 14px; font-size: 14px; }
 .stats-row small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--ink-dim); }
+.home-version { position: absolute; top: calc(max(14px, var(--kit-safe-t)) + 8px); left: max(14px, var(--kit-safe-l)); z-index: 5; padding: 4px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; }
 .home-audio { position: absolute; top: max(14px, var(--kit-safe-t)); right: max(16px, var(--kit-safe-r)); z-index: 5; display: flex; gap: 8px; }
 .snd-btn { position: relative; }
 .snd-btn svg { width: 20px; height: 20px; transition: opacity 0.15s; }
@@ -1710,6 +1711,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
 
 <!-- Accueil -->
 <section class="home" id="home" aria-labelledby="home-title">
+  <span class="home-version" id="home-version"></span>
   <div class="home-audio">
       <button class="icon-btn snd-btn notif-toggle off" id="home-notif" type="button" aria-label="Rappel du défi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" fill="currentColor" fill-opacity=".9"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
       <button class="icon-btn snd-btn snd-music" id="home-music" type="button" aria-label="Musique" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 17.5V6.2a1 1 0 0 1 .76-.97l9-2.2A1 1 0 0 1 20 4v11.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.8" rx="3.2" ry="2.6"/><ellipse cx="17.5" cy="15.8" rx="3.2" ry="2.6"/></svg></button>
@@ -2295,6 +2297,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
      dans caroule.att (abandons par fermeture de l'appli comptés au lancement suivant). */
   const BUILD = /*BUILD*/'dev';
   Kit.Stats.init({ data: S, enregistrer: save, build: BUILD });
+  document.getElementById('home-version').textContent = 'Version ' + Kit.config().version;
   const Stats = {
     track: (event, props) => Kit.Stats.track(event, props),
     begin(mode, level, extra) { Kit.Stats.debut(mode, level, Object.assign({ bumps: 0, hints: 0, undos: 0, revives: 0, opt: 0 }, extra)); },
