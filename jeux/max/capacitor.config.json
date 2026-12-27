@@ -6,6 +6,7 @@
   "android": { "allowMixedContent": false, "backgroundColor": "#0d0906" },
   "ios": { "contentInset": "never" },
   "plugins": {
+    "SystemBars": { "hidden": true },
     "SplashScreen": { "launchShowDuration": 1000, "launchAutoHide": true, "backgroundColor": "#0d0906", "showSpinner": false, "androidScaleType": "CENTER_CROP" }
   }
 }

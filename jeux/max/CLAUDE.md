@@ -68,7 +68,7 @@ npm test                           # build, régénère les niveaux (levels.js d
   - `mesurePerf(n)` fait avancer `n` images et en donne le temps moyen.
   - `room` donne l'état du niveau en cours.
   - `apercuNiveau(i)` donne une image du niveau entier.
-- **Tests automatiques** (`outils/tests/`, 30 tests, environ 4 minutes) : les robots qui battent les 5 boss, chaque mécanique des 5 mondes, les 100 niveaux, les plateformes mobiles, le saut tactile, et le branchement sur le kit (`kit.test.js` : bannière, boutique, vidéo, interstitielle). Playwright vient de la racine du dépôt (`npm install` et `npx playwright install chromium` une seule fois, à la racine). Après `npm run build` : `node outils/tests/lancer.js` (ou `node outils/tests/lancer.js boss saut` pour n'en lancer qu'une partie ; code de sortie 1 en cas d'échec). `npm test` fait tout.
+- **Tests automatiques** (`outils/tests/`, 33 tests, environ 4 minutes) : les robots qui battent les 5 boss, chaque mécanique des 5 mondes, les 100 niveaux, les plateformes mobiles, le saut tactile, et le branchement sur le kit (`kit.test.js` : bannière, boutique, vidéo, interstitielle). Playwright vient de la racine du dépôt (`npm install` et `npx playwright install chromium` une seule fois, à la racine). Après `npm run build` : `node outils/tests/lancer.js` (ou `node outils/tests/lancer.js boss saut` pour n'en lancer qu'une partie ; code de sortie 1 en cas d'échec). `npm test` fait tout.
 
 ## Fonctionnalités
 
@@ -115,7 +115,23 @@ npm test                           # build, régénère les niveaux (levels.js d
   statistiques locales par niveau). Bouton « Statistiques anonymes » dans les options. Liste : `docs/statistiques.md`.
 - Les fenêtres du kit ne sont pas utilisées : elles ne pivoteraient pas avec le jeu quand le téléphone est tenu droit (`body.rot`).
 - Sauvegarde `temple-progres` : `progress` reçoit aussi `noAds` et `bought` (kit). La clé ne suit pas la convention `<id>.v1` : ne pas la renommer, les joueurs perdraient leur progression.
+- **Plein écran forcé, sans bouton** (décision du propriétaire) : dans l'appli Android, barres du système masquées par
+  `SystemBars.hidden` (`capacitor.config.json`), puis à chaque lancement depuis un menu et à chaque retour dans l'appli
+  (`masquerBarres`). Capacitor refuse le plein écran demandé par une page web ; dans un navigateur, `enterFullscreen` le demande.
 - Appli : le jeu se joue en paysage. Android : `jeu.json › orientation = "paysage"`, que `kit/outils/preparer-android.mjs` traduit en `android:screenOrientation="sensorLandscape"`. iOS : orientations paysage seulement dans Xcode (à faire).
+
+## Menus : style et typo
+
+- **Une seule typo pour tous les menus** : Alegreya Sans (`--f-menu`), choisie par le propriétaire fin décembre 2026
+  parce qu'elle ressemble à celle de l'accueil. Livrée dans `fonts/` (licence OFL), donc disponible hors ligne. Ne pas
+  revenir aux anciennes typos rétro (Alfa Slab One, Special Elite, machine à écrire, pixels) dans les menus.
+  Les textes dessinés dans le jeu (canvas) et les touches tactiles gardent la typo à pixels.
+- **Écran de pause** (`#ecran-pause`, maquette validée) : la partie à gauche (Reprendre en grand, Recommencer, Accueil,
+  Carte du monde), « Un coup de pouce ? » à droite (émeraude si on en a, passer le niveau, boutique), réglages en haut
+  (son, avis). Mise en page par *container queries* : elle suit le panneau, qui pivote avec le jeu.
+- **Menu Options** (`#ecran-options`, maquette validée) : même cadre, interrupteurs à gauche (son, statistiques anonymes),
+  quatre tuiles à droite (boutique, mes résultats, comment jouer, avis), liens et version en bas. La carte des mondes s'ouvre
+  par « Jouer » sur l'accueil. Les règles sont dans la fiche `#ecran-aide`.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

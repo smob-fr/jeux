@@ -5841,6 +5841,7 @@
     options: document.getElementById("ecran-options"),
     avis: document.getElementById("ecran-avis"),
     stats: document.getElementById("ecran-stats"),
+    aide: document.getElementById("ecran-aide"),
     pub: document.getElementById("ecran-pub"),
     relance: document.getElementById("ecran-relance"),
     boutique: document.getElementById("ecran-boutique"),
@@ -5853,7 +5854,7 @@
   };
   // Bannière publicitaire (kit) : seulement sur les menus, hors partie (jamais en jeu ni en pause).
   // Pas sur l'accueil : en paysage, elle cacherait les boutons dessinés sur l'illustration.
-  const MENUS_AVEC_BANNIERE = new Set(["mondes", "options", "boutique", "stats", "avis", "quitter"]);
+  const MENUS_AVEC_BANNIERE = new Set(["mondes", "options", "aide", "boutique", "stats", "avis", "quitter"]);
   function showOverlay(name) {
     for (const k in overlays) overlays[k].hidden = k !== name;
     if (window.Kit) {
@@ -5869,7 +5870,11 @@
     if (game.mode === "title" || game.mode === "end" || game.mode === "relance" || game.mode === "recit" || game.mode === "intro") return;
     const ua = document.getElementById("btn-utiliser-amulette");
     ua.hidden = !R || !R.player || R.player.shield > 0 || (progress.amulettes || 0) <= 0;
-    ua.textContent = `✦ Activer une émeraude (${progress.amulettes || 0})`;
+    document.getElementById("pause-emeraudes").textContent = progress.amulettes || 0;
+    if (R) {
+      const nm = window.MondesUI ? MondesUI.NIV : 20;
+      document.getElementById("pause-niveau").textContent = `Niveau ${Math.floor(R.index / nm) + 1}-${(R.index % nm) + 1} · ${R.def.name}`;
+    }
     document.getElementById("btn-passer-pause").hidden = !R || R.index >= LEVELS.length - 1;
     game.paused = !game.paused;
     releaseAll();
@@ -5882,7 +5887,11 @@
     updateMuteLabel();
   }
   function updateMuteLabel() {
-    document.querySelectorAll("[data-son]").forEach((b) => { b.textContent = muted ? "Son : coupé" : "Son : activé"; b.setAttribute("aria-pressed", String(!muted)); });
+    document.querySelectorAll("[data-son]").forEach((b) => {
+      const lib = b.querySelector("[data-son-lib]");  // bouton à icône de la pause
+      if (lib) lib.textContent = muted ? "Son coupé" : "Son"; else if (!b.querySelector(".p-inter")) b.textContent = muted ? "Son : coupé" : "Son : activé";
+      b.setAttribute("aria-pressed", String(!muted));
+    });
   }
 
   const QUOTES = [
@@ -6057,9 +6066,11 @@
   }
   if (window.MondesUI) MondesUI.init({ progress, LEVELS, playFrom, showOverlay, goHome, fragments: fragmentsTrouves, get sprites() { return lesSprites(); } });
   document.getElementById("btn-jouer").addEventListener("click", ouvrirCarte);
-  document.getElementById("btn-niveaux").addEventListener("click", ouvrirCarte);
   document.getElementById("btn-carte-pause").addEventListener("click", quitterVersMonde);
-  document.getElementById("btn-options").addEventListener("click", () => { unlockAudio(); showOverlay("options"); });
+  document.getElementById("btn-options").addEventListener("click", () => { unlockAudio(); document.getElementById("options-msg").hidden = true; showOverlay("options"); });
+  document.getElementById("options-version").textContent = `Version ${Kit.config().version}`;
+  document.getElementById("btn-aide").addEventListener("click", () => showOverlay("aide"));
+  document.getElementById("btn-retour-aide").addEventListener("click", () => showOverlay("options"));
   document.getElementById("btn-retour-options").addEventListener("click", () => { showOverlay("titre"); refreshHome(); });
   document.getElementById("btn-rester").addEventListener("click", () => showOverlay("titre"));
   document.getElementById("btn-quitter").addEventListener("click", () => {
@@ -6082,16 +6093,23 @@
   const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   function enterFullscreen() {
+    // Appli Android : Capacitor refuse le plein écran demandé par la page ; ce sont les barres du système qu'on masque
+    // (aussi au lancement : SystemBars.hidden dans capacitor.config.json)
+    if (Kit.Store.native) { masquerBarres(); return; }
     if (!fsSupported || isFs()) return;
     try {
       const r = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" });
       Promise.resolve(r).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
     } catch (_) {}
   }
-  function toggleFullscreen() { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else enterFullscreen(); }
-  document.querySelectorAll("[data-plein]").forEach((b) => { b.hidden = !fsSupported || standalone; b.addEventListener("click", toggleFullscreen); });
+  function masquerBarres() {
+    const barres = window.Capacitor?.Plugins?.SystemBars;
+    if (barres?.hide) Promise.resolve(barres.hide({})).catch(() => {});
+  }
+  // au retour dans l'appli (après une pub, un appel…), Android peut avoir remis les barres
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Kit.Store.native) masquerBarres(); });
   const astuce = document.getElementById("astuce-plein");
-  if (astuce && !fsSupported && !standalone) {
+  if (astuce && !fsSupported && !standalone && !Kit.Store.native) {
     astuce.hidden = false;
     astuce.textContent = inFrame
       ? "Plein écran indisponible dans cet aperçu : il le sera dans la version installée."
@@ -6194,7 +6212,6 @@
   const majStatsBouton = () => {
     const b = document.getElementById("btn-statistiques");
     b.hidden = !Kit.Stats.disponible;
-    b.textContent = statsSauvegarde.data.stats !== false ? "Statistiques anonymes : activées" : "Statistiques anonymes : coupées";
     b.setAttribute("aria-pressed", String(statsSauvegarde.data.stats !== false));
   };
   document.getElementById("btn-statistiques").addEventListener("click", () => { Kit.Stats.activer(statsSauvegarde.data.stats === false); majStatsBouton(); });
