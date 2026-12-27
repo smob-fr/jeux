@@ -65,10 +65,12 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 - Fiches « Nouveau ! » à la première apparition de chaque mécanique (`INTROS`), page « Comment jouer ».
 - Tutoriel du niveau 1 : plateau imposé (`TUT_FIXED`), vérifié par simulation (`simulateTutorial`)
   pour que les 3 coups guidés se passent toujours comme prévu.
-- Rappels proposés après le niveau 2 ; interstitielles à partir du niveau 3, une partie terminée sur 2, gagnée ou perdue (`jeu.json`).
+- Rappels proposés après le niveau 2 ; interstitielles après les niveaux 3, 5, 7… : une partie terminée sur 2, gagnée ou perdue, comptée dès le niveau 1 (`jeu.json`).
 
 ## État d'avancement
 
+- Version 2.2.6 (décembre 2026) : première pub à la fin du niveau 3 (et non plus du 4), puis tous les
+  2 niveaux : le kit compte les parties dès le niveau 1 (décision du propriétaire, 27/12/2026).
 - Version 2.2.5 (décembre 2026) : une interstitielle toutes les 2 parties dès le niveau 3 (décision du
   propriétaire, 27/12/2026 : aucune pub vue en 5 niveaux). Le kit garde maintenant le compte des parties et
   l'heure de la dernière pub d'un lancement à l'autre (avant, chaque relance remettait le compte à zéro).

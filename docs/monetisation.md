@@ -11,7 +11,7 @@ quelques lots de bonus vendus par RevenueCat. Le code est commun (`kit/ads.js`, 
 | Format | Où | Règle |
 |---|---|---|
 | Bannière adaptative, en bas | accueil, carte des niveaux, menus | jamais pendant le jeu : un clic accidentel sur le plateau est interdit par AdMob, et gâche la partie |
-| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | à partir du niveau 3, une partie sur 2, gagnée ou perdue (**Max : à chaque niveau, dès le 1-2**), au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
+| Interstitielle | après une partie terminée (gagnée ou perdue), quand le joueur quitte l'écran de fin | une partie sur 2, gagnée ou perdue, comptée dès le niveau 1, aucune avant la fin du niveau 3 : pubs après les niveaux 3, 5, 7… (**Max : à chaque niveau, dès le 1-2**), au moins 2 minutes entre deux, jamais juste après une vidéo récompensée |
 | Vidéo récompensée | sur un bouton que le joueur choisit | récompense annoncée sur le bouton, accordée seulement si la vidéo est vue jusqu'au bout |
 
 Les valeurs par défaut sont dans `kit/ads.js`. Un jeu peut les ajuster dans `jeu.json`
@@ -19,7 +19,8 @@ Les valeurs par défaut sont dans `kit/ads.js`. Un jeu peut les ajuster dans `je
 sans jamais les rendre plus agressives sans en parler au propriétaire. Le délai de 2 minutes et le niveau 2
 sont des minimums contrôlés par `npm run verifier`. Max a `toutesLes: 1` et `aPartirDuNiveau: 2` (décision du propriétaire, 27/12/2026 : 3 pubs
 en 29 minutes de jeu avec une partie sur 3). Règle commune depuis le 27/12/2026 (décision du propriétaire,
-aucune pub vue en 5 niveaux de Mélo Pop) : une partie sur 2 dès le niveau 3, au lieu d'une sur 3 dès le niveau 4. Le compte des parties et l'heure de la dernière pub sont gardés dans le stockage local
+aucune pub vue en 5 niveaux de Mélo Pop) : une partie sur 2 dès le niveau 3, au lieu d'une sur 3 dès le niveau 4. Les parties comptent dès le niveau 1
+(`aPartirDuNiveau` ne fait que retarder la première pub) : pubs après les niveaux 3, 5, 7… (décision du 27/12/2026). Le compte des parties et l'heure de la dernière pub sont gardés dans le stockage local
 (`kit.pubs.<id>`) : une relance de l'appli ne les remet pas à zéro.
 
 Récompenses habituelles : +1 vie, +1 bonus, +5 coups une fois par partie, une aide, un objet

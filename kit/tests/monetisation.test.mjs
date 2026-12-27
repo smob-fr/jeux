@@ -26,12 +26,15 @@ beforeEach(() => {
   Ads.simulateur = { pub: async (o) => { pubs.push(o.title); return true; }, banniere: () => {} };
 });
 
-test("interstitielle : pas avant le niveau 3, puis une partie sur 2", async () => {
-  await Ads.init();
-  for (let n = 1; n <= 2; n++) assert.equal(await Ads.maybeInterstitial(n), false);
-  assert.equal(await Ads.maybeInterstitial(3), false);
-  assert.equal(await Ads.maybeInterstitial(3), true, "2e partie terminée");
-  assert.deepEqual(pubs, ["Pub interstitielle"]);
+test("interstitielle : pas avant le niveau 3, puis une partie sur 2 (après les niveaux 3, 5, 7…)", async () => {
+  mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  try {
+    await Ads.init();
+    const suite = [];
+    for (let n = 1; n <= 9; n++) { suite.push(await Ads.maybeInterstitial(n)); mock.timers.tick(3 * 60e3); }
+    assert.deepEqual(suite, [false, false, true, false, true, false, true, false, true]);
+  } finally { mock.timers.reset(); }
+  assert.equal(pubs.length, 4);
 });
 
 test("interstitielle : jamais deux en moins de 2 minutes, ni juste après une vidéo récompensée", async () => {
@@ -56,11 +59,9 @@ test("interstitielle : jeu.json peut adoucir les règles", async () => {
   configurer({ ...JEU, interstitielle: { toutesLes: 5, aPartirDuNiveau: 10 } });
   await Ads.init();
   for (let i = 0; i < 6; i++) await Ads.maybeInterstitial(9);
-  assert.equal(pubs.length, 0);
-  for (let i = 0; i < 4; i++) await Ads.maybeInterstitial(10);
-  assert.equal(pubs.length, 0);
+  assert.equal(pubs.length, 0, "rien avant le niveau 10, mais les parties comptent");
   await Ads.maybeInterstitial(10);
-  assert.equal(pubs.length, 1);
+  assert.equal(pubs.length, 1, "6 parties déjà jouées : pub dès la fin du niveau 10");
 });
 
 test("interstitielle : le compte des parties et le délai continuent d'un lancement à l'autre", async () => {
