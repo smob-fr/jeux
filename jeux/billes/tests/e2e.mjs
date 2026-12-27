@@ -185,6 +185,26 @@ for (const i of chronos) {
   ok((await resultat()) === "Bravo !", "sans chrono : le niveau est réussi");
   await p.click("#r-accueil");
 }
+// contre la montre : la barre du chrono rétrécit le plateau, qui doit être remesuré (sinon : fantômes en bas, rampes impossibles à toucher)
+{
+  const i = 151, avancer = (s) => p.evaluate((s) => __billes.avancer(s), s);
+  const image = () => p.evaluate(() => new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const c = document.getElementById("plateau"), h = Math.round(c.height * .15);
+    fini({ net: c.height === Math.floor(c.clientHeight * Math.min(devicePixelRatio, 2)), bas: c.getContext("2d").getImageData(0, c.height - h, c.width, h).data.join() });
+  }))));
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  await p.click("#p-ok"); await avancer(-60);
+  const avant = await image();
+  ok(avant.net, "contre la montre : le plateau est mesuré avec la barre du chrono");
+  // on touche là où la case se voit : le dessin est étiré si la taille mémorisée n'est pas celle affichée
+  const vu = await p.evaluate(() => { const c = document.getElementById("plateau"), r = c.getBoundingClientRect(), q = __billes.centre(1, 6);
+    return { x: q.x, y: r.top + (q.y - r.top) * c.clientHeight * Math.min(devicePixelRatio, 2) / c.height }; });
+  await p.mouse.click(vu.x, vu.y); await p.mouse.click(vu.x, vu.y);
+  ok(await p.evaluate(() => __billes.pieces.length === 1 && __billes.pieces[0].y === 6 && __billes.pieces[0].d === -1), "contre la montre : une rampe de la dernière ligne se retourne");
+  await p.click("#lacher"); await resultat(); await p.click("#r-suite"); await p.waitForFunction(() => __billes.chrono);
+  ok((await image()).bas === avant.bas, "contre la montre : aucun fantôme en bas après un nouvel essai");
+  await p.click("#retour");
+}
 // boutique : un lot d'indices acheté (paiement simulé), puis un indice utilisé sans vidéo
 await p.click("#boutique-btn");
 await p.click('[data-buy="billes_indices_s"]');
