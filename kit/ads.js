@@ -12,10 +12,12 @@ import { Stats } from "./stats.js";
 import { ecranPromo } from "./promo.js";
 
 /** Règles de fréquence par défaut des interstitielles. Un jeu peut les ajuster dans jeu.json, sans descendre sous 2 minutes. */
-export const REGLES_INTERSTITIELLE = { toutesLes: 3, delaiMin: 120, aPartirDuNiveau: 4 };
+export const REGLES_INTERSTITIELLE = { toutesLes: 2, delaiMin: 120, aPartirDuNiveau: 3 };
 /** Autopromotion : une interstitielle sur `toutesLes` montre un autre jeu de l'équipe au lieu d'une pub de la régie. */
 export const REGLES_AUTOPROMO = { toutesLes: 3 };
 const CLE_AUTOPROMO = "kit.autopromo";
+/** Compteur des interstitielles, gardé d'un lancement à l'autre (une clé par jeu). */
+const clePubs = () => `kit.pubs.${config().id || "jeu"}`;
 
 let ready = false;
 let canRequestAds = false;
@@ -25,6 +27,7 @@ let lastAdAt = 0;
 let removeAds = false;
 let bannerWanted = false;
 let interstitiellesMontrees = 0;
+let pubsLues = false;
 
 const regles = () => ({ ...REGLES_INTERSTITIELLE, ...(config().interstitielle || {}) });
 const testing = () => config().admob?.test !== false;
@@ -33,6 +36,25 @@ const ids = () => {
   return a[plateforme()] || a.android || {};
 };
 const AdMob = () => plugin("AdMob");
+
+/**
+ * Parties terminées depuis la dernière pub et heure de celle-ci, gardées dans le stockage local : sinon une
+ * relance de l'appli remettait tout à zéro, et un joueur qui joue par petites sessions ne voyait presque
+ * jamais de pub (retour testeur, Mélo Pop, décembre 2026). Relues une fois par lancement.
+ */
+function lirePubs() {
+  if (pubsLues) return;
+  pubsLues = true;
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(clePubs()) || "{}") || {};
+    if (Number.isInteger(v.parties) && v.parties >= 0) gamesSinceAd = Math.max(gamesSinceAd, v.parties);
+    // une heure dans le futur (horloge du téléphone changée) ne doit pas bloquer les pubs
+    if (Number.isFinite(v.derniere) && v.derniere <= Date.now()) lastAdAt = Math.max(lastAdAt, v.derniere);
+  } catch (e) { /* stockage illisible : on repart de zéro */ }
+}
+function ecrirePubs() {
+  try { globalThis.localStorage?.setItem(clePubs(), JSON.stringify({ parties: gamesSinceAd, derniere: lastAdAt })); } catch (e) { /* stockage indisponible */ }
+}
 
 /** Prépare les pubs suivantes. `quoi` : "interstitielle", "recompensee" ou les deux (par défaut). */
 async function preload(quoi) {
@@ -316,11 +338,15 @@ export const Ads = {
    */
   async maybeInterstitial(levelNumber) {
     const r = regles();
-    if (removeAds || !ready || levelNumber < r.aPartirDuNiveau) return false;
+    if (removeAds || !ready) return false;
+    // toutes les parties comptent, dès le niveau 1, mais aucune pub avant `aPartirDuNiveau` :
+    // avec une partie sur 2 dès le niveau 3, les pubs tombent après les niveaux 3, 5, 7…
+    lirePubs();
     gamesSinceAd++;
-    if (gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) return false;
+    if (levelNumber < r.aPartirDuNiveau || gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) { ecrirePubs(); return false; }
     gamesSinceAd = 0;
     lastAdAt = Date.now();
+    ecrirePubs();
     // une fois sur `autopromo.toutesLes` : un autre jeu de l'équipe à la place de la pub de la régie
     const promo = { ...REGLES_AUTOPROMO, ...(config().autopromo || {}) };
     const numero = compterInterstitielle();
@@ -349,7 +375,9 @@ export const Ads = {
       preload();
       redessiner();
     }
+    lirePubs();
     lastAdAt = Date.now(); // évite d'enchaîner avec une interstitielle
+    ecrirePubs();
     Stats.track("ad_reward", { place, completed: ok });
     return ok;
   },
@@ -358,5 +386,5 @@ export const Ads = {
   delaiSecoursInterstitielle: 90000,
 
   /** Remet les compteurs à zéro (tests). */
-  _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; },
+  _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; pubsLues = false; },
 };

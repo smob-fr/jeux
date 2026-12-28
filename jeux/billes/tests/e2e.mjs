@@ -59,7 +59,31 @@ const fermerFiches = async () => {
   if (await p.isVisible("#kit-fenetre.open")) { await p.click('#kit-fenetre [data-act="close"]'); await p.waitForSelector("#kit-fenetre.open", { state: "detached" }).catch(() => {}); await p.waitForTimeout(300); }
   return vues;
 };
+// la pièce tenue reste au-dessus du doigt
+const deplacer = async (de, vers) => {
+  const c = await p.evaluate(([de, [x, y]]) => [__billes.centre(...de), __billes.centre(x, y), __billes.centre(x, y + 1)], [de, vers]);
+  await glisser(c[0], { x: c[1].x, y: c[1].y + (c[2].y - c[1].y) * .8 });
+  await p.waitForTimeout(150);
+};
+const ordre = () => p.evaluate(() => __billes.ordre);
+// à toi l'ordre : toucher une bille en haut échange son tour avec la suivante
+const ordonner = async (n) => {
+  for (let k = 0; k < 6; k++) {
+    const o = await ordre(), i = n.ordre.findIndex((c, j) => c !== o[j]);
+    if (i < 0) return;
+    await toucher(n[o[i]].depart, -1);
+  }
+};
+const reparer = async (n) => {
+  for (const [j, s] of n.solution.entries()) {
+    const o = n.poses[j];
+    if (o.x !== s.x || o.y !== s.y) await deplacer([o.x, o.y], [s.x, s.y]);
+    if (o.d !== s.d) await toucher(s.x, s.y);
+  }
+};
 const poser = async (n, glisse) => {
+  if (n.repare) return reparer(n);
+  if (n.choix) await ordonner(n);
   if (n.poses) {                                                      // tout est posé : toucher une pièce la retourne
     for (const [j, s] of n.solution.entries()) if (n.poses[j].d !== s.d) await toucher(s.x, s.y);
     return;
@@ -130,8 +154,8 @@ ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre"
 await fermerFiches();
 await p.click("#retour");
 // nouveautés du 21/12, du 24/12 et d'après le 100 (aiguillage, deux cadenas, un seul passage, portillon) : mur de portes, ouvrir pour l'autre, piège, tout est posé, rampe de verre, boutons de couleur, inverseur
-const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
-const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n) => n.poses && !n.fiches.length && !n.chrono), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
+const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon", "levier", "canon", "choix", "coulisse", "reparer", "plomb"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
+const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n) => n.poses && !n.fiches.length && !n.chrono), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n) => n.repare === 2), NIVEAUX.findIndex((n, i) => i > 200 && n.classe === "defi"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
 for (const i of sortes) {
   const n = NIVEAUX[i];
   await p.evaluate((i) => __billes.ouvrir(i), i);
@@ -142,8 +166,27 @@ for (const i of sortes) {
   await p.click("#r-accueil");
   await p.waitForSelector("#accueil:not([hidden])");
 }
+// à toi l'ordre : l'ordre de départ rate, l'indice donne le bon ; répare la machine : pas plus de réparations que permis
+{
+  const i = NIVEAUX.findIndex((n) => n.choix), n = NIVEAUX[i];
+  await p.evaluate((i) => __billes.ouvrir(i), i); await fermerFiches();
+  ok((await ordre()).join() === "rouge,bleue,verte" && (await p.textContent("#mode")).includes("tour de départ"), "à toi l'ordre : rouge, bleue, verte au départ");
+  await toucher(n[(await ordre())[0]].depart, -1);
+  ok((await ordre()).join() === "bleue,rouge,verte", "à toi l'ordre : toucher une bille échange son tour avec la suivante");
+  await p.click("#retour");
+  const j = NIVEAUX.findIndex((n) => n.repare === 1), m = NIVEAUX[j], etat = () => p.evaluate(() => __billes.pieces.map((q) => [q.x, q.y, q.d].join()).sort().join(" "));
+  await p.evaluate((j) => __billes.ouvrir(j), j); await fermerFiches();
+  const depart = await etat();
+  await toucher(m.poses[0].x, m.poses[0].y); const un = await etat();
+  await toucher(m.poses[1].x, m.poses[1].y);
+  ok(un !== depart && (await etat()) === un && (await p.textContent("#mode")).startsWith("Plus de réparation"), "répare la machine : une réparation de trop est refusée");
+  await p.click("#vider");
+  ok((await etat()) === depart, "répare la machine : « Vider » remet la machine de départ");
+  await p.click("#retour");
+}
 // contre la montre : plateau caché avant le départ, réussite, temps écoulé, vidéo pour 5 secondes, puis sans chrono
-const chronos = NIVEAUX.map((n, i) => (n.chrono ? i : -1)).filter((i) => i >= 0);
+// (après le 200, deux suffisent : même écran, et verifier-niveaux.cjs contrôle toutes les solutions)
+const chronos = NIVEAUX.map((n, i) => (n.chrono && (i < 200 || i === 202 || i === 392) ? i : -1)).filter((i) => i >= 0);
 for (const i of chronos) {
   await p.evaluate((i) => __billes.ouvrir(i), i);
   if (i === chronos[0]) {
@@ -184,6 +227,26 @@ for (const i of chronos) {
   await poser(n); await p.click("#lacher");
   ok((await resultat()) === "Bravo !", "sans chrono : le niveau est réussi");
   await p.click("#r-accueil");
+}
+// contre la montre : la barre du chrono rétrécit le plateau, qui doit être remesuré (sinon : fantômes en bas, rampes impossibles à toucher)
+{
+  const i = 151, avancer = (s) => p.evaluate((s) => __billes.avancer(s), s);
+  const image = () => p.evaluate(() => new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const c = document.getElementById("plateau"), h = Math.round(c.height * .15);
+    fini({ net: c.height === Math.floor(c.clientHeight * Math.min(devicePixelRatio, 2)), bas: c.getContext("2d").getImageData(0, c.height - h, c.width, h).data.join() });
+  }))));
+  await p.evaluate((i) => __billes.ouvrir(i), i);
+  await p.click("#p-ok"); await avancer(-60);
+  const avant = await image();
+  ok(avant.net, "contre la montre : le plateau est mesuré avec la barre du chrono");
+  // on touche là où la case se voit : le dessin est étiré si la taille mémorisée n'est pas celle affichée
+  const vu = await p.evaluate(() => { const c = document.getElementById("plateau"), r = c.getBoundingClientRect(), q = __billes.centre(1, 6);
+    return { x: q.x, y: r.top + (q.y - r.top) * c.clientHeight * Math.min(devicePixelRatio, 2) / c.height }; });
+  await p.mouse.click(vu.x, vu.y); await p.mouse.click(vu.x, vu.y);
+  ok(await p.evaluate(() => __billes.pieces.length === 1 && __billes.pieces[0].y === 6 && __billes.pieces[0].d === -1), "contre la montre : une rampe de la dernière ligne se retourne");
+  await p.click("#lacher"); await resultat(); await p.click("#r-suite"); await p.waitForFunction(() => __billes.chrono);
+  ok((await image()).bas === avant.bas, "contre la montre : aucun fantôme en bas après un nouvel essai");
+  await p.click("#retour");
 }
 // boutique : un lot d'indices acheté (paiement simulé), puis un indice utilisé sans vidéo
 await p.click("#boutique-btn");

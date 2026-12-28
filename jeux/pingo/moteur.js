@@ -54,7 +54,7 @@ const ELAN = { gain: 1.25, plus: 450 };
 //       nage, très lent (vitesse × PONT.garde, au plus PONT.max) et ne peut plus appuyer pendant PONT.duree secondes ;
 //   "s" phoque qui fait la sieste au fond d'un creux : toucher la neige dessus, il se réveille, « Boum » (vitesse × PHOQUE).
 const PONT = { garde: 0.3, max: 500, duree: 1.8 }, PHOQUE = 0.35;
-// Monde 6 (0.36.0) :
+// Monde 6 (0.37.0) :
 //   "r" boule de neige : quand Pingo arrive en haut de la bosse, elle dévale la descente et s'arrête au fond du creux ;
 //       retomber dessus : elle éclate, « Boum » (vitesse × BOULE). Le brouillard (niveau.brouillard, [x début, x fin])
 //       ne change rien à la physique : il cache seulement la piste à l'écran.
@@ -555,7 +555,7 @@ const EXTRAS = {
   "3-2": { nouveau: "flaque" }, "3-4": { nouveau: "ventDos" }, "3-6": { nouveau: "ventFace" },   // monde 3 (0.33.0)
   "4-1": { nouveau: "bosseElan" }, "4-2": { nouveau: "grandeFlaque" },   // monde 4 (0.34.0)
   "5-2": { nouveau: "pont" }, "5-5": { nouveau: "phoque" },   // monde 5 (0.35.0)
-  "6-2": { nouveau: "brouillard" }, "6-5": { nouveau: "boule" },   // monde 6 (0.36.0)
+  "6-2": { nouveau: "brouillard" }, "6-5": { nouveau: "boule" },   // monde 6 (0.37.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */

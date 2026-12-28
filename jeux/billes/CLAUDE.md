@@ -10,7 +10,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Rampe** : elle envoie la bille en escalier, une case sur le côté et une case vers le bas. La case d'à côté doit être libre
   (bord, bloc, autre pièce, porte fermée ou bille : la bille reste sur la rampe). Les rampes s'enchaînent en diagonale.
 - **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste posée dessus. Dessin : une plaque d'acier vissée aux quatre coins (0.12.0).
-- **Rien ne se traverse**.
+- **Rien ne se traverse** (sauf boutons et inverseur), à l'écran non plus : `outils/traversees.cjs` le contrôle sur chaque niveau.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** (porte violette) : fermée, elle occupe toute sa case et arrête la bille (dessus ou à côté). **Bouton** : l'ouvre
   pour toutes les billes suivantes : elle pâlit en fondu (une demi-seconde), il reste un pointillé et un cadenas ouvert, et on y
@@ -19,7 +19,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une trappe ouverte compte comme libre) : jamais sur la première ligne.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une porte ouverte compte comme libre ; celle à un seul passage se referme derrière la bille qui la traverse en sautant) : jamais sur la première ligne.
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
 - **Mur de portes** (dès le 54, Sébastien 23-24/12, maquette `maquette_murs_de_portes`) : une rangée de blocs sur toute la
@@ -37,6 +37,17 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
   rouge y passerait sans pièce, donc il faut la détourner.
 - **Portillon** (`W`/`M`, dès le 111) : dessiné en « rampe fantôme » (rampe en pointillé déjà penchée, avec charnière ; choix
   de Sébastien le 25/12) ; il laisse tomber la première bille tout droit, puis se rabat et devient une rampe pour les suivantes.
+- **Levier** (`L`, dès le 201) : chaque bille qui passe dessus retourne toutes les **rampes rayées** (`J` droite, `j` gauche), pour
+  les billes suivantes comme pour elle-même.
+- **Canon** (`C` tire à droite, `c` à gauche, dès le 231) : la bille y tombe par le haut (ailleurs il l'arrête) et part tout droit
+  jusqu'au premier obstacle : bord, bloc, pièce du joueur, porte fermée, bille. Là, elle tombe.
+- **Bloc coulissant** (`R`, sa rainure `=`, dès le 291) : heurté de côté, il glisse d'une case dans sa rainure et y reste ; par le dessus,
+  il ne bouge pas.
+- **Bille de plomb** (`plomb: "rouge"`, dès le 361) : elle seule casse les **blocs fissurés** (`F`), qui arrêtent les autres.
+- **À toi l'ordre** (`choix: true`, `ordre` : l'ordre gagnant, dès le 261) : toucher une bille en haut échange son tour avec la suivante.
+  L'ordre habituel ne gagne jamais (vérifié).
+- **Répare la machine** (`poses`, `repare: 1` ou `2`, dès le 326) : tout est posé, 1 ou 2 pièces sont mal placées ou mal tournées ; on ne
+  peut pas en changer plus. `solution` suit l'ordre de `poses`.
 - **Tout est déjà posé** (niveau avec `poses`, stock vide) : 6 ou 7 pièces en place, qu'on ne peut que retourner (pointillé et ⇄) ;
   une seule orientation gagne.
 - Une bille arrêtée reste en place et gêne la suivante.
@@ -70,6 +81,12 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   pièces) ; un sur deux (110, 120… 200) est un défi (trois mécanismes, solution unique, 3 billes, chance ≤ 2 %) ; juste après,
   un niveau pour souffler (25 à 75 %) ; les autres moyens (2 à 34 %) ; grands et maxi plateaux jamais gagnés d'avance.
   Les 11 défis de 21 à 100 suivent la même règle avec les éléments connus à leur niveau.
+- **201 à 400** (`outils/suite.cjs`, 28/12 ; Sébastien : « mixes vraiment tout ce que tu as en stock », « ne fais pas des niveaux trop
+  durs non plus, il faut que les gens puissent passer de niveau en niveau ») : un niveau dur tous les 10 (un sur deux est un défi :
+  3 billes, solution unique, chance ≤ 5 %), toujours un simple juste après ; les autres simples (30 à 85 %) ou moyens (10 à 45 %) ;
+  contre la montre en 3 (203, 213…), tout est posé 208, 228…, grands en 2 et 215, 235…, maxi 206, 226…, à toi l'ordre en 7 dès
+  le 267, réparations en 4 dès le 334. Mécanismes tirés d'une pioche qui se vide avant de se remplir. Les six arrivées (201, 231, 261,
+  291, 326, 361) et 210, 250, 270, 310, 344 sont ceux de la maquette validée (`outils/maquette-201-400.json`).
 - **Difficulté** des autres niveaux à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
@@ -108,25 +125,35 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 ## Fichiers et commandes
 
 - `moteur.js` : simulation pure et recherche de toutes les solutions (navigateur et Node).
+- `trajet.js` : le mouvement dessiné (`trajet()`) et le moment où chaque pièce change d'aspect (`changements()`, `aspect()`). Les
+  formes (`plaque`, `pente`…) suivent les mesures du dessin : **une pièce redessinée ou ajoutée se change aussi ici**.
+- `outils/traversees.cjs` : rejoue ce mouvement et signale toute bille qui entre dans une pièce pleine ; lancé par
+  `verifier-niveaux.cjs` sur tous les niveaux (solution et 25 poses au hasard). **Une nouvelle pièce s'y ajoute**, avant ses niveaux. `rencontres()` met aussi chaque pièce d'après
+  le 200 à côté de chaque autre, dans toutes les cases voisines (Sébastien, 28/12 : « vérifie bien les interactions ») : y ajouter
+  toute nouvelle pièce (`NEUFS`, `AUTRES`). `suite.cjs` écarte tout niveau où quelque chose se traverse.
 - `niveaux.js` : **généré** par `outils/generer-niveaux.cjs` (ne pas modifier à la main) :
   - `plan` affiche la recette de chaque niveau (classe, taille, billes, pièces, éléments) ;
   - `chercher [de] [a]` cherche les niveaux manquants dans `outils/gen/NNN.json` (ignoré par git ; on peut arrêter et
     relancer ; en lancer 4 en parallèle, chacun prend le prochain niveau libre) ; graine par numéro : reproductible ;
   - `assembler` écrit `niveaux.js`. Compter environ 1 h sur 4 cœurs pour 100 niveaux (les grands, maxi et difficiles sont lents).
   Pour changer un niveau : effacer son `gen/NNN.json` (ou changer sa recette), relancer `chercher`, puis `assembler`.
+  Pour ajouter des niveaux sans refaire les anciens : `reprendre` remet d'abord ceux de `niveaux.js` dans `gen/`.
+- `outils/suite.cjs` : plan et construction des niveaux 201 à 400. Il lâche les billes dans un plateau vide et décide de chaque case au
+  moment où une bille y arrive (vide, mécanisme ou pièce) ; il écarte ensuite les niveaux où un élément ne sert pas. Mécanismes
+  posés au hasard sur le plateau : presque rien n'est trouvé. Compter environ 10 minutes sur 4 cœurs pour 200 niveaux.
 - `outils/melanges.cjs` : plan et construction des niveaux 101 à 200 et des défis (combinaisons de mécanismes par numéro, contrôle
   que chacun sert) ; appelé par `generer-niveaux.cjs chercher`, qui met quelques secondes par niveau (quelques minutes
   pour un défi à trois mécanismes).
 - `outils/recherche.cjs` : `chercher`, toutes les solutions en suivant la bille (environ 500 fois plus rapide que
   `resoudreVite`, contrôlé par `verifier-niveaux.cjs`), et `chanceSansReflechir`. **Une règle changée dans `moteur.js` se
-  change aussi ici.** Avec elle, les grands plateaux à 3 billes et des centaines de niveaux de plus sont possibles.
+  change aussi ici**, sauf pour les pièces d'après le 200 et le choix de l'ordre : `rejouer` y cherche en rejouant le moteur lui-même. Avec elle, les grands plateaux à 3 billes et des centaines de niveaux de plus sont possibles.
 - `outils/generateur.cjs` : `construire` (pièces posées sur le trajet du moment, chacune sert) puis `affiner` (ajoute
   des blocs jusqu'à supprimer les solutions plus courtes ou trop nombreuses).
 - `outils/concevoir-essais.cjs <element> [graine]` : cherche des niveaux pour présenter un nouvel élément.
 - `moteur.js › resoudreVite` : toutes les solutions minimales, en ne posant qu'aux cases touchées par le trajet
   (bien plus rapide que `resoudre`, vérifié égal par `verifier-niveaux.cjs`).
 - `index.html` : écrans (accueil, liste, boutique, plateau, fiches « Nouveau ! », résultat), tutoriel, indice, dessin
-  canvas, sons. `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
+  canvas, sons.
 - `outils/verifier-niveaux.cjs` : tous les niveaux (solution, aucune pièce inutile, bascule, tremplin et bouton
   nécessaires, plancher de 3 pièces, fiches), `--tout` compte aussi toutes les solutions (lent).
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes` (`ouvrir(i)`).
@@ -135,6 +162,19 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.13.0 (28/12) : **400 niveaux**. Quatre pièces (levier, canon, bloc coulissant, bille de plomb et blocs fissurés) et deux types de
+  niveau (à toi l'ordre, répare la machine), maquette validée le 28/12. Trouvé en contrôlant toutes les rencontres et corrigé avant
+  de créer les niveaux : saut de tremplin au travers d'un canon, tir de canon au travers d'un tapis, rampe à levier qui se retournait dans
+  la bille, billes empilées dans un canon. Niveaux 1 à 200 inchangés. En réserve pour la suite : pot de peinture, ascenseur, bille
+  endormie, portes jumelles (à montrer en maquette d'abord).
+- 0.12.3 (28/12) : une porte à un seul passage ou un portillon ne se ferme qu'une fois la bille bien passée, même si elle repasse au
+  travers en rebondissant sur un tremplin placé dessous (Sébastien, niveaux 105, 115, 116). Une bille que reçoit une rampe après un saut
+  se pose dessus au lieu de s'y enfoncer, et une porte à cadenas a fini de pâlir quand la bille y entre. Règles, niveaux et
+  solutions inchangés : seul le dessin change. Les boutons se traversent autant de fois qu'on veut (son choix, pas d'anneau).
+- 0.12.2 (27/12) : le tremplin saute à travers une porte à un seul passage encore ouverte, qui se referme derrière la bille (Sébastien,
+  niveau 137 : « la porte est ouverte ! »). Le 137 est ajusté : l'aiguillage, devenu inutile, est une rampe vissée ; sa solution gagne.
+- 0.12.1 (27/12) : niveaux contre la montre, bille fantôme en bas et rampes impossibles à tourner (Sébastien, niveau 152). La barre
+  du chrono rétrécissait le plateau sans qu'il soit remesuré ; `remesurer()` le fait à chaque image et à chaque toucher.
 - 0.12.0 (27/12) : plateau redessiné, règles et niveaux inchangés. Les testeurs ne voyaient pas la limite du haut : cases crème
   à trait fin, barre épaisse en haut avec un trou cerclé de la couleur de chaque bille, tubes au-dessus. Rampe, bascule, verre,
   tremplin et portillon au milieu de leur case (la bille roule au-dessus). Bloc : plaque d'acier vissée aux quatre coins, à la

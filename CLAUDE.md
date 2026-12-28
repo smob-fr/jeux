@@ -109,7 +109,7 @@ Détails, mise en place des comptes et catalogue de chaque jeu : `docs/monetisat
 | Format | Où | Règle |
 |---|---|---|
 | Bannière | menus, carte des niveaux, accueil | **jamais pendant le jeu** (plateau, niveau en cours) : évite les clics accidentels, interdits par AdMob |
-| Interstitielle | entre deux parties, jamais au milieu | plafonnée : à partir du niveau 4, 1 partie terminée sur 3 (Max : à chaque niveau, dès le 1-2), au moins 2 minutes entre deux |
+| Interstitielle | entre deux parties, jamais au milieu | plafonnée : 1 partie terminée sur 2, gagnée ou perdue, comptée dès le niveau 1, aucune avant la fin du niveau 3 (pubs après les niveaux 3, 5, 7…) (Max : à chaque niveau, dès le 1-2), au moins 2 minutes entre deux ; compte gardé d'un lancement à l'autre |
 | Vidéo récompensée | à la demande du joueur | toujours volontaire, récompense annoncée avant (vie, bonus, coups, aide) |
 
 - Consentement RGPD par le formulaire Google UMP au lancement, ATT sur iOS, bouton
@@ -185,6 +185,11 @@ module du kit correspondant.
   réglages. Événements communs `session_start`, `level_start`, `level_win`, `level_fail`, `level_quit` ;
   le kit envoie lui-même `ad_reward`, `ad_interstitial`, `purchase`, `restore`. Rien n'est envoyé par les
   tests automatiques (navigateur piloté). Détail par jeu : `docs/statistiques.md`.
+- **Version** (demande du propriétaire, 27/12) : `jeu.json › version` est affichée sur l'accueil de chaque jeu, et la
+  page d'accueil du site liste les dernières versions en ligne. **Tout changement d'un jeu augmente son numéro**
+  (`jeu.json` et `package.json`) ; un changement du kit augmente celui de tous les jeux en production.
+  `outils/verifier-versions.mjs` bloque la branche, puis la publication, si un numéro a été oublié (documentation
+  et tests ne comptent pas).
 - **Outils de test** : chaque jeu expose un objet de débogage dans la console (`window.__<id>`)
   utilisé par ses tests automatiques.
 

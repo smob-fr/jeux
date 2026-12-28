@@ -191,7 +191,7 @@ for (let i = 1; i <= 10; i++) {
       descente: [5, 6, r2(-0.32), r2(-0.27)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
       altitude: [-8000, 500] }, indulgence: IND, flaque: { garde: 0.3, duree: 1.5 }, flaqueLarge: true, parcoursPropre: true, ...IDENTITES5[id] };
 }
-// Monde 6 (0.36.0, maquette validée) : « Les Hauts Sommets ». Demande du propriétaire : « pas forcément plus dur que le 5, on
+// Monde 6 (0.37.0, maquette validée) : « Les Hauts Sommets ». Demande du propriétaire : « pas forcément plus dur que le 5, on
 // peut garder la difficulté du 5 mais avec des variantes d'obstacles ». Même relief, même vitesse et même marge que le
 // monde 5 ; nouveautés : nappes de brouillard (6-2 : elles cachent la piste à l'écran) et boules de neige (6-5).
 const GRAINES6 = { "6-1": 7389, "6-2": 7461, "6-3": 7470, "6-4": 7395, "6-5": 7390, "6-6": 7560, "6-7": 7527, "6-8": 7389, "6-9": 7580, "6-10": 7694 };

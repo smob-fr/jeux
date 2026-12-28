@@ -23,6 +23,7 @@ module.exports = [
     nom: "Kit : bannière sur les menus, jamais en partie ni en pause",
     async run(page) {
       const v = [];
+      v.push(["version sur l'accueil", await page.isVisible("#accueil-version") && (await page.textContent("#accueil-version")) === `Version ${require("../../jeu.json").version}`]);
       v.push(["kit configuré", await page.evaluate(() => window.Kit && Kit.config().id === "maxjade")]);
       v.push(["pas de bannière sur l'accueil (boutons dessinés sur l'illustration)", !(await banniere(page))]);
       await page.click("#btn-options"); v.push(["bannière dans les options", await banniere(page)]);
@@ -94,12 +95,55 @@ module.exports = [
     },
   },
   {
+    nom: "« Repartir d'ici ? » : réserve, texte du refus (début ou drapeau), vidéo seule sans émeraude, tout tient",
+    async run(page) {
+      const essai = (n, drapeau) => page.evaluate(async ([n, drapeau]) => {
+        const t = __temple; t.playFrom(3); t.progress.amulettes = n;
+        if (t.game.mode === "intro") document.getElementById("btn-intro-suite").click();
+        const R = t.room; if (R.cp || drapeau) R.cp = drapeau ? { x: 3, y: 3, k: 0, on: true } : null;
+        const p = R.player; p.safe = { x: 900, y: p.y }; p.alive = false; t.game.mode = "dead"; t.game.deadT = 31;
+        for (let i = 0; i < 40 && document.getElementById("ecran-relance").hidden; i++) await new Promise((r) => setTimeout(r, 25));
+        const e = document.getElementById("ecran-relance"), s = (id) => document.getElementById(id);
+        const r = { ouvert: !e.hidden, tient: e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth, reserve: s("relance-reserve").textContent,
+          emeraude: !s("btn-relance-amulette").hidden, videoDoree: s("btn-relance-video").classList.contains("p-dore"), non: s("relance-non-lib").textContent };
+        s("btn-relance-non").click(); r.ferme = e.hidden;
+        return r;
+      }, [n, drapeau]);
+      const a = await essai(10, false), b = await essai(0, true), v = [
+        ["ouvert, tient, refermé", [a, b].every((r) => r.ouvert && r.tient && r.ferme)],
+        ["avec émeraudes", a.emeraude && !a.videoDoree && a.reserve === "10 en réserve"], ["sans émeraude", !b.emeraude && b.videoDoree],
+        ["depuis le début", a.non.endsWith("depuis le début")], ["depuis le drapeau", b.non.endsWith("depuis le drapeau")]];
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") + " " + JSON.stringify([a, b]) : "tout répond" };
+    },
+  },
+  {
+    nom: "Autres écrans : boutique, avis, résultats, vidéo, fin de niveau, introduction et fin du jeu tiennent sans défiler",
+    async run(page) {
+      const v = [];
+      const tient = async (id) => v.push([id, await page.$eval("#ecran-" + id, (e) => !e.hidden && e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)]);
+      await page.evaluate(() => { const p = __temple.progress; [1, 2, 3, 4].forEach((i) => { p.stats[i] = { morts: 10 * i, essais: 3, fini: 1, temps: 40 }; }); });
+      await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]"); await tient("boutique");
+      await page.click("#btn-video-amulette"); await tient("pub"); await page.click("#btn-pub-annuler"); await page.click("#btn-retour-boutique");
+      await page.click("#btn-stats"); await tient("stats");
+      v.push(["3 niveaux, le plus dur en tête", await page.$$eval("#stats-pires li", (l) => l.length === 3 && l[0].textContent.endsWith("40 chutes"))]);
+      await page.click("#btn-retour-stats"); await page.click("#ecran-options [data-avis]");
+      await page.click("#ecran-avis label:has(#r-dur)"); v.push(["ressenti choisi", await page.$eval("#r-dur", (e) => e.checked)]); await tient("avis");
+      await page.evaluate(() => { __temple.playFrom(19); __temple.game.mode = "play"; __temple.montrerRecit(); }); await tient("recit");
+      v.push(["nom du niveau", (await page.textContent("#recit-surtitre")).startsWith("1-20 · ")]);
+      await page.evaluate(() => { window.__sansNouveautes = false; __temple.progress.intros = {}; __temple.playFrom(20); }); await tient("intro");
+      await page.evaluate(() => { __temple.showEnd(); }); await tient("fin");
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : "tout tient" };
+    },
+  },
+  {
     nom: "Kit : boutique (achat simulé d'émeraudes, pack unique, « Sans pub »)",
     async run(page) {
       const v = [];
       await page.click("#btn-options"); await page.click("#ecran-options [data-boutique]");
-      const offres = await page.$$eval("#offres-payantes [data-produit]", (b) => b.map((x) => x.textContent.trim()));
-      v.push(["4 offres aux prix de la grille", offres.join("|") === "3,99 €|0,99 €|1,99 €|4,99 €"]);
+      const offres = await page.$$eval("#offres-payantes [data-produit] i", (b) => b.map((x) => x.textContent.trim()));
+      v.push(["4 offres aux prix de la grille", offres.join("|") === "0,99 €|4,99 €|1,99 €|3,99 €"]);
       const avant = (await progres(page)).amulettes || 0;
       await page.click('[data-produit="maxjade_amulettes_10"]');
       v.push(["écran d'achat simulé", await visible(page, "ecran-achat")]);

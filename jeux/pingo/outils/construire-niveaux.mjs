@@ -447,7 +447,7 @@ function construire(id, plan) {
       console.log(`  ${id} : parcours parfait dans ${[...touches].map((z) => z[0]).join("")}, retiré(s)`);
       pfPoissons = R.parfait({ ...niveau, monde: 0, numero: 0, poissons: {} }, { largeur: 160, prevoir: true, auSol: false, geste: true, boum: plan.parcours || plan.crescendo ? 2000 : 0 });
     }
-    // brouillard (monde 6, 0.36.0) : plan.brouillard nappes, chacune autour d'un obstacle (pont, phoque, flaque, boule), sinon
+    // brouillard (monde 6, 0.37.0) : plan.brouillard nappes, chacune autour d'un obstacle (pont, phoque, flaque, boule), sinon
     // d'une bosse d'élan, réparties sur le niveau : de 1 100 px avant lui à 400 px après. Rien ne change pour la physique.
     if (plan.brouillard && niveau.zones) {
       const obs = niveau.zones.filter((z) => "ensr".includes(z[0])), autres = niveau.zones.filter((z) => z[0] === "o");

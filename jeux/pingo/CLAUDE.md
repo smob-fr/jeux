@@ -433,7 +433,7 @@ Demande du propriétaire (« Maquette monde 5 », puis « Ok développe ») : en
   partout (31,7 à 37,2 s, au plus 1,4 s de retard sur le parcours parfait, pour 2 à 2,5 s de marge). Les joueurs avec 0,1 / 0,2 s
   de retard au sol tombent dans 0 à 3 ponts ou sur un phoque et sont rattrapés partout (entre 10 et 33 s).
 
-### Monde 6 : les Hauts Sommets, brouillard et boules de neige (0.36.0)
+### Monde 6 : les Hauts Sommets, brouillard et boules de neige (0.37.0)
 
 Demande du propriétaire (« Maquette monde 6 », puis « Pas forcément un niveau plus dur que le 5, on peut garder la difficulté
 du 5 mais avec des variantes d'obstacles », puis « Ok développe »).
@@ -641,7 +641,7 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.36.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -667,7 +667,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Prototype · version 0.36.0 », lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.37.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et

@@ -5,6 +5,7 @@
 // perdu), reprise de l'ancien record, statistiques. Code de sortie 1 en cas d'échec.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { resolve, dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -45,6 +46,8 @@ await p.waitForTimeout(1500);
 /* ---------- accueil ---------- */
 const x0 = await p.evaluate(() => __pingo.p.x);
 ok(x0 > 0 && (await etat()) === "menu" && (await p.isVisible("#accueil")), `accueil : le pingouin glisse tout seul derrière (x = ${Math.round(x0)})`);
+const version = JSON.parse(readFileSync(new URL("../jeu.json", import.meta.url), "utf8")).version;
+ok((await p.isVisible("#version")) && (await p.textContent("#version")) === "Version " + version, `accueil : version ${version} affichée`);
 ok((await p.textContent("#sansfin-info")).includes("123"), "ancien record (pingo.best) repris : « " + (await p.textContent("#sansfin-info")) + " »");
 
 /* ---------- sans fin ---------- */

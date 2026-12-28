@@ -132,6 +132,11 @@ npm test                           # build, régénère les niveaux (levels.js d
 - **Menu Options** (`#ecran-options`, maquette validée) : même cadre, interrupteurs à gauche (son, statistiques anonymes),
   quatre tuiles à droite (boutique, mes résultats, comment jouer, avis), liens et version en bas. La carte des mondes s'ouvre
   par « Jouer » sur l'accueil. Les règles sont dans la fiche `#ecran-aide`.
+- **« Repartir d'ici ? »** (`#ecran-relance`, maquette validée) : même cadre, compte à rebours en cercle. Le refus dit d'où Max
+  recommence vraiment : « depuis le début », ou « depuis le drapeau » s'il en a passé un.
+- **Tous les autres écrans** ont le même cadre (maquettes validées) : `.pause.cadre` pour les grands (boutique, avis, résultats,
+  fin du jeu), `.pause.simple` pour les petits (fin de niveau, introduction, vidéo, achat simulé, quitter). Tuiles de la boutique :
+  textes courts dans `jeu.json › produits › court`. Un nouvel écran reprend ces classes, avec `p-or`, `p-bois`, `p-second` et `p-aide`.
 
 ## Écarts avec les conventions communes (à décider avec le propriétaire)
 

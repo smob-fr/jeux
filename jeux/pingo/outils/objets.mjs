@@ -15,7 +15,7 @@
 //   retombe en glisse parfaite) ; flaques plus larges (opts.flaqueLarge : de 300 px avant le point bas à 330 px après).
 // Monde 5 (0.35.0) : pont de neige fragile (« n ») et phoque qui fait la sieste (« s ») au fond d'un creux de descente,
 //   placés comme les flaques (là où retombent les sauts trop courts, jamais le bon joueur).
-// Monde 6 (0.36.0) : boule de neige (« r ») : elle dévale la descente et s'arrête au fond du creux, un peu plus haut
+// Monde 6 (0.37.0) : boule de neige (« r ») : elle dévale la descente et s'arrête au fond du creux, un peu plus haut
 //   dans la descente qu'un phoque (de 200 px avant le point bas à 60 px après).
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
