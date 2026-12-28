@@ -71,6 +71,8 @@
   #main { position: fixed; font-size: 44px; z-index: 4; pointer-events: none; animation: tape .9s ease-in-out infinite; }
   @keyframes tape { 50% { transform: translate(5px, 10px); } }
   @media (prefers-reduced-motion: reduce) { #main { animation: none; } }
+  #mode { font-size: 15px; line-height: 1.3; text-align: center; padding: 8px 14px; border-radius: 12px; background: rgba(18, 36, 49, .75); max-width: 420px; }
+  #mode.non { background: #8e2b1d; }
 </style>
 </head>
 <body>
@@ -106,6 +108,7 @@
   </div>
   <div id="chrono" hidden><span>Pose !</span><div id="jauge"><i></i></div><b id="c-reste"></b></div>
   <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
+  <div id="mode" hidden></div>
   <div id="stock"></div>
   <button id="lacher">Lâcher !</button>
 </main>
@@ -265,9 +268,30 @@ function majIndices() {
   $("nb-indices").textContent = save.indices ? String(save.indices) : "";
   $("b-indices").textContent = `💡 Tes indices : ${save.indices}`;
 }
+/* ---------- après le 200 : ordre de départ au choix, et machine à réparer ---------- */
+let refus = 0;
+const aPoser = () => (niveau.poses || []).map((p, i) => (niveau.repare ? { ...p, o: { x: p.x, y: p.y, d: p.d, i } } : { ...p, bloque: true }));
+const changee = (p) => !!p.o && (p.x !== p.o.x || p.y !== p.o.y || p.d !== p.o.d);
+const nbChangees = () => pieces.filter(changee).length;
+function majMode() {
+  const m = $("mode"); m.hidden = !niveau.repare && !niveau.choix; m.classList.toggle("non", !!refus);
+  if (niveau.choix) m.textContent = "Touche une bille en haut pour changer son tour de départ.";
+  if (niveau.repare) m.textContent = refus ? "Plus de réparation : remets d'abord une pièce à sa place." : `Réparations : ${nbChangees()} / ${niveau.repare}. Touche une pièce pour la retourner, glisse-la pour la déplacer.`;
+}
+/** La bille touchée échange son tour avec la suivante. */
+function changerOrdre(c) {
+  const o = niveau.ordre.slice(), i = o.indexOf(c), j = (i + 1) % o.length;
+  if (j) [o[i], o[j]] = [o[j], o[i]]; else o.unshift(o.pop());
+  niveau.ordre = o; note(560, .07);
+}
+/** Repose la pièce tenue, si le nombre de réparations le permet ; sinon elle revient d'où elle vient. */
+function reposer(p, g) {
+  if (changee(p) && nbChangees() >= niveau.repare) { refus = 1; note(170, .15, .2, "triangle"); pieces.push({ ...g.piece, x: g.origine[0], y: g.origine[1] }); }
+  else { refus = 0; pieces.push(p); note(620, .07); }
+}
 const nbBilles = (n) => B.COULEURS.filter((c) => n[c]).length;
 function ouvrir(i) {
-  num = i; niveau = N[i]; pieces = (niveau.poses || []).map((p) => ({ ...p, bloque: true })); chute = null; etat = "pose";
+  num = i; niveau = N[i].choix ? { ...N[i], ordre: B.COULEURS.filter((c) => N[i][c]) } : N[i]; pieces = aPoser(); refus = 0; chute = null; etat = "pose";
   choisie = B.TYPES.find((t) => niveau.stock[t]) || "rampe";
   $("resultat").hidden = true; ecran("jeu");
   $("titre").textContent = `Niveau ${i + 1}${niveau.nom ? " · " + niveau.nom : ""}`;
@@ -337,6 +361,21 @@ const FICHES = {
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "O", "0,2": "r", "1,2": "#", "2,2": "T" } }), pieces: [] },
   piege: { titre: "Attention aux pièges", texte: "Beaucoup de portes et deux boutons, mais tous ne servent pas : un bouton ouvre une porte qui ne mène nulle part de bon. À toi de trouver les seules portes à ouvrir.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,1": "O", "0,2": "r", "1,2": "Q", "2,2": "T", "1,0": "P" } }), pieces: [] },
+  levier: { titre: "Le levier", texte: "Chaque bille qui passe dessus retourne toutes les rampes rayées jaune et noir. La bille suivante part donc de l'autre côté.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 0 }, fixes: { "0,1": "L", "1,2": "J" } }), pieces: [],
+    puis: { niveau: demoNiveau({ h: 4, bleue: { depart: 1, arrivee: 2 }, fixes: { "0,1": "L", "1,2": "J" } }), pieces: [] } },
+  canon: { titre: "Le canon", texte: "La bille y tombe par le haut. Il la tire tout droit, jusqu'au premier obstacle : un bord, un bloc ou une de tes pièces. Là, elle tombe. À toi de placer l'obstacle.",
+    niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 4 }, fixes: { "0,1": "C" } }), pieces: [],
+    puis: { niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 2 }, fixes: { "0,1": "C" } }), pieces: [{ x: 3, y: 1, type: "rampe", d: 1 }] } },
+  coulisse: { titre: "Le bloc coulissant", texte: "Une bille qui le heurte de côté le pousse d'une case dans sa rainure, puis continue. Il reste là où elle l'a laissé, et peut gêner la bille suivante. Par le dessus, il ne bouge pas.",
+    niveau: demoNiveau({ l: 4, h: 4, rouge: { depart: 0, arrivee: 1 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "1,1": "R", "2,1": "=" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
+  plomb: { titre: "La bille de plomb", texte: "La bille grise cerclée de sa couleur est en plomb : elle casse les blocs fissurés, par le dessus ou par le côté. Pour les autres billes, ce sont des blocs. Le plomb ouvre donc la voie.",
+    niveau: demoNiveau({ h: 4, plomb: "rouge", rouge: { depart: 1, arrivee: 1 }, bleue: { depart: 0, arrivee: 1 }, fixes: { "1,2": "F", "0,0": "D" } }), pieces: [],
+    puis: { niveau: demoNiveau({ h: 4, bleue: { depart: 1, arrivee: 1 }, fixes: { "1,2": "F" } }), pieces: [] } },
+  choix: { titre: "À toi l'ordre", texte: "Ici, tu décides quelle bille part en premier. Touche une bille en haut du plateau pour changer son numéro. L'ordre de départ habituel ne marche pas.",
+    niveau: demoNiveau({ ordre: ["verte", "rouge", "bleue"], rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
+  reparer: { titre: "Répare la machine", texte: "Toutes les pièces sont déjà posées, mais la machine est mal réglée. Tu n'as droit qu'à quelques réparations : retourner une pièce ou la déplacer. Lâche les billes pour voir ce qui cloche.",
+    niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 1 } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
   bouton: { titre: "Le bouton et la porte", texte: "La porte violette fermée arrête les billes. Une bille qui passe sur le bouton violet l'ouvre pour toutes : la porte disparaît, on passe par tous les côtés.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "0,2": "O", "2,1": "T" } }), pieces: [] },
 };
@@ -367,6 +406,7 @@ function majStock() {
     $("stock").classList.toggle("trois", B.TYPES.filter((x) => niveau.stock[x]).length > 2);
     b.querySelector("span").textContent = `${NOM_PIECE[t]} × ${reste(t)}`;
   }
+  majMode();
   $("lacher").disabled = etat !== "pose";
   $("vider").disabled = etat !== "pose" || !!tuto;
   $("aide").disabled = etat !== "pose" || !!montre;
@@ -418,6 +458,7 @@ function caseDe(cx, cy) {
 cv.addEventListener("pointerdown", (e) => {
   if (etat !== "pose") return;
   const [x, y] = caseDe(e.clientX, e.clientY);
+  if (niveau.choix && y < 0) { const c = B.COULEURS.find((k) => niveau[k] && niveau[k].depart === x); if (c) changerOrdre(c); return; }
   if (tuto) {
     const s = niveau.solution[0];
     if (x !== s.x || y !== s.y || tuto > 2) return;
@@ -435,7 +476,7 @@ cv.addEventListener("pointerdown", (e) => {
   if (p && p.indice) { note(220, .08); return; }      // posée par un indice : elle reste
   if (p) {
     pieces.splice(pieces.indexOf(p), 1);
-    glisse = { piece: { type: p.type, d: p.d }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false, dy: ecart(e) };
+    glisse = { piece: { type: p.type, d: p.d, ...(p.o ? { o: p.o } : {}) }, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, origine: [x, y], bouge: false, dy: ecart(e) };
   } else if (libre(x, y) && reste(choisie) > 0) {
     pieces.push({ x, y, type: choisie, d: 1 }); note(660);
   }
@@ -455,6 +496,12 @@ function lacherDoigt(e) {
     const s = niveau.solution[0];
     if (g.bouge && x === s.x && y === s.y) poserGuide();
     return;
+  }
+  if (niveau.repare) {
+    if (!g.bouge) reposer({ ...g.piece, x: g.origine[0], y: g.origine[1], d: -g.piece.d }, g);
+    else if (libre(x, y)) reposer({ ...g.piece, x, y }, g);
+    else pieces.push({ ...g.piece, x: g.origine[0], y: g.origine[1] });
+    return majStock();
   }
   if (g.origine && !g.bouge) {          // simple toucher : droite → gauche → retirée
     if (g.piece.d === 1) pieces.push({ x: g.origine[0], y: g.origine[1], type: g.piece.type, d: -1 });
@@ -482,7 +529,7 @@ function poserGuide() {
 const BONUS = 5, SANS_CHRONO = 3;        // secondes gagnées par une vidéo ; échecs avant de pouvoir jouer sans chrono
 let montre = null, essais = 0, bonus = 0, gagneEn = 0;   // montre : { t0, duree, tic } ; gagneEn : temps mis (0 : sans chrono)
 const nbStock = () => Object.values(niveau.stock).reduce((a, b) => a + b, 0);
-function vider() { pieces = (niveau.poses || []).map((p) => ({ ...p, bloque: true })); glisse = null; chute = null; }
+function vider() { pieces = aPoser(); glisse = null; chute = null; }
 /** Montre le plateau sans chrono (vrai), ou le cache en attendant le départ (faux). */
 function sansChrono(oui) {
   $("pret").hidden = oui; $("chrono").hidden = true;
@@ -567,7 +614,7 @@ function finChute() {
   } else {
     K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
+    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
     const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
@@ -592,6 +639,7 @@ const memePiece = (a, b) => a.x === b.x && a.y === b.y && a.type === b.type && a
 function indice() {
   if (etat !== "pose" || tuto) return;
   const s = niveau.solution.find((s) => !pieces.some((p) => memePiece(p, s)));
+  if (!s && niveau.choix && niveau.ordre.join() !== N[num].ordre.join()) { niveau.ordre = N[num].ordre.slice(); return note(660); }
   if (!s) { K.informer("Tout est en place", "Les pièces des indices sont posées : lâche les billes !"); return; }
   if (save.indices > 0) { save.indices--; persist(); return placerIndice(s); }
   K.fenetre(`<div class="kit-fenetre-icone">💡</div><h2>Un indice ?</h2>
@@ -606,6 +654,11 @@ function indice() {
   });
 }
 function placerIndice(s) {
+  if (niveau.repare) {                                  // la bonne réparation ; les mauvaises sont annulées
+    const S = niveau.solution, i = S.indexOf(s);
+    pieces = pieces.map((p) => (p.o.i === i || memePiece(p, S[p.o.i]) ? { ...p, x: S[p.o.i].x, y: S[p.o.i].y, d: S[p.o.i].d, indice: p.indice || p.o.i === i } : { ...p, x: p.o.x, y: p.o.y, d: p.o.d }));
+    refus = 0; note(660, .15); return majStock();
+  }
   const deja = pieces.find((p) => p.bloque && p.x === s.x && p.y === s.y);
   if (deja) { deja.d = s.d; deja.indice = true; majStock(); return; }
   // ce qui gêne s'en va : la pièce posée sur sa case, puis, s'il n'en reste plus de ce type, une pièce mal placée
@@ -740,6 +793,75 @@ function dessinerTuyau(c, t, s, cx, cy) {          // un tuyau gris : entonnoir 
   boite(c, sx - s * .34, bas - s * .16, s * .68, s * .16, s * .04, degrade(c, bas - s * .16, bas, "#c3ccd2", "#5b666e"));
   c.fillStyle = "#1c2226"; c.beginPath(); c.ellipse(sx, bas, s * .25, s * .05, 0, 0, 7); c.fill();
   c.restore();
+}
+/* ----- nouveautés après le 200 (maquette validée par Sébastien le 28/12) ----- */
+/** Le levier : un socle rayé et un manche qui bascule. sens de 1 (repos) à -1. */
+function dessinerLevier(c, x, y, s, sens) {
+  c.save(); c.translate(x, y + s * .26); c.save(); c.rotate(-sens * .55); ombre(c, s);
+  boite(c, -s * .035, -s * .34, s * .07, s * .36, s * .03, "#6b757d"); rond(c, 0, -s * .36, s * .085, "#d7261e"); c.restore();
+  c.save(); ombre(c, s); c.beginPath(); c.roundRect(-s * .34, 0, s * .68, s * .16, s * .05); c.fillStyle = "#ffcf2e"; c.fill(); c.restore();
+  rayures(c, -s * .34, 0, s * .68, s * .16, s * .05, s); c.restore();
+}
+function rayures(c, x, y, w, h, r, s) {
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.clip(); c.fillStyle = "#26211c";
+  for (let k = x - h; k < x + w + h; k += s * .2) { c.beginPath(); c.moveTo(k, y + h); c.lineTo(k + s * .1, y + h); c.lineTo(k + s * .1 + h, y); c.lineTo(k + h, y); c.fill(); }
+  c.restore();
+}
+/** Rampe à levier : rayée jaune et noir, vissée ; pente de -1 (gauche) à 1 (droite). */
+function dessinerRampeLevier(c, x, y, s, pente) {
+  c.save(); c.translate(x, y); c.rotate(pente * .3); c.save(); ombre(c, s); boite(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, "#ffcf2e"); c.restore();
+  rayures(c, -s * .47, -s * .04, s * .94, s * .14, s * .07, s);
+  c.strokeStyle = "#26211c"; c.lineWidth = s * .02; c.beginPath(); c.roundRect(-s * .47, -s * .04, s * .94, s * .14, s * .07); c.stroke();
+  vis(c, 0, s * .03, s * .065); c.restore();
+}
+/** Le canon : un entonnoir en haut, le fût vers la droite (d = 1) ou la gauche ; u : temps depuis le tir. */
+function dessinerCanon(c, x, y, s, d, u) {
+  const recul = u < .3 ? Math.sin(u / .3 * Math.PI) * .07 : 0;
+  if (u < .6) for (const [a, b, r] of [[.62, 0, .13], [.78, -.1, .1], [.8, .1, .11], [.95, 0, .08]]) { c.globalAlpha = 1 - u / .6; rond(c, x + d * s * (a + u * .3), y + s * b * (1 + u), s * r * (1 + u * 1.5), "#fff"); c.globalAlpha = 1; }
+  c.save(); c.translate(x - d * recul * s, y); c.scale(d, 1);
+  c.save(); ombre(c, s);
+  c.fillStyle = degrade(c, -s * .46, -s * .2, "#8b97a1", "#4a555e"); c.beginPath(); c.moveTo(-s * .4, -s * .46); c.lineTo(s * .34, -s * .46); c.lineTo(s * .22, -s * .18); c.lineTo(-s * .28, -s * .18); c.fill();
+  boite(c, -s * .1, -s * .27, s * .56, s * .54, s * .05, degrade(c, -s * .27, s * .27, "#6d7983", "#39434b", "#1f262b"));
+  rond(c, -s * .08, 0, s * .32, degrade(c, -s * .32, s * .32, "#7b8791", "#39434b", "#1f262b"));
+  boite(c, s * .36, -s * .32, s * .12, s * .64, s * .04, degrade(c, -s * .32, s * .32, "#e8b84a", "#a0701a"));
+  c.restore();
+  c.fillStyle = "#14181b"; c.beginPath(); c.ellipse(-s * .03, -s * .45, s * .33, s * .05, 0, 0, 7); c.fill();
+  c.fillStyle = "#ffd257"; c.beginPath(); c.moveTo(s * .02, -s * .11); c.lineTo(s * .22, 0); c.lineTo(s * .02, s * .11); c.fill();
+  rond(c, -s * .1, s * .34, s * .13, "#7a4a22"); rond(c, -s * .1, s * .34, s * .05, "#e8b84a"); c.restore();
+}
+/** La rainure où glisse le bloc : on passe devant. */
+function dessinerRainure(c, x, y, s, g, d) {
+  const L = x - s * (g ? .5 : .4), R = x + s * (d ? .5 : .4), r = s * .07, rr = [g ? 0 : r, d ? 0 : r, d ? 0 : r, g ? 0 : r];
+  c.fillStyle = "#b98a58"; c.beginPath(); c.roundRect(L, y - s * .1, R - L, s * .2, rr); c.fill();
+  c.fillStyle = "#6e4a2a"; c.beginPath(); c.roundRect(L, y - s * .06, R - L, s * .12, rr); c.fill();
+}
+function dessinerCoulissant(c, x, y, s) {
+  const a = s * .46;
+  c.save(); ombre(c, s); boite(c, x - a, y - a, a * 2, a * 2, s * .1, "#8a4a1c"); c.restore();
+  boite(c, x - a + s * .025, y - a + s * .025, a * 2 - s * .05, a * 2 - s * .05, s * .085, degrade(c, y - a, y + a, "#f3b684", "#d07f45", "#a9592a"));
+  c.fillStyle = "#fff4e0"; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + k * s * .34, y); c.lineTo(x + k * s * .17, y - s * .14); c.lineTo(x + k * s * .17, y + s * .14); c.fill(); }
+  boite(c, x - s * .2, y - s * .04, s * .4, s * .08, 0, "#fff4e0");
+}
+/** Le bloc fissuré ; u : temps depuis qu'il est cassé (-1 : entier). */
+function dessinerFissure(c, x, y, s, u) {
+  if (u >= 0) {
+    const v = Math.min(1, u / .45);
+    for (const [a, b, r] of [[-.25, -.2, .13], [.24, -.22, .11], [-.3, .15, .1], [.28, .18, .14], [0, .25, .1], [.05, -.3, .09]]) {
+      c.save(); c.globalAlpha = 1 - v * .8; c.translate(x + s * a * (1 + v * .55), y + s * (b + v * v * .22)); c.rotate(v * 3 * a * 4); boite(c, -s * r, -s * r, s * r * 1.7, s * r * 1.5, s * .03, "#a79a8b"); c.restore();
+    }
+    return;
+  }
+  const a = s * .46; c.save(); ombre(c, s); boite(c, x - a, y - a, a * 2, a * 2, s * .08, "#7f7468"); c.restore();
+  boite(c, x - a + s * .025, y - a + s * .025, a * 2 - s * .05, a * 2 - s * .05, s * .07, degrade(c, y - a, y + a, "#d9cfc2", "#b3a797", "#948777"));
+  c.strokeStyle = "#3c332a"; c.lineWidth = s * .035; c.lineJoin = "round"; c.lineCap = "round";
+  for (const l of [[[-.08, -.44], [.03, -.22], [-.1, -.05], [.06, .12], [-.04, .28], [.05, .44]], [[-.1, -.05], [-.28, .02], [-.44, -.06]], [[.06, .12], [.24, .06], [.3, .2], [.44, .18]], [[.03, -.22], [.22, -.3]]]) { c.beginPath(); l.forEach(([p, q], i) => (i ? c.lineTo(x + p * s, y + q * s) : c.moveTo(x + p * s, y + q * s))); c.stroke(); }
+}
+/** La bille de plomb : grise, cerclée de sa couleur, avec son signe. */
+function dessinerPlomb(c, x, y, couleur, r) {
+  c.fillStyle = "rgba(30,12,0,.3)"; c.beginPath(); c.ellipse(x + r * .18, y + r * .8, r * .85, r * .3, 0, 0, 7); c.fill();
+  rond(c, x, y, r, COUL[couleur][1]);
+  const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r * .8); g.addColorStop(0, "#c9d0d5"); g.addColorStop(.5, "#6a747c"); g.addColorStop(1, "#2b3237");
+  rond(c, x, y, r * .76, g); c.fillStyle = "#fff"; signe(c, couleur, x, y, r * .36);
 }
 /** Une vis à fente, tournée de a. */
 function visPlaque(c, x, y, r, a) {
@@ -913,12 +1035,15 @@ function scene(c, n, v) {
   const inv = etape ? (f > .7 ? z : etape).inverse : false;
   const tapis = (x, y) => "<>".includes(n.fixes[B.cle(x, y)] || "#");
   for (const [x, y, t] of fixes) {
-    if (t === "#" || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
+    if ("#FCc".includes(t) || t[0] === "E" || t[0] === "S") continue;   // blocs et tuyaux passent devant les billes
     if (t === "T") { const T = (a, b) => n.fixes[B.cle(a, b)] === "T", deux = Object.values(n.fixes).includes("K") ? (vue ? vue.coups : 0) : -1;
       dessinerTrappe(c, cx(x), cy(y), s, vue ? vue.violette : 0, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1), PAL.violet, deux); }
     else if (t === "Q") { const T = (a, b) => n.fixes[B.cle(a, b)] === "Q"; dessinerTrappe(c, cx(x), cy(y), s, vue ? vue.orange : 0, T(x - 1, y), T(x + 1, y), T(x, y - 1), T(x, y + 1), PAL.orange); }
     else if (t === "O") dessinerBouton(c, cx(x), cy(y), s, !!vue && vue.appuiViolet);
     else if (t === "P") dessinerBouton(c, cx(x), cy(y), s, !!vue && vue.appuiOrange, PAL.orange);
+    else if (t === "L") dessinerLevier(c, cx(x), cy(y), s, vue ? vue.penche : 1);
+    else if (t === "J" || t === "j") dessinerRampeLevier(c, cx(x), cy(y), s, (t === "J" ? 1 : -1) * (vue ? vue.penche : 1));
+    else if (t === "R" || t === "=") { const R = (a) => "R=".includes(n.fixes[B.cle(a, y)] || "#"); dessinerRainure(c, cx(x), cy(y), s, R(x - 1), R(x + 1)); }
     else if (t === "I") dessinerInverseur(c, cx(x), cy(y), s, inv ? 1 : 0);
     else if (t === "A" || t === "a") dessinerPiece(c, { type: "bascule", d: vue ? vue.bascule(B.cle(x, y)) : t === "A" ? 1 : -1 }, cx(x), cy(y), s, true);
     else if (t === "K") dessinerBouton(c, cx(x), cy(y), s, !!vue && vue.appuiViolet);
@@ -951,9 +1076,12 @@ function scene(c, n, v) {
       px = cx(b.x); py = cy(b.y) - s * .24 * Math.min(1, Math.max(0, (-.3 - b.y) / .75)); angle = b.angle;   // du tube au plateau
       if (fin && !v.anim.r.etapes.at(-1).billes[i].fini) arretees.push([px, py]);
     }
-    dessinerBille(c, px, py, k, s * .25, angle);
+    if (n.plomb === k) dessinerPlomb(c, px, py, k, s * .25); else dessinerBille(c, px, py, k, s * .25, angle);
   });
   for (const [x, y, t] of fixes) if (t === "#") dessinerBloc(c, cx(x), cy(y), s);
+    else if (t === "F") dessinerFissure(c, cx(x), cy(y), s, vue ? vue.brise(B.cle(x, y)) : -1);
+    else if (t === "C" || t === "c") dessinerCanon(c, cx(x), cy(y), s, t === "C" ? 1 : -1, vue ? vue.tir(B.cle(x, y)) : 9);
+  fixes.filter((f) => f[2] === "R").forEach(([x, y], j) => dessinerCoulissant(c, cx(vue ? vue.bloc(j, x) : x), cy(y), s));
   for (const t of Object.values(B.tuyaux(n).t)) dessinerTuyau(c, t, s, cx, cy);
   for (const [px, py] of arretees) {                   // bille arrêtée : on la signale
     rond(c, px + s * .24, py - s * .26, s * .17, "#fff"); c.fillStyle = "#c4201a";
@@ -969,8 +1097,8 @@ function scene(c, n, v) {
     c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
     c.fillStyle = "rgba(255,255,255,.9)"; signe(c, k, x, y + s * .36, s * .1);
     const tx = cx(n[k].depart), ty = oh - s * 1.27;
-    rond(c, tx, ty, s * .19, "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * .27}px sans-serif`;
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(i + 1), tx, ty + s * .01);
+    rond(c, tx, ty, s * (n.ordre ? .25 : .19), n.ordre ? "#ffd257" : "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * (n.ordre ? .36 : .27)}px sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String((n.ordre ? n.ordre.indexOf(k) : i) + 1), tx, ty + s * .01);
   });
 }
 
@@ -1022,6 +1150,11 @@ function dessiner(maintenant) {
     ctx.strokeStyle = "#e0950c"; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.roundRect(OX + p.x * C + 2, OY + p.y * C + 2, C - 4, C - 4, 10); ctx.stroke(); ctx.setLineDash([]);
   }
+  // machine à réparer : une pièce changée est cerclée de vert, sa place d'origine reste en pointillé
+  if (!chute) for (const p of pieces) if (changee(p)) {
+    ctx.lineWidth = 3; ctx.strokeStyle = "#1f9a48"; ctx.beginPath(); ctx.roundRect(OX + p.x * C + 3, OY + p.y * C + 3, C - 6, C - 6, 10); ctx.stroke();
+    if (p.x !== p.o.x || p.y !== p.o.y) { ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(90,56,34,.6)"; ctx.beginPath(); ctx.roundRect(OX + p.o.x * C + 6, OY + p.o.y * C + 6, C - 12, C - 12, 10); ctx.stroke(); ctx.setLineDash([]); }
+  }
   // case éclairée du tutoriel
   if (tuto === 1 || tuto === 2) {
     const s = niveau.solution[0];
@@ -1063,7 +1196,7 @@ $("boutique-btn").onclick = () => boutique("accueil");
 $("b-retour").onclick = () => { if (retourBoutique === "jeu" && etat !== "accueil") { $("boutique").hidden = true; ecran("jeu"); majStock(); } else accueil(); };
 $("retour").onclick = accueil;
 $("r-accueil").onclick = () => apresPartie(accueil);
-$("vider").onclick = () => { if (etat === "pose") { pieces = pieces.filter((p) => p.indice || p.bloque); majStock(); } };
+$("vider").onclick = () => { if (etat === "pose") { pieces = niveau.repare ? aPoser() : pieces.filter((p) => p.indice || p.bloque); refus = 0; majStock(); } };
 $("lacher").onclick = lacher;
 $("indice").onclick = indice;
 $("f-ok").onclick = fermerFiche;
@@ -1092,7 +1225,7 @@ K.Store.init(K.Boutique.surSansPub);
 window.__billes = {
   get etat() { return etat; }, get chrono() { return !!montre; }, avancer: (s) => { if (montre) montre.t0 -= s * 1000; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
   centre: (x, y) => { remesurer(); const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
-  ouvrir: (i) => ouvrir(i),
+  ouvrir: (i) => ouvrir(i), get ordre() { return niveau.ordre; },
 };
 accueil();
 requestAnimationFrame(dessiner);
