@@ -15,6 +15,8 @@
 //   retombe en glisse parfaite) ; flaques plus larges (opts.flaqueLarge : de 300 px avant le point bas à 330 px après).
 // Monde 5 (0.35.0) : pont de neige fragile (« n ») et phoque qui fait la sieste (« s ») au fond d'un creux de descente,
 //   placés comme les flaques (là où retombent les sauts trop courts, jamais le bon joueur).
+// Monde 6 (0.36.0) : boule de neige (« r ») : elle dévale la descente et s'arrête au fond du creux, un peu plus haut
+//   dans la descente qu'un phoque (de 200 px avant le point bas à 60 px après).
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
 export function candidats(points, finX, opts = {}) {
@@ -49,6 +51,7 @@ export function candidats(points, finX, opts = {}) {
     // monde 5 : pont de neige (« n », toute la crevasse au fond du creux) et phoque (« s », juste au point bas)
     n: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 260, P[c][0] + 300]); } return l; }).filter(dans),
     s: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 90, P[c][0] + 110]); } return l; }).filter(dans),
+    r: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 200, P[c][0] + 60]); } return l; }).filter(dans),
     // bosse d'élan : la descente de chaque bosse, de la crête au creux suivant
     o: cretes.filter((c) => c + 1 < P.length).map((c) => [P[c][0] + 30, P[c + 1][0]]).filter(dans),
     d: descentes.flatMap(([k, j]) => { const a = P[cretes[k]][0], b = P[cretes[j]][0], m = (a + b) / 2; return [[a, b], [a, m], [m, b]]; }).filter(dans),
