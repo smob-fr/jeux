@@ -10,7 +10,7 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Rampe** : elle envoie la bille en escalier, une case sur le côté et une case vers le bas. La case d'à côté doit être libre
   (bord, bloc, autre pièce, porte fermée ou bille : la bille reste sur la rampe). Les rampes s'enchaînent en diagonale.
 - **Bloc** : la bille bute contre son côté ; tombée par le dessus, elle reste posée dessus. Dessin : une plaque d'acier vissée aux quatre coins (0.12.0).
-- **Rien ne se traverse**.
+- **Rien ne se traverse** (sauf boutons et inverseur), à l'écran non plus : `outils/traversees.cjs` le contrôle sur chaque niveau.
 - **Bascule** : comme une rampe, mais elle pivote quand une bille la quitte.
 - **Trappe** (porte violette) : fermée, elle occupe toute sa case et arrête la bille (dessus ou à côté). **Bouton** : l'ouvre
   pour toutes les billes suivantes : elle pâlit en fondu (une demi-seconde), il reste un pointillé et un cadenas ouvert, et on y
@@ -108,6 +108,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 ## Fichiers et commandes
 
 - `moteur.js` : simulation pure et recherche de toutes les solutions (navigateur et Node).
+- `trajet.js` : le mouvement dessiné (`trajet()`) et le moment où chaque pièce change d'aspect (`changements()`, `aspect()`). Les
+  formes (`plaque`, `pente`…) suivent les mesures du dessin : **une pièce redessinée ou ajoutée se change aussi ici**.
+- `outils/traversees.cjs` : rejoue ce mouvement et signale toute bille qui entre dans une pièce pleine ; lancé par
+  `verifier-niveaux.cjs` sur tous les niveaux (solution et 25 poses au hasard). **Une nouvelle pièce s'y ajoute**, avant ses niveaux.
 - `niveaux.js` : **généré** par `outils/generer-niveaux.cjs` (ne pas modifier à la main) :
   - `plan` affiche la recette de chaque niveau (classe, taille, billes, pièces, éléments) ;
   - `chercher [de] [a]` cherche les niveaux manquants dans `outils/gen/NNN.json` (ignoré par git ; on peut arrêter et
@@ -126,7 +130,7 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - `moteur.js › resoudreVite` : toutes les solutions minimales, en ne posant qu'aux cases touchées par le trajet
   (bien plus rapide que `resoudre`, vérifié égal par `verifier-niveaux.cjs`).
 - `index.html` : écrans (accueil, liste, boutique, plateau, fiches « Nouveau ! », résultat), tutoriel, indice, dessin
-  canvas, sons. `trajet()` transforme les étapes du moteur en un mouvement continu (la bille roule, elle ne remonte jamais).
+  canvas, sons.
 - `outils/verifier-niveaux.cjs` : tous les niveaux (solution, aucune pièce inutile, bascule, tremplin et bouton
   nécessaires, plancher de 3 pièces, fiches), `--tout` compte aussi toutes les solutions (lent).
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes` (`ouvrir(i)`).
@@ -135,6 +139,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.12.3 (28/12) : une porte à un seul passage ou un portillon ne se ferme qu'une fois la bille bien passée, même si elle repasse au
+  travers en rebondissant sur un tremplin placé dessous (Sébastien, niveaux 105, 115, 116). Une bille que reçoit une rampe après un saut
+  se pose dessus au lieu de s'y enfoncer, et une porte à cadenas a fini de pâlir quand la bille y entre. Règles, niveaux et
+  solutions inchangés : seul le dessin change. Les boutons se traversent autant de fois qu'on veut (son choix, pas d'anneau).
 - 0.12.2 (27/12) : le tremplin saute à travers une porte à un seul passage encore ouverte, qui se referme derrière la bille (Sébastien,
   niveau 137 : « la porte est ouverte ! »). Le 137 est ajusté : l'aiguillage, devenu inutile, est une rampe vissée ; sa solution gagne.
 - 0.12.1 (27/12) : niveaux contre la montre, bille fantôme en bas et rampes impossibles à tourner (Sébastien, niveau 152). La barre

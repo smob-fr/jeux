@@ -91,6 +91,13 @@ if (NIVEAUX.length !== 200) echecs++;
   console.log(mal.length ? `✗ contre la montre : niveaux ${mal.join(", ")}` : `✓ contre la montre : ${NIVEAUX.filter((n) => n.chrono).length} niveaux`);
   if (mal.length) echecs++;
 }
+// le dessin : aucune bille ne traverse une pièce pleine, avec la solution et des poses au hasard (Sébastien, 28/12)
+{
+  const { controler } = require("./traversees.cjs"), vus = NIVEAUX.map((n, i) => [i + 1, controler(n, i + 1)]).filter(([, l]) => l.length);
+  for (const [i, l] of vus) { const x = l.sort((a, b) => b.de - a.de)[0]; console.log(`✗ niveau ${i} : la bille traverse « ${x.piece} » en ${x.case} à ${x.t} s (${x.de} case), pose ${JSON.stringify(x.pose)}`); }
+  if (!vus.length) console.log("✓ aucune bille ne traverse une pièce fermée (solution et 25 poses au hasard par niveau)");
+  echecs += vus.length;
+}
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
