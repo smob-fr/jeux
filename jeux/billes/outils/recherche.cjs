@@ -4,6 +4,8 @@
 // choisit « vide » ou une pièce, et la case ne change plus ensuite. Une bille arrêtée ou tombée dans le mauvais trou
 // coupe tout de suite la branche. Environ 500 fois plus rapide que B.resoudreVite, mêmes solutions minimales (contrôlé
 // par verifier-niveaux.cjs). Les règles sont celles de moteur.js : toute règle changée là-bas se change ici.
+// Exception : un niveau qui a une pièce d'après le 200 (levier, canon, bloc coulissant, bloc fissuré) ou un ordre de départ
+// passe par `rejouer`, qui interroge moteur.js lui-même. Plus lent, mais aucune règle à recopier.
 const B = require("../moteur.js");
 const TYPES = B.TYPES;                     // rampe, bascule, tremplin, verre
 const [RAMPE, BASCULE, TREMPLIN, VERRE] = [0, 1, 2, 3];
@@ -17,6 +19,7 @@ const code = (type, d) => 2 + 2 * type + (d > 0 ? 1 : 0);
  * → { solutions, noeuds, coupe } ; coupe : une limite a été atteinte, la liste peut être incomplète.
  */
 function chercher(niveau, stock = niveau.stock, options = {}) {
+  if (niveau.ordre || Object.values(niveau.fixes || {}).some((v) => /^[LJjCcR=F]$/.test(v))) return rejouer(niveau, stock, options);
   const { l, h } = niveau, N = l * h, fixes = new Array(N).fill(""), corps = new Uint8Array(N), depart = new Int8Array(N);
   const tubes = B.tuyaux(niveau), index = (k) => { const [x, y] = k.split(",").map(Number); return y * l + x; };
   for (const [k, v] of Object.entries(niveau.fixes || {})) {
@@ -116,6 +119,29 @@ function chercher(niveau, stock = niveau.stock, options = {}) {
   return { solutions, noeuds, coupe };
 }
 
+/** Même recherche, avec moteur.js pour seule règle : il s'arrête (`sonde`) dès qu'une bille atteint une case dont on n'a pas
+ *  encore décidé ce qu'elle contient ; on essaie alors « vide » puis chaque pièce, et on relance. */
+function rejouer(niveau, stock, options) {
+  const niv = { ...niveau, _tuyaux: B.tuyaux(niveau) }, base = options.base || [], pose = [...base], solutions = [];
+  const reste = Object.fromEntries(TYPES.map((t) => [t, stock[t] || 0])), max = options.max ?? TYPES.reduce((a, t) => a + reste[t], 0);
+  const limite = options.limite || 3e6, maxSol = options.maxSol || Infinity;
+  let noeuds = 0, coupe = false;
+  (function essayer(vides) {
+    if (coupe) return;
+    if (++noeuds > limite) { coupe = true; return; }
+    const r = B.simuler(niv, pose, true, { vides: new Set(vides), billes: options.billes || 0, fait: 0 });
+    if (r.perdu) return;
+    if (!r.question) { solutions.push(pose.slice(base.length).map((p) => ({ ...p }))); if (solutions.length >= maxSol) coupe = true; return; }
+    const [x, y] = r.question;
+    if (pose.length - base.length < max) for (const type of TYPES) for (const d of reste[type] > 0 ? [1, -1] : []) {
+      reste[type]--; pose.push({ x, y, type, d }); essayer(vides); pose.pop(); reste[type]++;
+      if (coupe) return;
+    }
+    essayer([...vides, B.cle(x, y)]);
+  })([]);
+  return { solutions, noeuds, coupe };
+}
+
 /** Garde les solutions sans pièce inutile (aucune partie de la pose ne gagne déjà). */
 function minimales(niveau, solutions) {
   return solutions.filter((s) => {
@@ -133,7 +159,7 @@ const ECHANTILLON = 40;
  * (Sébastien, 26/12 : les anciens défis, à solution unique, étaient « plus simples que les autres » ; 10 sur 12 étaient à 1.)
  */
 function chanceSansReflechir(niveau, limite = 3e5) {
-  const couleurs = B.COULEURS.filter((c) => niveau[c]);
+  const couleurs = (niveau.ordre || B.COULEURS).filter((c) => niveau[c]);
   let coupe = false;
   const regler = (k, base, stock) => {
     if (k === couleurs.length) return 1;
@@ -157,4 +183,4 @@ function chanceSansReflechir(niveau, limite = 3e5) {
   return { chance, coupe };
 }
 
-module.exports = { chercher, minimales, chanceSansReflechir };
+module.exports = { chercher, rejouer, minimales, chanceSansReflechir };

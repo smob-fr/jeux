@@ -2,7 +2,8 @@
 const B = require("../moteur.js");
 const NIVEAUX = require("../niveaux.js");
 const { estDefi, CHRONO } = require("./generer-niveaux.cjs");
-const R = require("./recherche.cjs"), M = require("./melanges.cjs");
+const R = require("./recherche.cjs"), M = require("./melanges.cjs"), S = require("./suite.cjs");
+const TOTAL = 400;
 const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
 /** Existe-t-il une solution (avec au plus `max` pièces) ? */
@@ -27,6 +28,19 @@ const verifierPose = (n, i) => {
   if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « tout est posé »${pb.length ? " — " + pb.join(", ") : ""}`);
   echecs += pb.length;
 };
+/** Répare la machine : perdu au départ, au plus `repare` pièces changées dans la solution, pas moins, et peu de réparations possibles. */
+const verifierReparer = (n, i) => {
+  const pb = [], change = n.solution.filter((s, j) => ["x", "y", "d"].some((c) => s[c] !== n.poses[j][c])).length;
+  const un = n.poses.flatMap((_, j) => S.changements(n, n.poses, j)).filter((p) => B.simuler(n, p, true).gagne).length;
+  if (B.simuler(n, n.poses).gagne) pb.push("gagné sans rien réparer");
+  if (!B.simuler(n, n.solution).gagne) pb.push("la solution enregistrée échoue");
+  if (n.solution.some((s, j) => s.type !== n.poses[j].type)) pb.push("solution et pièces posées ne correspondent pas");
+  if (change !== n.repare) pb.push(`${change} pièce(s) changée(s) au lieu de ${n.repare}`);
+  if (n.repare === 1 ? un > 2 : un) pb.push(`${un} façon(s) de gagner avec une seule réparation`);
+  if (n.poses.length < 3) pb.push("trop peu de pièces posées");
+  if (pb.length || TOUT) console.log(`${pb.length ? "✗" : "✓"} niveau ${i + 1} « répare la machine »${pb.length ? " — " + pb.join(", ") : ""}`);
+  echecs += pb.length;
+};
 /** Niveau piège : → le bouton piège ("O" ou "P"), que ne touche aucune solution, si l'autre bouton est nécessaire. */
 const verifierPiege = (n) => {
   const sols = R.chercher(n).solutions;
@@ -35,6 +49,7 @@ const verifierPiege = (n) => {
   return sols.length && faux.length === 1 && ["O", "P"].some((o) => o !== faux[0] && touches.has(o)) ? faux[0] : null;
 };
 const verifier = (n, i) => {
+  if (n.repare) return verifierReparer(n, i);
   if (n.poses) return verifierPose(n, i);
   const pb = [], k = nbPieces(n);
   if (B.simuler(n, []).gagne) pb.push("gagné sans rien poser");
@@ -66,6 +81,9 @@ const verifier = (n, i) => {
   { const c = ou("K"); if (c && nb(avec(c, null))) pb.push("le bouton à deux coups n'est pas nécessaire"); }
   { const c = ou("U"); if (c && nb(avec(c, "#"))) pb.push("la porte à un seul passage n'est pas nécessaire"); }
   for (const v of ["W", "M"]) { const c = ou(v); if (c && (nb(avec(c, null)) || nb(avec(c, v === "W" ? "D" : "G")))) pb.push("le portillon ne sert pas comme portillon"); }
+  // nouveautés d'après le 200 : sans levier, sans canon… plus de solution ; à toi l'ordre : l'ordre de départ ne gagne jamais
+  if (i >= 200) for (const [c, m] of S.variantes(n)) if ("LJjCcRF".includes(n.fixes[c]) && gagnable(m)) pb.push(`l'élément ${n.fixes[c]} en ${c} n'est pas nécessaire`);
+  if (n.choix && gagnable({ ...n, ordre: B.COULEURS })) pb.push("à toi l'ordre : l'ordre de départ gagne");
   if (i >= 19 && k < 3) pb.push("moins de 3 pièces après le niveau 19");
   if (n.classe === "defi" && (k < 4 || !estDefi(i + 1))) pb.push("défi trop court ou mal placé");
   if (n.classe === "defi" && Object.values(B.simuler(n, []).raisons).includes("ok")) pb.push("défi : une bille tombe seule dans son trou");
@@ -81,8 +99,8 @@ const verifier = (n, i) => {
 };
 const t0 = Date.now();
 NIVEAUX.forEach(verifier);
-console.log(`${NIVEAUX.length === 200 ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-if (NIVEAUX.length !== 200) echecs++;
+console.log(`${NIVEAUX.length === TOTAL ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+if (NIVEAUX.length !== TOTAL) echecs++;
 // contre la montre : aux numéros prévus, un temps tenable, jamais à côté d'un défi
 {
   const mal = NIVEAUX.map((n, i) => i + 1).filter((k) => { const n = NIVEAUX[k - 1];
@@ -98,14 +116,22 @@ if (NIVEAUX.length !== 200) echecs++;
   if (!vus.length) console.log("✓ aucune bille ne traverse une pièce fermée (solution et 25 poses au hasard par niveau)");
   echecs += vus.length;
 }
+// chaque nouvelle pièce à côté de chaque autre, dans toutes les cases voisines (Sébastien, 28/12)
+{
+  const { essais, problemes } = require("./traversees.cjs").rencontres(50);
+  for (const x of problemes) console.log(`✗ ${x.paire} : ${x.de} case en ${x.case} à ${x.t} s, ${JSON.stringify({ niveau: x.niveau, pieces: x.pieces })}`);
+  if (!problemes.length) console.log(`✓ rencontres entre les nouvelles pièces et les autres : ${essais} plateaux, aucune bille dans une case prise`);
+  echecs += problemes.length;
+}
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
 const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
-  "P": "boutons", "Q": "boutons", "I": "inverseur", "A": "aiguillage", "a": "aiguillage", "K": "deuxcoups", "U": "unpassage", "W": "portillon", "M": "portillon" };
+  "P": "boutons", "Q": "boutons", "I": "inverseur", "A": "aiguillage", "a": "aiguillage", "K": "deuxcoups", "U": "unpassage", "W": "portillon", "M": "portillon",
+  "L": "levier", "J": "levier", "j": "levier", "C": "canon", "c": "canon", "R": "coulisse", "F": "plomb" };
 const FICHE_PIECE = {};
 NIVEAUX.forEach((n, i) => {
   const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe").map((t) => FICHE_PIECE[t] || t),
-    ...(n.poses || []).map((p) => p.type).filter((t) => t !== "rampe"), n.poses && "orienter", n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
+    ...(n.poses || []).map((p) => p.type).filter((t) => t !== "rampe"), n.poses && (n.repare ? "reparer" : "orienter"), n.choix && "choix", n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
   for (const f of n.fiches) vues.add(f);
   for (const e of ici) if (!vues.has(e)) { console.log(`✗ niveau ${i + 1} : « ${e} » apparaît sans fiche`); echecs++; vues.add(e); }
 });
@@ -127,11 +153,21 @@ const exacte = [16, 23, 35, 47, 53, 59, 61, 71, 77, 85, 93, 100, 102, 105, 110].
 console.log(`${exacte.length ? "✗" : "✓"} recherche exacte = recherche du moteur${exacte.length ? " : niveaux " + exacte.map((i) => i + 1).join(", ") : ""}`);
 if (exacte.length) echecs++;
 // après le 100 : les nouvelles pièces partout, et souvent mélangées (Sébastien, 26/12)
-const nouvelles = NIVEAUX.slice(100).map((n) => new Set(Object.values(n.fixes).map((v) => ({ A: "A", a: "A", K: "K", U: "U", W: "W", M: "W" })[v]).filter(Boolean)).size);
+const nouvelles = NIVEAUX.slice(100, 200).map((n) => new Set(Object.values(n.fixes).map((v) => ({ A: "A", a: "A", K: "K", U: "U", W: "W", M: "W" })[v]).filter(Boolean)).size);
 const avecUne = nouvelles.filter((k) => k >= 1).length, avecDeux = nouvelles.filter((k) => k >= 2).length;
 const varie = avecUne >= 65 && avecDeux >= 35;
 console.log(`${varie ? "✓" : "✗"} niveaux 101 à 200 : ${avecUne} avec une nouvelle pièce, ${avecDeux} avec au moins deux`);
 if (!varie) echecs++;
+// 201 à 400 : tout se mélange (Sébastien, 28/12 : « il faut que tu mixes vraiment tout ce que tu as en stock »), et on passe de
+// niveau en niveau : jamais deux niveaux durs de suite, un niveau simple juste après
+{
+  const suite = NIVEAUX.slice(200), sortes = (n) => new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), n.choix && "choix", n.repare && "reparer"].filter(Boolean));
+  const neufs = suite.filter((n) => ["levier", "canon", "coulisse", "plomb", "choix", "reparer"].some((e) => sortes(n).has(e))).length, deux = suite.filter((n) => sortes(n).size >= 2).length;
+  const absents = [...new Set(Object.values(ELEMENTS))].filter((e) => suite.filter((n) => sortes(n).has(e)).length < 8);
+  const durs = suite.map((n, i) => ["d", "defi"].includes(n.classe) && i + 201).filter(Boolean), bien = neufs >= 90 && deux >= 100 && !absents.length && durs.every((n) => n % 10 === 0) && !suite.some((n, i) => i % 10 === 0 && n.classe !== "f");
+  console.log(`${bien ? "✓" : "✗"} niveaux 201 à 400 : ${neufs} avec une nouveauté, ${deux} avec au moins deux éléments, ${durs.length} durs${absents.length ? ", trop rares : " + absents.join(", ") : ""}`);
+  if (!bien) echecs++;
+}
 // nouveaux éléments
 const trajetDe = (n, p = []) => B.simuler({ l: 5, h: 5, fixes: {}, ...n }, p).etapes.map((e) => e.billes.map((b) => b.x + "," + b.y + (b.arret ? "!" + b.arret : "")).join("|")).join(" ");
 for (const [nom, obtenu, attendu] of [
@@ -153,6 +189,15 @@ for (const [nom, obtenu, attendu] of [
   ["rampe de verre : elle se brise après une bille", trajetDe({ fixes: { "2,0": "G" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 } }, [{ x: 1, y: 1, type: "verre", d: -1 }]).split(" ").slice(-5).join(" "), "0,5|1,1 0,5|1,2 0,5|1,3 0,5|1,4 0,5|1,5"],
   ["bouton orange : il n'ouvre que la porte orange", B.simuler({ l: 3, h: 4, fixes: { "0,1": "P", "1,2": "Q", "2,2": "T" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }, []).arrets.verte || "", "trappe"],
   ["inverseur : il retourne les tapis", trajetDe({ fixes: { "1,1": "I", "1,2": ">" }, rouge: { depart: 1, arrivee: 0 } }), "1,-1 1,0 1,1 1,2 0,2 0,3 0,4 0,5"],
+  ["levier : il retourne les rampes rayées pour la bille suivante", trajetDe({ fixes: { "0,1": "L", "3,2": "J" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 3, arrivee: 2 } }).split(" ").at(-1), "0,5|2,5"],
+  ["rampe à levier : sans levier touché, elle garde son sens", trajetDe({ fixes: { "0,1": "L", "3,2": "J" }, bleue: { depart: 3, arrivee: 4 } }).split(" ").at(-1), "4,5"],
+  ["canon : tout droit jusqu'à l'obstacle, puis chute", trajetDe({ fixes: { "0,1": "C", "3,1": "#" }, rouge: { depart: 0, arrivee: 2 } }), "0,-1 0,0 0,1 1,1 2,1 2,2 2,3 2,4 2,5"],
+  ["canon : une pièce du joueur l'arrête aussi", trajetDe({ fixes: { "0,1": "C" }, rouge: { depart: 0, arrivee: 3 } }, [{ x: 2, y: 1, type: "rampe", d: 1 }]), "0,-1 0,0 0,1 1,1 1,2 1,3 1,4 1,5"],
+  ["bloc coulissant : poussé d'une case, il y reste", trajetDe({ fixes: { "1,1": "R", "2,1": "=" }, rouge: { depart: 0, arrivee: 1 }, bleue: { depart: 2, arrivee: 2 } }, [{ x: 0, y: 1, type: "rampe", d: 1 }]), "0,-1|2,-1 0,0|2,-1 0,1|2,-1 1,2|2,-1 1,3|2,-1 1,4|2,-1 1,5|2,-1 1,5|2,0 1,5|2,0!bloc"],
+  ["bloc coulissant : par le dessus, il ne bouge pas", trajetDe({ fixes: { "1,1": "R", "2,1": "=" }, rouge: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,0!bloc"],
+  ["bille de plomb : elle casse le bloc fissuré, la suivante passe", trajetDe({ fixes: { "1,2": "F" }, plomb: "rouge", rouge: { depart: 1, arrivee: 1 } }).split(" ").at(-1), "1,5"],
+  ["bloc fissuré : une bille ordinaire s'arrête dessus", trajetDe({ fixes: { "1,2": "F" }, rouge: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,1 1,1!fissure"],
+  ["à toi l'ordre : la verte part en premier", trajetDe({ ordre: ["verte", "rouge", "bleue"], rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }).split(" ")[1], "0,-1|1,-1|2,0"],
   ["tremplin : saut par-dessus un bloc", trajetDe({ fixes: { "2,2": "#" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
 ]) {
   console.log(`${obtenu === attendu ? "✓" : "✗"} ${nom}`);
