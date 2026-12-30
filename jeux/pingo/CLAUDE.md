@@ -84,10 +84,13 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   5,1 km sans balises), débutant 2,4 à 4,9 km. À l'écran (`drawBalises`) : arche de bois, panneau « BALISE N » rouge puis vert,
   deux lanternes ; bandeau « Balise N dans … m » ; « Balise N ! La banquise recule » et étincelles dorées ; chaque balise change
   le ciel (`skySansFin` : jour, couchant, nuit polaire, aube, soleil de minuit, glacier, puis on recommence).
-  **« Repartir de la balise N »** sur l'écran « Plouf ! », une fois par partie (état gardé au passage de la balise,
-  `g.sauver()`, puis `g.repartirBalise(e)` : la banquise repart loin derrière) ; sinon « Recommencer du début ». Record de
+  **« ▶ Repartir de la balise N »** sur l'écran « Plouf ! », une fois par partie, **contre une vidéo récompensée** (demande
+  du propriétaire ; `Kit.Ads.rewarded("balise")`, `Kit.Ads.init()` au lancement, simulée dans le navigateur, identifiants
+  de test de `jeu.json`). Vidéo fermée avant la fin ou absente : pas de reprise, « Réessayer la vidéo ». Sans le kit
+  (fichier ouvert directement) : reprise gratuite. État gardé au passage de la balise (`g.sauver()`, puis
+  `g.repartirBalise(e)` : la banquise repart loin derrière) ; l'autre choix est « Recommencer du début ». Record de
   balises : `save.bestBalises`, affiché sous « Sans fin » à l'accueil. Statistiques : `run_end` (`balises`, `reprise`),
-  `run_restart`. Plus tard, la reprise pourrait devenir une vidéo récompensée.
+  `run_restart`, et `ad_reward` (`place: "balise"`, envoyé par le kit).
 - **Arrivée** (aventure) : drapeau à damier à la longueur du niveau, puis du plat et l'igloo.
 - `creerPartie({ calcul })` : partie de calcul (robots, Plume, concurrents) sans poissons ni banquise ; `{ rejeu }` : sans banquise ;
   `sauver()` / `restaurer()` : état complet (poissons compris) pour les robots.
@@ -745,7 +748,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 - Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 6 mondes, 60 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
-- Pas encore de pubs, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
+- Une seule pub : la vidéo récompensée « Repartir de la balise » du sans fin. Pas encore de bannières, d'interstitielles, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
 - Les seuils d'étoiles (30 % / 60 %) sont à confirmer avec de vrais joueurs : les robots ne visent pas
   les poissons et font souvent une seule étoile.
 

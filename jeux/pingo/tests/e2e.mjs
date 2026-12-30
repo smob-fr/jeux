@@ -74,6 +74,11 @@ await p.waitForFunction(() => __pingo.state === "over", null, { timeout: 120000 
 await p.waitForSelector("#over:not([hidden])");
 ok((await p.isVisible("#b-balise")) && (await p.textContent("#again")) === "Recommencer du début", "fin de partie : « Repartir de la balise » proposé");
 await p.click("#b-balise");
+await p.waitForSelector(".kit-pub"); await p.click(".kit-pub button");   // vidéo fermée tout de suite : pas de reprise
+await p.waitForTimeout(200);
+ok((await etat()) === "over" && (await p.textContent("#b-balise")).includes("Réessayer la vidéo"), "« Repartir de la balise » : vidéo récompensée fermée avant la fin, pas de reprise");
+await p.evaluate(() => { Kit.Ads.simulateur.pub = async () => true; });   // vidéo regardée jusqu'au bout
+await p.click("#b-balise"); await p.waitForTimeout(200);
 ok((await etat()) === "play" && (await p.evaluate(() => __pingo.g.p.x >= Pingo.baliseX(1) && __pingo.g.p.x - __pingo.g.meltX > 4000)), "« Repartir de la balise » : on repart de la balise 1, la banquise loin derrière");
 await p.evaluate(() => { __pingo.g.meltX = __pingo.g.p.x; });
 await p.waitForSelector("#over:not([hidden])");

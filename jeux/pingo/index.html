@@ -466,6 +466,7 @@ const stats = (event, props) => { if (K) K.Stats.track(event, props); };
 let runs = 0, runT0 = 0;
 if (K) {
   K.Stats.init({ data: save, enregistrer: persist, build: K.config().version });
+  K.Ads.init();   // vidéo récompensée « Repartir de la balise » (0.38.0) ; simulée dans le navigateur
   $("version").textContent = "Version " + K.config().version;   // pour savoir quelle version on joue
   const btn = $("stats-btn");
   const maj = () => { btn.hidden = !K.Stats.disponible; btn.textContent = "Statistiques anonymes : " + (save.stats !== false ? "activées" : "coupées"); };
@@ -581,7 +582,7 @@ let tuto = null;
 // Vue de côté (choisie par le propriétaire, 08/12) : chaque concurrent sur sa ligne de collines, en
 // arrière-plan. (Une vue de derrière en perspective a été essayée en 0.11.0 : on y lisait mal les bosses.)
 let course = null;
-let derniereBalise = null, baliseReprise = false;   // sans fin : état gardé à la dernière balise ; « Repartir » déjà utilisé
+let derniereBalise = null, baliseReprise = false, pubEnCours = false;   // sans fin : état gardé à la dernière balise ; « Repartir » déjà utilisé
 const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige: "#a66bff" };
 
 function demarrerMoteur(opts) {
@@ -3048,7 +3049,7 @@ function perdu() {
     $("s-best").innerHTML = record ? '<span class="record">Nouveau record !</span>' : `Record : ${nf(save.best)} m · ${save.bestBalises} balise${save.bestBalises > 1 ? "s" : ""}`;
     // « Repartir de la balise » : une fois par partie
     const b = $("b-balise"); b.hidden = !(derniereBalise && !baliseReprise);
-    if (!b.hidden) b.textContent = `Repartir de la balise ${derniereBalise.n}`;
+    if (!b.hidden) b.innerHTML = `▶ Repartir de la balise ${derniereBalise.n}<small>${K ? "Regarde une courte vidéo" : "Gratuit (sans le kit)"}</small>`;
     $("again").textContent = derniereBalise && !baliseReprise ? "Recommencer du début" : "Rejouer";
     $("over-menu").textContent = "Accueil";
   }
@@ -3133,9 +3134,22 @@ const retourNiveau = () => { if (niveauEnCours && !niveauEnCours.monde) { ecran 
 $("b-quitter").onclick = () => { Sound.clic(); retourNiveau(); };
 $("again").onclick = () => { Sound.clic(); recommencer(); };
 // Sans fin : repartir de la dernière balise passée (une fois par partie), la banquise loin derrière
-$("b-balise").onclick = () => {
-  if (!derniereBalise || baliseReprise) return;
-  Sound.clic(); baliseReprise = true;
+// contre une vidéo récompensée (demande du propriétaire), regardée jusqu'au bout ; sinon on reste sur « Plouf ! »
+$("b-balise").onclick = async () => {
+  if (!derniereBalise || baliseReprise || pubEnCours) return;
+  Sound.clic();
+  if (K) {
+    pubEnCours = true; $("b-balise").disabled = true;
+    const ok = await K.Ads.rewarded("balise").catch(() => false);
+    pubEnCours = false; $("b-balise").disabled = false;
+    if (ecran !== "fin" || baliseReprise) return;
+    if (!ok) {
+      $("over-text").textContent = "Pas de vidéo regardée jusqu'au bout : pas de reprise cette fois.";
+      $("b-balise").innerHTML = `▶ Repartir de la balise ${derniereBalise.n}<small>Réessayer la vidéo</small>`;
+      return;
+    }
+  }
+  baliseReprise = true;
   g.repartirBalise(derniereBalise.e);
   chute = null; particles = []; chunks = []; hold = false;
   seaY = g.terrain.h(g.meltX) - 80; camera.x = g.p.x - W * camera.fx / camera.scale;
