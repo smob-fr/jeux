@@ -7,7 +7,7 @@
 // Exception : un niveau qui a une pièce d'après le 200 (levier, canon, bloc coulissant, bloc fissuré) ou un ordre de départ
 // passe par `rejouer`, qui interroge moteur.js lui-même. Plus lent, mais aucune règle à recopier.
 const B = require("../moteur.js");
-const TYPES = B.TYPES;                     // rampe, bascule, tremplin, verre
+const TYPES = B.TYPES;                     // rampe, bascule, tremplin, verre, mur (le mur ne sert qu'avec un canon, donc dans `rejouer`)
 const [RAMPE, BASCULE, TREMPLIN, VERRE] = [0, 1, 2, 3];
 const PORTES = ["r", "b", "v"];            // dans l'ordre de B.COULEURS
 const INCONNUE = 0, VIDE = 1;              // état d'une case ; une pièce : 2 + 2 × type + (1 si vers la droite)
@@ -129,11 +129,11 @@ function rejouer(niveau, stock, options) {
   (function essayer(vides) {
     if (coupe) return;
     if (++noeuds > limite) { coupe = true; return; }
-    const r = B.simuler(niv, pose, true, { vides: new Set(vides), billes: options.billes || 0, fait: 0 });
+    const r = B.simuler(niv, pose, true, { vides: new Set(vides), billes: options.billes || 0, fait: 0, mur: reste.mur > 0 });
     if (r.perdu) return;
     if (!r.question) { solutions.push(pose.slice(base.length).map((p) => ({ ...p }))); if (solutions.length >= maxSol) coupe = true; return; }
     const [x, y] = r.question;
-    if (pose.length - base.length < max) for (const type of TYPES) for (const d of reste[type] > 0 ? [1, -1] : []) {
+    if (pose.length - base.length < max) for (const type of TYPES) for (const d of reste[type] > 0 ? (type === "mur" ? [1] : [1, -1]) : []) {
       reste[type]--; pose.push({ x, y, type, d }); essayer(vides); pose.pop(); reste[type]++;
       if (coupe) return;
     }

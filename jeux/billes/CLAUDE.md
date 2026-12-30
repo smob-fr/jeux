@@ -40,7 +40,10 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Levier** (`L`, dès le 201) : chaque bille qui passe dessus retourne toutes les **rampes rayées** (`J` droite, `j` gauche), pour
   les billes suivantes comme pour elle-même.
 - **Canon** (`C` tire à droite, `c` à gauche, dès le 231) : la bille y tombe par le haut (ailleurs il l'arrête) et part tout droit
-  jusqu'au premier obstacle : bord, bloc, pièce du joueur, porte fermée, bille. Là, elle tombe.
+  jusqu'au premier obstacle : bord, bloc, mur du joueur, porte fermée, bille. Elle le touche, puis tombe juste devant. **Une rampe (ou une
+  autre pièce) n'arrête pas un tir** : la bille s'y coince (arrêt `tir`).
+- **Mur** (pièce, `mur`, dès le 234, briques) : plein comme un bloc, sans sens (un toucher le retire) ; il se pose face au canon. Sa fiche
+  s'appelle `anticanon` (`mur` est celle du mur de portes).
 - **Bloc coulissant** (`R`, sa rainure `=`, dès le 291) : heurté de côté, il glisse d'une case dans sa rainure et y reste ; par le dessus,
   il ne bouge pas.
 - **Bille de plomb** (`plomb: "rouge"`, dès le 361) : elle seule casse les **blocs fissurés** (`F`), qui arrêtent les autres.
@@ -162,6 +165,10 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.14.0 (30/12) : le **mur** (Sébastien, niveau 237 : une rampe qui arrête un tir, « d'une manière visuelle je trouve pas ça top » ;
+  maquette « mur anti-canon », « seul le mur arrête le tir »). Niveaux 234, 296, 314 et 319 refaits avec un mur (`suite.cjs › AVEC_MUR`) :
+  leur solution comptait sur une rampe. Les 30 autres niveaux à canon gardent leur solution. `sonde.mur` : la recherche essaie le mur
+  dans les cases survolées par un tir.
 - 0.13.0 (28/12) : **400 niveaux**. Quatre pièces (levier, canon, bloc coulissant, bille de plomb et blocs fissurés) et deux types de
   niveau (à toi l'ordre, répare la machine), maquette validée le 28/12. Trouvé en contrôlant toutes les rencontres et corrigé avant
   de créer les niveaux : saut de tremplin au travers d'un canon, tir de canon au travers d'un tapis, rampe à levier qui se retournait dans

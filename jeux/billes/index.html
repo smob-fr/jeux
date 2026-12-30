@@ -139,7 +139,7 @@ const N = window.NIVEAUX, mode = "aventure";
 const $ = (id) => document.getElementById(id);
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"], verte: ["#a6f5ae", "#21a047", "#0a4a1d"] };
-const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin", verre: "Verre" };
+const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin", verre: "Verre", mur: "Mur" };
 const PAL = { violet: { porte: ["#c79bf0", "#7b46b8", "#5a2c91"], trait: "#a76ee0", pale: "rgba(199,155,240,.16)", cad: "#9a63d6", anse: "#7a45b8", socle: ["#7b46b8", "#4f2682"], bouton: ["#d9b4fb", "#8f55cc"] },
   orange: { porte: ["#ffc98a", "#f08a1c", "#b35a00"], trait: "#f08a1c", pale: "rgba(255,190,120,.18)", cad: "#f08a1c", anse: "#b35a00", socle: ["#e07810", "#8f4700"], bouton: ["#ffe0b0", "#f59a3a"] } };
 /** Le signe de chaque couleur (pour qui distingue mal les couleurs) : rond, losange, triangle. */
@@ -364,9 +364,12 @@ const FICHES = {
   levier: { titre: "Le levier", texte: "Chaque bille qui passe dessus retourne toutes les rampes rayées jaune et noir. La bille suivante part donc de l'autre côté.",
     niveau: demoNiveau({ h: 4, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 0 }, fixes: { "0,1": "L", "1,2": "J" } }), pieces: [],
     puis: { niveau: demoNiveau({ h: 4, bleue: { depart: 1, arrivee: 2 }, fixes: { "0,1": "L", "1,2": "J" } }), pieces: [] } },
-  canon: { titre: "Le canon", texte: "La bille y tombe par le haut. Il la tire tout droit, jusqu'au premier obstacle : un bord, un bloc ou une de tes pièces. Là, elle tombe. À toi de placer l'obstacle.",
+  canon: { titre: "Le canon", texte: "La bille y tombe par le haut. Il la tire tout droit, jusqu'à un bord ou un bloc. Là, elle tombe. Tes rampes n'arrêtent pas un tir : la bille s'y coince.",
     niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 4 }, fixes: { "0,1": "C" } }), pieces: [],
-    puis: { niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 2 }, fixes: { "0,1": "C" } }), pieces: [{ x: 3, y: 1, type: "rampe", d: 1 }] } },
+    puis: { niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 2 }, fixes: { "0,1": "C", "3,1": "#" } }), pieces: [] } },
+  anticanon: { titre: "Le mur", texte: "Pose-le face au canon : la bille tape dedans, puis tombe juste devant. Une rampe n'arrête pas un tir : la bille s'y coince.",
+    niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 2 }, fixes: { "0,1": "C" } }), pieces: [{ x: 3, y: 1, type: "mur", d: 1 }],
+    puis: { niveau: demoNiveau({ l: 5, h: 4, rouge: { depart: 0, arrivee: 2 }, fixes: { "0,1": "C" } }), pieces: [{ x: 3, y: 1, type: "rampe", d: -1 }] } },
   coulisse: { titre: "Le bloc coulissant", texte: "Une bille qui le heurte de côté le pousse d'une case dans sa rainure, puis continue. Il reste là où elle l'a laissé, et peut gêner la bille suivante. Par le dessus, il ne bouge pas.",
     niveau: demoNiveau({ l: 4, h: 4, rouge: { depart: 0, arrivee: 1 }, bleue: { depart: 2, arrivee: 2 }, fixes: { "1,1": "R", "2,1": "=" } }), pieces: [{ x: 0, y: 1, type: "rampe", d: 1 }] },
   plomb: { titre: "La bille de plomb", texte: "La bille grise cerclée de sa couleur est en plomb : elle casse les blocs fissurés, par le dessus ou par le côté. Pour les autres billes, ce sont des blocs. Le plomb ouvre donc la voie.",
@@ -503,8 +506,8 @@ function lacherDoigt(e) {
     else pieces.push({ ...g.piece, x: g.origine[0], y: g.origine[1] });
     return majStock();
   }
-  if (g.origine && !g.bouge) {          // simple toucher : droite → gauche → retirée
-    if (g.piece.d === 1) pieces.push({ x: g.origine[0], y: g.origine[1], type: g.piece.type, d: -1 });
+  if (g.origine && !g.bouge) {          // simple toucher : droite → gauche → retirée (un mur : retiré)
+    if (g.piece.d === 1 && g.piece.type !== "mur") pieces.push({ x: g.origine[0], y: g.origine[1], type: g.piece.type, d: -1 });
     note(520, .07);
   } else if (g.bouge && libre(x, y) && reste(g.piece.type) > 0) {
     pieces.push({ x, y, ...g.piece }); note(660);
@@ -614,9 +617,9 @@ function finChute() {
   } else {
     K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
+    const CAUSE = { mur: "arrêtée par le bord", brique: "arrêtée par ton mur", tir: "restée coincée contre une pièce : seul un mur, un bloc ou un bord arrête un tir", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
-    const dire = (c) => (r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
+    const dire = (c) => (r.arrets[c] === "brique" && !contre(c) ? `La ${c} est restée posée sur ton mur.` : r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";
     $("r-texte").textContent = B.COULEURS.map(dire).filter(Boolean).join(" ");
     if (gagneEn) apresEchec();
@@ -699,6 +702,7 @@ function vis(c, x, y, r) {
 
 /** Une rampe : une goulotte au milieu de sa case, sous la bille, qui penche vers le côté où elle part. */
 function dessinerPiece(c, p, x, y, s, fixe) {
+  if (p.type === "mur") return dessinerMur(c, x, y, s, p.choc ?? 9, p.cote || 1);
   if (p.type === "tremplin") return dessinerTremplin(c, p.d, x, y, s);
   if (p.type === "verre" && p.cassee) return dessinerEclats(c, x, y, s);
   c.save(); c.translate(x, y);
@@ -862,6 +866,24 @@ function dessinerPlomb(c, x, y, couleur, r) {
   rond(c, x, y, r, COUL[couleur][1]);
   const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r * .8); g.addColorStop(0, "#c9d0d5"); g.addColorStop(.5, "#6a747c"); g.addColorStop(1, "#2b3237");
   rond(c, x, y, r * .76, g); c.fillStyle = "#fff"; signe(c, couleur, x, y, r * .36);
+}
+/** Le mur du joueur (briques) ; u : temps depuis le choc d'un tir, cote : le sens du tir. Il tremble, et la poussière vole. */
+function dessinerMur(c, x, y, s, u, cote) {
+  const X = x + (u < .3 ? cote * s * .06 * Math.sin(u * 42) * (1 - u / .3) : 0), a = s * .46;
+  c.save();
+  c.save(); ombre(c, s); boite(c, X - a, y - a, a * 2, a * 2, s * .05, "#e6d6c0"); c.restore();
+  c.save(); c.beginPath(); c.roundRect(X - a, y - a, a * 2, a * 2, s * .05); c.clip();
+  const H = a * 2 / 4, L = a, teintes = ["#b5533a", "#a5452f", "#c0624a", "#ad4d36"];
+  for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) {
+    const bx = X - a + (i + (j % 2 ? .5 : 0)) * L, by = y - a + j * H;
+    boite(c, bx + s * .015, by + s * .015, L - s * .03, H - s * .03, s * .02, teintes[(i * 3 + j * 2 + 8) % 4]);
+    boite(c, bx + s * .03, by + s * .025, L - s * .06, s * .025, s * .01, "rgba(255,255,255,.28)");
+  }
+  c.restore(); c.strokeStyle = "#6b2a1b"; c.lineWidth = s * .03; c.beginPath(); c.roundRect(X - a, y - a, a * 2, a * 2, s * .05); c.stroke();
+  c.restore();
+  if (u < .5) for (const [j, v, r] of [[-.3, .5, .07], [-.12, .8, .09], [.1, .75, .08], [.28, .45, .07]]) {
+    c.save(); c.globalAlpha = 1 - u / .5; rond(c, x - cote * (a + s * v * u), y + s * (j + u * u * .6), s * r * (1 + u), "#cdb79a"); c.restore();
+  }
 }
 /** Une vis à fente, tournée de a. */
 function visPlaque(c, x, y, r, a) {
@@ -1056,7 +1078,8 @@ function scene(c, n, v) {
   for (const p of v.pieces) {
     const d = vue && p.type === "bascule" ? vue.bascule(B.cle(p.x, p.y)) : p.d;
     const cassee = vue && p.type === "verre" && vue.cassee(B.cle(p.x, p.y));
-    dessinerPiece(c, { type: p.type, d, cassee }, cx(p.x), cy(p.y), s);
+    const choc = vue ? vue.choc(B.cle(p.x, p.y)) : 9, cote = v.anim?.tr.etats.chocs.find((a) => a.c === B.cle(p.x, p.y))?.d;
+    dessinerPiece(c, { type: p.type, d, cassee, choc, cote }, cx(p.x), cy(p.y), s);
     if (p.bloque && !v.anim) {                        // posée d'avance : elle ne bouge pas, on peut seulement la retourner
       c.save(); c.strokeStyle = "rgba(90,56,34,.55)"; c.lineWidth = 2; c.setLineDash([4, 4]);
       c.beginPath(); c.roundRect(cx(p.x) - s * .46, cy(p.y) - s * .46, s * .92, s * .92, s * .12); c.stroke(); c.restore();
