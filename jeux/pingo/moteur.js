@@ -59,6 +59,13 @@ const PONT = { garde: 0.3, max: 500, duree: 1.8 }, PHOQUE = 0.35;
 //       retomber dessus : elle éclate, « Boum » (vitesse × BOULE). Le brouillard (niveau.brouillard, [x début, x fin])
 //       ne change rien à la physique : il cache seulement la piste à l'écran.
 const BOULE = 0.4;
+// Monde 7 (0.39.0) :
+//   "a" sapin enneigé sur une crête : il faut passer au-dessus (plus de SAPIN.h px au-dessus de la neige) ; dans les
+//       branches, en l'air ou au sol : « Boum », la neige du sapin tombe (vitesse × SAPIN.garde). C'est le premier objet
+//       qui se touche en vol ;
+//   "c" congère au fond d'un creux : neige molle où Pingo s'enfonce (vitesse × CONGERE.garde) et s'ébroue (CONGERE.duree
+//       secondes sans appui), comme une flaque.
+const SAPIN = { h: 240, garde: 0.5 }, CONGERE = { garde: 0.5, duree: 1 };
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -257,7 +264,9 @@ function creerPartie(opts = {}) {
   const zones = (niveau && niveau.zones) || [];   // objets sur la piste : [type, x début, x fin]
   // zoneEn(x) : l'objet au sol en x ; zoneEn(x, true) : la rafale en x (une rafale peut passer au-dessus d'un objet au sol ;
   // jusqu'en 0.33.0, la première zone trouvée seulement : une flaque sous une rafale ne faisait rien)
-  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
+  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
+  // sapin (monde 7) : la zone du sapin en x, ou null (il se touche en l'air comme au sol)
+  const sapinEn = (x) => { for (const z of zones) if (z[0] === "a" && x >= z[1] && x <= z[2]) return z; return null; };
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
   // Terrain d'essai (opts.essai : relief et vmax choisis à la main, sans fin, sans banquise).
@@ -397,6 +406,16 @@ function creerPartie(opts = {}) {
   function reculer(n) { if (trace) g.recul += n; else g.meltX -= n; }
 
 
+  /** Sapin (monde 7) : dans ses branches (moins de SAPIN.h px au-dessus de la neige), « Boum », une fois par sapin. */
+  function toucherSapin() {
+    const za = sapinEn(p.x);
+    if (!za || p.sapin === za[1] || p.y - terrain.h(p.x) > SAPIN.h) return;
+    p.sapin = za[1];
+    p.vx *= SAPIN.garde; p.vy = p.ground ? p.vy * SAPIN.garde : Math.min(p.vy * SAPIN.garde, 0);
+    g.boums++;
+    on("sapin", { x: za[1] + (za[2] - za[1]) / 2, vitesse: Math.hypot(p.vx, p.vy) });
+  }
+
   function step(dt) {
     g.time += dt;
     terrain.etendre(p.x + 5000);
@@ -432,6 +451,8 @@ function creerPartie(opts = {}) {
       if (z === "p") s *= 1 - POUDRE * dt;
       if (z === "e" && !p.flaque && enJeu) { s *= FLQ.garde; p.trempe = FLQ.duree; on("flaque", { x: p.x, vitesse: s }); }
       p.flaque = z === "e";
+      if (z === "c" && !p.congere && enJeu) { s *= CONGERE.garde; p.trempe = CONGERE.duree; on("congere", { x: p.x, vitesse: s }); }
+      p.congere = z === "c";
       if ((z === "n" || z === "s" || z === "r") && p.obstacle !== z && enJeu) {
         if (z === "n") { s = Math.min(s * PONT.garde, PONT.max); p.trempe = PONT.duree; on("pont", { x: p.x, vitesse: s }); }
         else if (z === "s") { s *= PHOQUE; g.boums++; on("phoque", { x: p.x, vitesse: s }); }
@@ -469,7 +490,7 @@ function creerPartie(opts = {}) {
       const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
       if (zones.length && enJeu) { const zv = zoneEn(p.x, true); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
-      p.flaque = false; p.obstacle = null;
+      p.flaque = false; p.obstacle = null; p.congere = false;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
       p.x += p.vx * dt; p.y += p.vy * dt; p.air += dt;
@@ -483,6 +504,7 @@ function creerPartie(opts = {}) {
       }
       if (p.y <= terrain.h(p.x)) land();
     }
+    if (enJeu && zones.length) toucherSapin();
     if (!enJeu) return;
     if (calcul) { if (finX != null && p.x >= finX) g.etat = "gagne"; return; }
 
@@ -563,6 +585,7 @@ const MONDES = [
   { id: 4, nom: "Le Grand Glacier", ciel: 3, texte: "À l'aube : retombe en glisse parfaite sur les bosses dorées pour prendre de l'élan, sinon la banquise te rattrape !" },
   { id: 5, nom: "L'Archipel", ciel: 4, texte: "Sous le soleil de minuit : survole les ponts de neige fragiles et les phoques qui font la sieste !" },
   { id: 6, nom: "Les Hauts Sommets", ciel: 5, texte: "Là-haut, le brouillard cache la piste et les boules de neige dévalent les pentes : garde le rythme !" },
+  { id: 7, nom: "La Forêt Boréale", ciel: 6, texte: "Sous la neige qui tombe, des sapins se dressent sur les bosses et des congères dorment au fond des creux : vole haut !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -574,6 +597,7 @@ const EXTRAS = {
   "4-1": { nouveau: "bosseElan" }, "4-2": { nouveau: "grandeFlaque" },   // monde 4 (0.34.0)
   "5-2": { nouveau: "pont" }, "5-5": { nouveau: "phoque" },   // monde 5 (0.35.0)
   "6-2": { nouveau: "brouillard" }, "6-5": { nouveau: "boule" },   // monde 6 (0.37.0)
+  "7-2": { nouveau: "sapin" }, "7-5": { nouveau: "congere" },   // monde 7 (0.39.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -674,7 +698,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, BALISES, baliseX,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, SAPIN, CONGERE, BALISES, baliseX,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;

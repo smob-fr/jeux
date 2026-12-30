@@ -17,6 +17,8 @@
 //   placés comme les flaques (là où retombent les sauts trop courts, jamais le bon joueur).
 // Monde 6 (0.37.0) : boule de neige (« r ») : elle dévale la descente et s'arrête au fond du creux, un peu plus haut
 //   dans la descente qu'un phoque (de 200 px avant le point bas à 60 px après).
+// Monde 7 (0.39.0) : sapin enneigé (« a ») sur une crête au milieu d'une descente (pas la première : on y est encore au sol),
+//   de 60 px avant le sommet à 60 px après ; congère (« c ») au fond d'un creux, de 220 px avant le point bas à 200 px après.
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
 export function candidats(points, finX, opts = {}) {
@@ -52,6 +54,8 @@ export function candidats(points, finX, opts = {}) {
     n: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 260, P[c][0] + 300]); } return l; }).filter(dans),
     s: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 90, P[c][0] + 110]); } return l; }).filter(dans),
     r: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 200, P[c][0] + 60]); } return l; }).filter(dans),
+    a: descentes.flatMap(([k, j]) => { const l = []; for (let q = k + 1; q <= j; q++) { const c = cretes[q]; l.push([P[c][0] - 60, P[c][0] + 60]); } return l; }).filter(dans),
+    c: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 220, P[c][0] + 200]); } return l; }).filter(dans),
     // bosse d'élan : la descente de chaque bosse, de la crête au creux suivant
     o: cretes.filter((c) => c + 1 < P.length).map((c) => [P[c][0] + 30, P[c + 1][0]]).filter(dans),
     d: descentes.flatMap(([k, j]) => { const a = P[cretes[k]][0], b = P[cretes[j]][0], m = (a + b) / 2; return [[a, b], [a, m], [m, b]]; }).filter(dans),

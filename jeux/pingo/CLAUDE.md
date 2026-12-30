@@ -1,7 +1,7 @@
 # Pingo Glisse : notes pour Claude Code
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
-par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (6 mondes de
+par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (7 mondes de
 10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
@@ -18,8 +18,8 @@ Depuis `jeux/pingo/` :
 npm run build      # installe le kit dans kit/, puis copie index.html, moteur.js, niveaux-construits.js et le kit dans www/
 npm run serve      # build, puis http://localhost:8080
 npm test           # build, niveaux construits à jour, vérification des niveaux, test de bout en bout (~1 min 30)
-npm run niveaux    # tableau des 60 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
-npm run construire # reconstruit les 60 niveaux et le niveau test (niveaux-construits.js, ~2 min)
+npm run niveaux    # tableau des 70 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
+npm run construire # reconstruit les 70 niveaux et le niveau test (niveaux-construits.js, ~2 min)
 npm run construire -- 1-3 2-5   # seulement ces niveaux (DEBUG=1 pour le détail)
 ```
 
@@ -484,6 +484,42 @@ du 5 mais avec des variantes d'obstacles », puis « Ok développe »).
   36,5 s, au plus 1 s de retard sur le parcours parfait). Les joueurs avec 0,1 / 0,2 s de retard au sol tombent dans 0 ou 1
   obstacle et sont rattrapés partout (11 à 30 s), comme au monde 5.
 
+### Monde 7 : la Forêt Boréale, sapins enneigés et congères (0.39.0)
+
+Demande du propriétaire (« tu peux faire le monde 7 (j'en voudrais au total 10) », maquette validée : « Ok développe »).
+- **Même difficulté que les mondes 5 et 6** : chaque 7-i reprend le plan du 5-i (relief, vitesse, marge 2,5 → 2 s, défi de
+  Plume), autre tirage (`GRAINES7`, choisi comme au monde 6 ; 7-7 et 7-9 remplacés : au 7-9 le bon joueur était rattrapé, au
+  7-7 le parcours parfait passait dans les sapins, qui étaient retirés). 2 à 4 obstacles par niveau, mélangés aux anciens.
+- **Sapins enneigés** (`a`, `SAPIN` du moteur, à partir du 7-2) : sur une crête au milieu d'une descente (pas la première,
+  où l'on est encore au sol), de 60 px avant le sommet à 60 px après. **Premier obstacle qui se touche en l'air** : à moins de
+  240 px au-dessus de la neige, en vol ou au sol (`toucherSapin`, une fois par sapin, `p.sapin`), « Boum ! », vitesse × 0,5
+  (en l'air, la chute vers le haut est coupée), la neige du sapin tombe sur Pingo. Dessiné à sa vraie hauteur, vert sombre avec
+  un contour (pour ne pas le confondre avec les sapins du décor) ; touché, il tremble, perd sa neige, un tas à son pied.
+  `zoneEn` ne le compte pas comme objet au sol (une bosse d'élan peut commencer sous lui). Placement : d'abord les crêtes que
+  les joueurs imparfaits passent trop bas (à moins de 240 px), jamais le bon joueur ni le parcours parfait.
+- **Congères** (`c`, `CONGERE`, à partir du 7-5) : au fond d'un creux (de 220 px avant le point bas à 200 px après), un gros
+  tas de neige molle bosselé. Toucher la neige dedans : « Pouf ! » (gardé avec peu de texte), vitesse × 0,5 et 1 s sans appui
+  (Pingo s'ébroue, comme une flaque). Placées comme les flaques.
+- Ciel gris-bleu de neige (`FORET` d'`index.html`), **gros flocons** en plus des flocons habituels, forêts lointaines
+  (`sapinLoin`), carte vert sapin. Fiches « Nouveau ! » : sapins au 7-2, congères au 7-5. Sons `Sound.sapin`, `Sound.congere`.
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés |
+  |---|---|---|---|
+  | 7-1 | La Lisière | `lisiere` : orée de la forêt | élan 3, phoque, boule |
+  | 7-2 | Les Sapins Blancs | `sapinsblancs` : sapins très enneigés | élan 3, sapins 2 (sur 3 : un retiré, sur le parcours parfait) |
+  | 7-3 | Les Écureuils | `ecureuils` : écureuil roux qui sautille | élan 3 (sur 4), sapins 2, pont, tremplin |
+  | 7-4 | La Cabane des Bûcherons | `cabane` : cabane, cheminée qui fume, bûches | élan 3 (sur 4), sapins 2, phoque, vent dans le dos |
+  | 7-5 | Les Congères | `congeres` : tas de neige entre les sapins | élan 3 (sur 4), congères 3 |
+  | 7-6 | Les Élans | `elans` : un élan (l'animal) qui broute | élan 4 (sur 5), congères 2, sapins 2 |
+  | 7-7 | La Clairière | `clairiere` : rayon de soleil entre les sapins | élan 2 (sur 5), sapins 2, congère, boule, vent de face |
+  | 7-8 | Les Chouettes Lapones | `chouettes` : chouette grise sur un arbre mort | élan 3 (sur 5), sapin (sur 2), congères 2, pont, poudreuse |
+  | 7-9 | Le Ruisseau Gelé | `ruisseau` : ruisseau gelé qui brille | élan 5 (sur 6), sapin (sur 2), congère, flaque, vent dans le dos |
+  | 7-10 | La Fête de la Forêt | `fete7` : grand sapin aux lanternes, manchots qui dansent | élan 4 (sur 6), sapins 3, congères 2, pont, glace |
+
+- Mesures (Médium) : le bon joueur prend toutes les bosses d'élan posées, ne touche ni sapin ni congère et arrive partout
+  (32,2 à 36,2 s, au plus 1,85 s de retard sur le parcours parfait au 7-6, pour 2,2 s de marge ; 0,4 à 1,3 s ailleurs). Les joueurs
+  avec 0,1 / 0,2 s de retard au sol touchent 0 à 2 sapins ou congères et sont rattrapés partout (10 à 27 s), comme aux mondes 5 et 6.
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -653,10 +689,11 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | 4-1 → 4-10 | **parcours** comme au monde 3, un peu plus grands (voir « Monde 4 »), ~3 500 → 4 100 m, vitesse [2 150, 2 300] → [2 250, 2 400] | par-dessus 4 à 5 bosses | non (bosses d'élan, grandes flaques, rafales) | 3 → 2,5 s (après Plume, qui prend les bosses d'élan) |
 | 5-1 → 5-10 | **parcours** comme au monde 4, un peu plus grands (voir « Monde 5 »), ~3 650 → 4 250 m, vitesse [2 250, 2 400] → [2 350, 2 500] | par-dessus 4 à 5 bosses | non (ponts de neige fragiles, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
 | 6-1 → 6-10 | **parcours** identiques au monde 5 (voir « Monde 6 »), autres tirages | par-dessus 4 à 5 bosses | non (brouillard, boules de neige, ponts, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
+| 7-1 → 7-10 | **parcours** identiques au monde 5 (voir « Monde 7 »), autres tirages | par-dessus 4 à 5 bosses | non (sapins enneigés, congères, et les obstacles d'avant) | 2,5 → 2 s (après Plume) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0), sapins enneigés au 7-2, congères au 7-5 (0.39.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -667,7 +704,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5 et 6.
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5, 6 et 7.
 
 ### Interface (`index.html`)
 
@@ -682,7 +719,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.38.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.39.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -745,7 +782,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 ## État d'avancement
 
-- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 6 mondes, 60 niveaux avec
+- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 7 mondes, 70 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Une seule pub : la vidéo récompensée « Repartir de la balise » du sans fin. Pas encore de bannières, d'interstitielles, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
