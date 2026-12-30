@@ -8,7 +8,7 @@
 // - à partir du 1-2, un pingouin qui ne fait rien se fait rattraper ;
 // - au moins 20 poissons par niveau ;
 // - 1-1 à 1-3 : Plume monitrice (niveau.f) ; à partir du 1-4 : défi de Plume (niveau.d) qui arrive au bout ;
-// - sans fin : le débutant ne fait aucun « Boum » sur les 300 premiers mètres.
+// - sans fin : le débutant fait au plus 2 « Boum » sur les 300 premiers mètres et n'y est pas rattrapé.
 // Affiche un tableau avec --detail. Code de sortie 1 si une règle n'est pas tenue.
 import { createRequire } from "node:module";
 const R = createRequire(import.meta.url)("./robots.cjs");
@@ -48,13 +48,15 @@ for (const M of Pingo.MONDES) {
     if (n.d && Pingo.rejouer({ ...n, entrees: n.d }).etat !== "gagne") faux(`${n.id} : Plume n'arrive pas au bout du défi`);
   }
 }
-// Mode sans fin : départ facile, le débutant ne fait pas de « Boum » sur les 300 premiers mètres.
-for (const graine of [1, 2, 3, 4, 5]) {
+// Mode sans fin : départ facile. Depuis 0.40.0 (bosses de l'aventure, où il faut piquer), le débutant (qui ne pique
+// jamais) fait au plus 2 « Boum » sur les 300 premiers mètres et n'y est pas rattrapé (avant : aucun « Boum »).
+for (let graine = 1; graine <= 10; graine++) {
   let boum = 0;
   const g = Pingo.creerPartie({ graine, on: (t, x) => { if (t === "atterrissage" && (x.type === "boum" || x.type === "tete") && g.m < 300) boum++; } });
   const robot = R.debutant();
   while (g.etat === "jeu" && g.m < 320) { g.hold = robot(g); g.step(Pingo.SOUS_PAS); }
-  if (boum) faux(`sans fin (graine ${graine}) : ${boum} « Boum » dans les 300 premiers mètres`);
+  if (boum > 2) faux(`sans fin (graine ${graine}) : ${boum} « Boum » dans les 300 premiers mètres`);
+  if (g.etat !== "jeu") faux(`sans fin (graine ${graine}) : le débutant est rattrapé avant 320 m`);
 }
 console.log(erreurs ? `\n${erreurs} problème(s) dans les niveaux` : `✓ niveaux : ${Pingo.MONDES.length * Pingo.NIVEAUX_PAR_MONDE} niveaux vérifiés, départ du mode sans fin facile`);
 process.exit(erreurs ? 1 : 0);

@@ -11,7 +11,7 @@ const PIQUE = 4200;      // en l'air, appuyer fait piquer : le pingouin redescen
 const MIN_SPEED = 230, MAX_SPEED = 2300;
 // Indulgence (09/12) : une petite erreur ne doit pas faire perdre tout le niveau. Réglages mesurés avec des
 // joueurs simulés qui piquent 0,1 à 0,2 s en retard (voir CLAUDE.md). Modifiable pour les essais (Pingo.INDULGENCE).
-// Niveaux seulement (aventure, niveau test, course) : le sans fin et le terrain d'essai gardent 0,88 / rien / 230.
+// Niveaux (aventure, niveau test, course) et sans fin depuis 0.40.0 : le terrain d'essai garde 0,88 / rien / 230.
 const INDULGENCE = {
   parfait: 0.75,   // glisse parfaite si l'atterrissage est aligné avec la descente à ce cosinus près (0,75 : 41° ; avant 0,88 : 28°)
   garde: 0.7,      // atterrissage « dur » ou « Boum » : on garde au moins 70 % de la vitesse (avant : rien de garanti)
@@ -77,9 +77,26 @@ const ETAT = ["time", "etat", "fishCount", "score", "flips", "boums", "parfaits"
 // (400, 450, 500…). En passer une fait reculer la banquise de BALISES.repit px de plus que son écart habituel (ce répit fond
 // de BALISES.fond px/s) et elle repart lentement (son accélération recommence à la balise), mais BALISES.plusVite px/s plus
 // vite par balise passée : de plus en plus dur.
-const BALISES = { premiere: 400, pas: 50, repit: 2500, fond: 400, plusVite: 60 };
+const BALISES = { premiere: 400, pas: 50, repit: 2500, fond: 400, plusVite: 60, vitesse: 0.9, acc: 6 };
 /** Position (px) de la balise n (1, 2, 3…) du mode sans fin. */
 const baliseX = (n) => (BALISES.premiere * n + BALISES.pas * (n - 1) * n / 2) * PX_PER_M;
+// Relief du sans fin (0.40.0, demande du propriétaire : « reprends les types de bosses du mode aventure », maquette validée) :
+// les bosses régulières du relief « parcours » (outils/parcours.mjs), une portion par balise : jusqu'à la balise 1, les
+// bosses du monde 1 (plan du 1-5), puis celles du monde 2… jusqu'au monde 7, gardé ensuite. Tiré au hasard à chaque partie.
+// Et les règles d'indulgence des niveaux « parcours » (INDULGENCE + SANS_FIN_IND), comme dans l'aventure.
+const TRONCONS_SF = { replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1] };
+const SANS_FIN = [
+  { amplitude: [133, 143], demi: [480, 510], descente: [3, 4, -0.27, -0.23], altitude: [-900, 500], vmax: [1650, 1850] },
+  { amplitude: [163, 171], demi: [519, 539], descente: [5, 6, -0.3, -0.26], vmax: [1944, 2094] },
+  { amplitude: [176, 184], demi: [547, 567], descente: [5, 6, -0.32, -0.27], vmax: [2094, 2244] },
+  { amplitude: [184, 192], demi: [562, 582], descente: [5, 6, -0.32, -0.27], vmax: [2194, 2344] },
+  { amplitude: [192, 200], demi: [577, 597], descente: [5, 6, -0.32, -0.27], vmax: [2294, 2444] },
+].map((c) => ({ altitude: [-8000, 500], ...TRONCONS_SF, ...c }));
+const SANS_FIN_IND = { garde: 0.9, gardeMontee: 0.571, appuiMontee: 0.3, creux: 0.95, parfaitPlein: true, garderDescente: true, monteeElan: 0.6, sansGain: true, bonusParfait: 1.27 };
+/** Portion du sans fin en x (0 avant la balise 1, 1 entre la 1 et la 2…). */
+function portionSF(x) { let n = 0; while (n < 30 && baliseX(n + 1) <= x) n++; return n; }
+/** Réglages des bosses de la portion n (mondes 1 à 5, puis 5 : les mondes 5 à 7 ont les mêmes bosses). */
+const bossesSF = (n) => SANS_FIN[Math.min(n, SANS_FIN.length - 1)];
 const SOUS_PAS = 1 / 240;   // pas de calcul des robots et du rejeu (comme le jeu : 4 sous-pas à 60 images/s)   // frottement de la neige par seconde, sans appuyer / en plongeant
 
 /** Poissons : valeur (compte pour les étoiles), rayon de ramassage, fonte repoussée. */
@@ -141,9 +158,12 @@ function reliefNiveau(spec) {
 }
 
 /* ---------------- Terrain : points interpolés en cosinus ---------------- */
-function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, points = null }) {
+function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, points = null, parcours = false }) {
   // points : terrain déjà construit (niveaux construits, outils/construire-niveaux.mjs) ; on ne l'étend pas.
-  const pts = points || [{ x: -1800, y: -60 }, { x: -900, y: 80 }, { x: 0, y: 150 }, { x: 1500, y: -110 }];
+  // parcours : relief « parcours » du sans fin (bosses régulières, voir SANS_FIN), étendu au fur et à mesure.
+  const pts = points || (parcours ? [{ x: -1800, y: 420 }, { x: -900, y: 420 }, { x: 0, y: 420, sommet: true }] : [{ x: -1800, y: -60 }, { x: -900, y: 80 }, { x: 0, y: 150 }, { x: 1500, y: -110 }]);
+  // état du relief « parcours » : altitude du parcours (milieu des bosses), tronçon en cours, bosses qui restent
+  const PC = { base: 420 - SANS_FIN[0].amplitude[1], k: 0, reste: 0, pente: 0 };
   let cache = 0, fini = false;
   function seg(x) {
     let i = Math.min(cache, pts.length - 2);
@@ -195,8 +215,39 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
     if (rand() < P.or * 2) ajoute(C.x + (fin1.x - C.x) * 0.45, y0 + 260 + rand() * 120, "or");
     if (rand() < P.sol) rangee(fin1, T1, fin1.x + (T1.x - fin1.x) * 0.45, 4 + Math.floor(rand() * 2));
   }
+  // Une bosse du relief « parcours » (comme outils/parcours.mjs) : un creux, puis une crête, demi-vagues de pente ≤ 1.
+  function bosseParcours() {
+    const T0 = pts[pts.length - 1], C = bossesSF(portionSF(T0.x));
+    if (PC.reste <= 0) {   // nouveau tronçon : descente, puis replat ou remontée ; altitude bornée
+      const [amin, amax] = C.altitude;
+      const t = PC.base < amin ? C.remontee : PC.base > amax ? C.descente : PC.k % 2 === 0 ? C.descente : rand() < 0.5 ? C.replat : C.remontee;
+      PC.k++; PC.reste = Math.round(entre(rand, [t[0], t[1]])); PC.pente = entre(rand, [t[2], t[3]]);
+    }
+    PC.reste--;
+    const A = entre(rand, C.amplitude), w1 = entre(rand, C.demi), w2 = entre(rand, C.demi);
+    const largeur = (w, y0, dy) => { let W = w; for (let it = 0; it < 6; it++) W = Math.max(w, Math.abs(y0 - (PC.base + PC.pente * W + dy)) * Math.PI / 2 + 2); return W; };
+    const W1 = largeur(w1, T0.y, -A); PC.base += PC.pente * W1;
+    const creux = { x: Math.round(T0.x + W1), y: Math.round(PC.base - A) };
+    const W2 = largeur(w2, creux.y, A); PC.base += PC.pente * W2;
+    const crete = { x: Math.round(creux.x + W2), y: Math.round(PC.base + A), sommet: true };
+    pts.push(creux, crete);
+    // poissons : une bosse = la crête d'avant, ce creux, cette crête
+    if (P && pts.length >= 3) semerParcours(T0, creux, crete);
+  }
+  // Poissons d'une bosse « parcours » : rangée au sol dans la descente, petit arc au-dessus de la crête, gros poissons haut.
+  function semerParcours(C0, T, C1) {
+    if (rand() < P.sol) rangee(C0, T, C0.x + (T.x - C0.x) * 0.45, 4);
+    if (rand() < P.air) { const x0 = C1.x - 60, lift = 110 + rand() * 60; for (let k = 0; k < 3; k++) ajoute(x0 + k * 70, C1.y + lift + (k === 1 ? 18 : 0), "normal"); }
+    if (rand() < P.bleu) ajoute(C1.x + 120 + rand() * 160, C1.y + 230 + rand() * 90, "bleu");
+    if (rand() < P.or) ajoute(C1.x + 250 + rand() * 160, C1.y + 420 + rand() * 120, "or");
+  }
   function etendre(toX) {
     if (points) return;
+    if (parcours) {
+      while (pts[pts.length - 1].x < toX) bosseParcours();
+      if (pts.length > 600) { pts.splice(0, 200); cache = 0; }
+      return;
+    }
     while (pts[pts.length - 1].x < toX) {
       const T0 = pts[pts.length - 1];
       if (finX != null && T0.x >= finX - 2200) {
@@ -248,9 +299,12 @@ function creerTerrain({ relief, rand, finX = null, poissons, fishes, vmax, point
 function creerPartie(opts = {}) {
   const niveau = opts.niveau || null;
   // indulgence de ce niveau : celle de tous les niveaux, plus ses propres réglages (niveau.indulgence)
-  const IND = niveau && niveau.indulgence ? { ...INDULGENCE, ...niveau.indulgence } : INDULGENCE;
+  const essai = opts.essai || null;
+  const sansFin = !niveau && !essai;   // sans fin (et démonstration de la carte) : relief « parcours » et règles des niveaux
+  const regles = !!niveau || sansFin;   // règles d'indulgence des niveaux (le terrain d'essai garde l'ancien réglage)
+  const IND = niveau && niveau.indulgence ? { ...INDULGENCE, ...niveau.indulgence } : sansFin ? { ...INDULGENCE, ...SANS_FIN_IND } : INDULGENCE;
   const FLQ = niveau && niveau.flaque ? { ...FLAQUE, ...niveau.flaque } : FLAQUE;   // flaques de ce niveau (monde 4 : plus dures)
-  const BONUS_P = niveau && IND.bonusParfait != null ? IND.bonusParfait : 1;   // facteur du bonus de glisse parfaite
+  const BONUS_P = regles && IND.bonusParfait != null ? IND.bonusParfait : 1;   // facteur du bonus de glisse parfaite
   const graine = opts.graine != null ? opts.graine : (niveau ? niveau.graine : Math.floor(Math.random() * 1e9));
   const rand = aleatoire(graine);
   const calcul = !!opts.calcul;
@@ -267,15 +321,19 @@ function creerPartie(opts = {}) {
   const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
   // sapin (monde 7) : la zone du sapin en x, ou null (il se touche en l'air comme au sol)
   const sapinEn = (x) => { for (const z of zones) if (z[0] === "a" && x >= z[1] && x <= z[2]) return z; return null; };
+  // sans fin : la vitesse maximale du monde de la portion, du début à la fin de la portion
+  function vmaxSansFin(m) {
+    const x = m * PX_PER_M, n = portionSF(x), a = n ? baliseX(n) : 0, b = baliseX(n + 1), v = bossesSF(n).vmax;
+    return v[0] + (v[1] - v[0]) * Math.min(1, Math.max(0, (x - a) / (b - a)));
+  }
   // Vitesse maximale : basse dans les premiers niveaux pour retomber dans la pente suivante.
   // Sans fin : 1 100 au départ, puis le maximum vers 1 500 m.
   // Terrain d'essai (opts.essai : relief et vmax choisis à la main, sans fin, sans banquise).
-  const essai = opts.essai || null;
   // (niveau.vmax peut être [début, fin] : la vitesse maximale monte au fil du niveau, les sauts vont plus loin)
-  const vmaxAt = essai ? () => essai.vmax : niveau && Array.isArray(niveau.vmax) ? (m) => niveau.vmax[0] + (niveau.vmax[1] - niveau.vmax[0]) * Math.min(1, Math.max(0, m / niveau.long)) : niveau ? () => niveau.vmax || MAX_SPEED : (m) => (m < 300 ? 1100 : Math.min(MAX_SPEED, 1100 + (m - 300)));
+  const vmaxAt = essai ? () => essai.vmax : niveau && Array.isArray(niveau.vmax) ? (m) => niveau.vmax[0] + (niveau.vmax[1] - niveau.vmax[0]) * Math.min(1, Math.max(0, m / niveau.long)) : niveau ? () => niveau.vmax || MAX_SPEED : vmaxSansFin;
   let VMAX = vmaxAt(0);
   const terrain = creerTerrain({
-    relief: essai ? reliefNiveau(essai) : niveau ? reliefNiveau(niveau) : reliefSansFin, rand, finX, fishes, vmax: niveau || essai ? VMAX : 1300,
+    relief: essai ? reliefNiveau(essai) : niveau ? reliefNiveau(niveau) : reliefSansFin, rand, finX, fishes, vmax: niveau || essai ? VMAX : 1300, parcours: sansFin,
     poissons: calcul || construit ? null : niveau ? niveau.poissons : { sol: 0.75, air: 0.45, bleu: 0.3, or: 0.08 },
     points: construit ? niveau.points.map(([x, y]) => ({ x, y })) : null,
   });
@@ -364,8 +422,8 @@ function creerPartie(opts = {}) {
       s = Math.max(MIN_SPEED, s * 0.35);
       p.flipping = false; p.flip = 0;
       type = "tete"; g.boums++;
-    } else if (align > (niveau ? IND.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
-      if (niveau && IND.parfaitPlein) s = Math.max(s, v * IND.garde);   // jamais moins qu'un atterrissage raté
+    } else if (align > (regles ? IND.parfait : 0.88) && ty < -0.05) {             // dans le sens de la descente (à 28° près)
+      if (regles && IND.parfaitPlein) s = Math.max(s, v * IND.garde);   // jamais moins qu'un atterrissage raté
       // +12 %, jusqu'à +20 % après un long vol, +100 ; × bonusParfait du niveau (échelle d'essai 1-1 à 1-6)
       s += (s * (0.12 + 0.08 * Math.min(1, p.air / 1.5)) + 100) * BONUS_P;
       type = "parfait"; g.parfaits++;
@@ -374,7 +432,7 @@ function creerPartie(opts = {}) {
       // dans la neige) ; « Boum » seulement pour un vrai choc (plus de 60° d'écart)
       type = align < 0.5 ? "boum" : "dur";
       if (type === "boum") g.boums++;
-      if (niveau) {
+      if (regles) {
         const s0 = s;
         // gardeMontee (niveau.indulgence) : retomber dans une montée relance moins qu'ailleurs (sinon, presque
         // autant qu'une glisse parfaite : on avait l'impression de rebondir)
@@ -384,7 +442,7 @@ function creerPartie(opts = {}) {
         if (IND.sansGain && Math.abs(d) < 0.35 && terrain.courbure(p.x) < 0) s = Math.min(s, Math.max(s0, p.vx));
       }
       // au fond d'un creux (indulgence.creux) : pas une faute, on continue de glisser presque sans perte
-      if (niveau && IND.creux && type === "dur" && Math.abs(d) < 0.25 && terrain.courbure(p.x) > 0) s = Math.max(s, v * IND.creux);
+      if (regles && IND.creux && type === "dur" && Math.abs(d) < 0.25 && terrain.courbure(p.x) > 0) s = Math.max(s, v * IND.creux);
     }
     const saltos = p.flipsAir;
     if (saltos > 0) s += 200 * saltos;
@@ -393,7 +451,7 @@ function creerPartie(opts = {}) {
     const bosseElan = type === "parfait" && zones.length && g.etat === "jeu" && zoneEn(p.x) === "o";
     if (bosseElan) s *= ELAN.gain;
     s = Math.min(VMAX + SURVITESSE * BONUS_P + (bosseElan ? ELAN.plus : 0), Math.max(MIN_SPEED, s));
-    p.elan = !!(niveau && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
+    p.elan = !!(regles && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
     p.vx = s * tx; p.vy = s * ty; p.flipsAir = 0;
     on("atterrissage", { type, saltos, haut, x: p.x, y: p.y });
     if (bosseElan) on("bosseElan", { x: p.x, vitesse: s });
@@ -440,8 +498,8 @@ function creerPartie(opts = {}) {
       const avant = s;
       // la pente accélère ou freine ; indulgence.appuiMontee (niveaux « parcours ») : rester appuyé dans une
       // montée freine moins (part de la poussée DIVE gardée), pour qu'un joueur qui lâche un peu tard garde son élan
-      let grSol = hold && ty > 0 && niveau && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
-      if (ty > 0 && niveau && IND.monteeElan != null) grSol -= G * (1 - IND.monteeElan);   // la montée freine moins
+      let grSol = hold && ty > 0 && regles && IND.appuiMontee != null ? G + DIVE * IND.appuiMontee : gr;
+      if (ty > 0 && regles && IND.monteeElan != null) grSol -= G * (1 - IND.monteeElan);   // la montée freine moins
       s += -grSol * ty * dt;
       // Frottement : à plat ventre (on appuie) on glisse mieux ; une fois arrivé, on freine fort.
       // Objets : plaque de glace (pas de frottement, poussée vers l'avant), poudreuse (elle freine).
@@ -468,9 +526,9 @@ function creerPartie(opts = {}) {
         // élan d'une glisse parfaite (bonusParfait) : en appuyant dans la descente, la pente accélère encore,
         // jusqu'à la vitesse maximale + SURVITESSE × bonusParfait
         if (p.elan && IND.elanDescente && hold && ty < -0.05) s = Math.min(s, lim + SURVITESSE * BONUS_P);
-        else s = niveau && IND.garderDescente && ty < -0.05 ? b : Math.max(lim, b - (b - lim) * ESTOMPE * dt);
+        else s = regles && IND.garderDescente && ty < -0.05 ? b : Math.max(lim, b - (b - lim) * ESTOMPE * dt);
       }
-      s = Math.max(enJeu ? (niveau ? IND.minSol : MIN_SPEED) : 0, s);
+      s = Math.max(enJeu ? (regles ? IND.minSol : MIN_SPEED) : 0, s);
       if (dansEau) s = Math.min(s, VITESSE_EAU);
       p.vx = s * tx; p.vy = s * ty;
       // Décollage : au sommet d'une bosse, si la vitesse est trop forte pour suivre la courbe et qu'on n'appuie pas.
@@ -520,7 +578,9 @@ function creerPartie(opts = {}) {
       }
       g.repit = Math.max(0, g.repit - BALISES.fond * dt);
       const plus = g.balises * BALISES.plusVite;
-      g.meltV = Math.min(F.max + plus, F.v0 + (g.time - g.tBalise) * F.acc + plus);
+      // sans fin (0.40.0) : vitesse de croisière de la banquise = BALISES.vitesse × la vitesse maximale de la portion
+      const croisiere = g.mode === "sansfin" ? BALISES.vitesse * VMAX : F.max;
+      g.meltV = Math.min(croisiere + plus, F.v0 + (g.time - g.tBalise) * F.acc * (g.mode === "sansfin" ? BALISES.acc : 1) + plus);
       g.meltX = Math.max(g.meltX + g.meltV * dt, p.x - F.ecart - g.repit);
       if (g.meltX >= p.x - 12) { g.etat = "plouf"; on("plouf", {}); return; }
     } else if (p.x - g.meltX < 300) g.meltX = p.x - 1600;
