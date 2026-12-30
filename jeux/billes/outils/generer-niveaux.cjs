@@ -1,4 +1,4 @@
-// Génère les niveaux du jeu (1 à 400) d'après un plan fixe : chaque numéro a sa recette (taille, billes, pièces,
+// Génère les niveaux du jeu (1 à 1000) d'après un plan fixe : chaque numéro a sa recette (taille, billes, pièces,
 // éléments, nombre de solutions permis), tirée avec une graine qui ne dépend que du numéro. Chaque niveau trouvé
 // est écrit dans outils/gen/NNN.json : on peut arrêter et relancer, les niveaux déjà faits sont gardés.
 //
@@ -13,8 +13,9 @@ const B = require("../moteur.js"), G = require("./generateur.cjs");
 const ANCIENS = require("./anciens-niveaux.cjs");
 const M = require("./melanges.cjs");
 const S = require("./suite.cjs");
+const L = require("./grand-melange.cjs");
 const DOSSIER = process.env.GEN_DOSSIER || path.join(__dirname, "gen");
-const TOTAL = 400;   // Sébastien : 100 niveaux (16/12), puis 101 à 200 (25/12), puis 201 à 400 (28/12, voir suite.cjs)
+const TOTAL = 1000;  // Sébastien : 100 niveaux (16/12), 101 à 200 (25/12), 201 à 400 (28/12, suite.cjs), 401 à 1000 (30/12, grand-melange.cjs)
 
 // Arrivée des éléments (fiche « Nouveau ! » au niveau indiqué)
 const ARRIVEE = { visse: 6, bouton: 8, bascule: 14, porte: 24, tapis: 36, tuyau: 48, tremplin: 60, verte: 72,
@@ -471,13 +472,13 @@ function fichier(n) { return path.join(DOSSIER, String(n).padStart(3, "0") + ".j
 
 function chercher(de, a) {
   fs.mkdirSync(DOSSIER, { recursive: true });
-  const suite = S.plan();
+  const suite = { ...S.plan(), ...L.plan() };
   // plusieurs chercheurs en parallèle : chacun prend le prochain niveau libre (fichier .verrou)
   for (let n = de; n <= a; n++) {
     if (fs.existsSync(fichier(n))) continue;
     try { fs.closeSync(fs.openSync(fichier(n) + ".verrou", "wx")); } catch (e) { continue; }
     if (suite[n]) {
-      const t0 = Date.now(), { niveau: v, essais } = S.trouver(n, suite[n]);
+      const t0 = Date.now(), { niveau: v, essais } = (n >= L.DE ? L : S).trouver(n, suite[n]);
       fs.writeFileSync(fichier(n), JSON.stringify(v)); fs.rmSync(fichier(n) + ".verrou", { force: true });
       console.log(`${n} ${suite[n].sorte} ${v.l}×${v.h} ${JSON.stringify(v.mesure || "maquette")} ${essais} essais ${((Date.now() - t0) / 1000).toFixed(0)} s`); continue;
     }
@@ -553,7 +554,7 @@ function reprendre() {
 }
 
 function plan() {
-  const suite = S.plan();
+  const suite = { ...S.plan(), ...L.plan() };
   for (let n = 1; n <= TOTAL; n++) {
     if (suite[n]) { console.log(n, `${suite[n].sorte} [${suite[n].mecanismes.join(" ")}]`); continue; }
     const s = recette(n);
@@ -580,7 +581,7 @@ function assembler() {
   console.log(`niveaux.js : ${tous.length} niveaux`);
 }
 
-module.exports = { recette, CLASSES, ARRIVEE, CHRONO: { ...CHRONO, ...S.CHRONO }, estDefi, estPose, enChaine, _essai: (s, r) => essai(s, r) };
+module.exports = { recette, CLASSES, ARRIVEE, CHRONO: { ...CHRONO, ...S.CHRONO, ...L.CHRONO }, estDefi, estPose, enChaine, _essai: (s, r) => essai(s, r) };
 if (require.main === module) {
   const [, , quoi = "plan", de = "1", a = String(TOTAL)] = process.argv;
   if (quoi === "plan") plan();

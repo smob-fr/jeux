@@ -91,6 +91,11 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   contre la montre en 3 (203, 213…), tout est posé 208, 228…, grands en 2 et 215, 235…, maxi 206, 226…, à toi l'ordre en 7 dès
   le 267, réparations en 4 dès le 334. Mécanismes tirés d'une pioche qui se vide avant de se remplir. Les six arrivées (201, 231, 261,
   291, 326, 361) et 210, 250, 270, 310, 344 sont ceux de la maquette validée (`outils/maquette-201-400.json`).
+- **401 à 1000** (`outils/grand-melange.cjs`, 30/12 ; Sébastien : plus de nouvelles pièces, « mixer toutes les pièces qu'on a » ; style
+  validé sur la maquette « mélanges de pièces ») : même rythme et mêmes difficultés que 201 à 400, avec un mécanisme de plus (2 ou 3
+  dans un niveau simple, 3 dans un moyen ou un dur, 3 ou 4 dans un maxi, 1 ou 2 contre la montre, à 15 s). Combinaisons choisies pour
+  que les paires de mécanismes reviennent aussi souvent (mur de portes + tuyau : rien trouvé). Jamais ensemble : deux façons d'ouvrir la porte violette, tapis et
+  inverseur ; jamais deux tapis face à face. Toujours au moins 3 pièces à poser. Aucune fiche « Nouveau ! » : tout est déjà connu.
 - **Difficulté** des autres niveaux à partir du 20 : classes mélangées au hasard (graine fixe) : facile (3 pièces, ≤ 6 solutions, ≤ 4 après
   le 150), moyen (3 pièces ≤ 2 solutions ou 4 pièces ≤ 4), difficile (4 pièces, solution unique), jamais deux
   difficiles de suite, toujours un facile après. Jamais moins de 3 pièces après le 19 (plancher qui ne redescend pas).
@@ -145,6 +150,8 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - `outils/suite.cjs` : plan et construction des niveaux 201 à 400. Il lâche les billes dans un plateau vide et décide de chaque case au
   moment où une bille y arrive (vide, mécanisme ou pièce) ; il écarte ensuite les niveaux où un élément ne sert pas. Mécanismes
   posés au hasard sur le plateau : presque rien n'est trouvé. Compter environ 10 minutes sur 4 cœurs pour 200 niveaux.
+- `outils/grand-melange.cjs` : plan des niveaux 401 à 1000, construits par `suite.cjs › essai`. Un mélange introuvable après 120 000
+  essais est remplacé par un autre (graine par numéro : reproductible). Compter environ 25 minutes sur 4 cœurs pour 600 niveaux.
 - `outils/melanges.cjs` : plan et construction des niveaux 101 à 200 et des défis (combinaisons de mécanismes par numéro, contrôle
   que chacun sert) ; appelé par `generer-niveaux.cjs chercher`, qui met quelques secondes par niveau (quelques minutes
   pour un défi à trois mécanismes).
@@ -166,6 +173,8 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.15.0 (30/12) : **1000 niveaux**. 401 à 1000 mélangent toutes les pièces, sans nouveauté (voir plus haut). Niveaux 1 à 400
+  inchangés. `verifier-niveaux.cjs` contrôle les niveaux sur plusieurs cœurs. Suite prévue par Sébastien : aller vers 2000.
 - 0.14.1 (30/12) : compatibilité des pièces, avant les niveaux 401 à 1000 (Sébastien : plus de nouvelles pièces, tout mélanger ; maquette
   « mélanges de pièces »). Le tremplin saute à travers boutons, levier, inverseur, portillon et porte de la couleur de la bille ; deux
   tremplins face à face ne rebondissent plus sans fin ; pas de saut juste sous un tuyau. Solutions enregistrées et trajets inchangés ;
