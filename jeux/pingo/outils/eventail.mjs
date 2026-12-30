@@ -147,7 +147,7 @@ export function tableau(id, res) {
 if (process.argv[1] && process.argv[1].endsWith("eventail.mjs")) {
   const args = process.argv.slice(2);
   const iSvg = args.indexOf("--svg"), dossier = iSvg >= 0 ? args[iSvg + 1] : null;
-  const ids = args.filter((a, i) => /^\d-\d+$|^test$|^course$/.test(a) && i !== iSvg + 1);
+  const ids = args.filter((a, i) => /^\d+-\d+$|^test$|^course$/.test(a) && i !== iSvg + 1);
   if (dossier) mkdirSync(dossier, { recursive: true });
   for (const id of ids) {
     const [m, i] = id.split("-").map(Number);
