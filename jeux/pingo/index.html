@@ -38,6 +38,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
   display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; align-items: start; }
 .dist { font-size: 34px; font-weight: 800; line-height: 1; text-shadow: 0 3px 0 rgba(11, 35, 64, .45); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dist small { font-size: 18px; font-weight: 700; opacity: .8; }
+.balise-info { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; color: #ffe08a; }   /* sans fin : prochaine balise */
 .fishes { font-size: 20px; font-weight: 700; text-align: right; text-shadow: 0 2px 0 rgba(11, 35, 64, .45); line-height: 1.2; white-space: nowrap; }
 .fishes .mini { display: block; font-size: 15px; letter-spacing: .1em; color: rgba(255, 255, 255, .45); }
 .fishes .mini b { color: var(--fish); font-weight: 800; }
@@ -87,6 +88,8 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .btn:focus-visible { outline: 3px solid var(--fish); outline-offset: 3px; }
 .btn.bleu { background: linear-gradient(180deg, #5fc0ff, #2a86d6); box-shadow: 0 5px 0 #1a5a9a; }
 .btn.bleu:active { box-shadow: 0 2px 0 #1a5a9a; }
+.btn.vert { background: linear-gradient(180deg, #5fd68a, #2e9e5a); box-shadow: 0 5px 0 #1d6e3d; }
+.btn.vert:active { box-shadow: 0 2px 0 #1d6e3d; }
 .btn.choisi { outline: 3px solid #ffffff; outline-offset: 3px; }
 .btn.sobre { background: rgba(234, 246, 255, .12); box-shadow: inset 0 0 0 2px rgba(234, 246, 255, .4); font-size: 18px; padding: 10px 16px; }
 .btn.sobre:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px rgba(234, 246, 255, .4); }
@@ -378,6 +381,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
       <div><b id="s-flip">0</b><small>saltos</small></div>
     </div>
     <p id="s-best"></p>
+    <button class="btn vert" id="b-balise" type="button" hidden>Repartir de la balise</button>
     <button class="btn" id="again" type="button">Rejouer</button>
     <button class="btn sobre" id="over-menu" type="button">Accueil</button>
   </div>
@@ -424,11 +428,12 @@ resize();
    Sans le kit (index.html ouvert directement), une version minimale fait la même chose. */
 const K = window.Kit;
 const CLE = "pingo.v1";
-const defauts = () => ({ uid: "", stats: true, best: 0, son: true, niveaux: {}, vus: {} });
+const defauts = () => ({ uid: "", stats: true, best: 0, bestBalises: 0, son: true, niveaux: {}, vus: {} });
 const completer = (d) => {
   if (!d.niveaux || typeof d.niveaux !== "object") d.niveaux = {};
   if (!d.vus || typeof d.vus !== "object") d.vus = {};
   if (typeof d.best !== "number") d.best = 0;
+  if (typeof d.bestBalises !== "number") d.bestBalises = 0;   // sans fin : record de balises (0.38.0)
   try { d.best = Math.max(d.best, +localStorage.getItem("pingo.best") || 0); } catch (e) { /* stockage indisponible */ }
 };
 const sauvegarde = K ? K.creerSauvegarde({ cle: CLE, defauts, completer }) : (() => {
@@ -505,6 +510,7 @@ const Sound = (() => {
     bump: () => tone(140, 0.2, "triangle", 0.15, 0.5),
     splash: () => { tone(400, 0.5, "sine", 0.15, 0.25); tone(90, 0.6, "triangle", 0.12, 0.5); },
     ploc: () => tone(260 + Math.random() * 120, 0.12, "sine", 0.03, 0.5),
+    balise: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.22, "triangle", 0.08, 0, i * 0.07)); tone(392, 0.6, "sine", 0.05, 0.5, 0.05); },   // sans fin : une balise passée
     victoire: () => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i > 3 ? 0.35 : 0.16, "triangle", 0.09, 0, i * 0.11)); },
     clic: () => tone(700, 0.06, "triangle", 0.05),
   };
@@ -575,6 +581,7 @@ let tuto = null;
 // Vue de côté (choisie par le propriétaire, 08/12) : chaque concurrent sur sa ligne de collines, en
 // arrière-plan. (Une vue de derrière en perspective a été essayée en 0.11.0 : on y lisait mal les bosses.)
 let course = null;
+let derniereBalise = null, baliseReprise = false;   // sans fin : état gardé à la dernière balise ; « Repartir » déjà utilisé
 const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige: "#a66bff" };
 
 function demarrerMoteur(opts) {
@@ -655,6 +662,12 @@ function surEvenement(type, d) {
       toast("Boum !"); Sound.boule();
       const z = g.zones.find((q) => q[0] === "r" && d.x >= q[1] && d.x <= q[2]); if (z) boulesEclatees.add(z[1]);
       for (let k = 0; k < 28; k++) particles.push({ x: p.x + (Math.random() - .5) * 40, y: p.y + 10, vx: (Math.random() - .5) * 520, vy: 120 + Math.random() * 460, life: .9, r: 3 + Math.random() * 6, c: "snow" });
+      break;
+    }
+    case "balise": {   // sans fin : une balise passée, la banquise recule ; on garde l'état pour « Repartir de la balise »
+      toast(`Balise ${d.n} ! La banquise recule`, true); Sound.balise();
+      derniereBalise = { n: d.n, e: g.sauver() };
+      for (let k = 0; k < 30; k++) particles.push({ x: p.x + (Math.random() - .5) * 80, y: p.y + 60 + Math.random() * 80, vx: (Math.random() - .5) * 500, vy: 100 + Math.random() * 400, life: 1, r: 2 + Math.random() * 3.5, c: "gold" });
       break;
     }
     case "plouf": perdu(); break;
@@ -778,7 +791,19 @@ const MINUIT = { top: [44, 108, 160], bot: [255, 230, 172], hill: [250, 253, 255
 const SOMMETS = { top: [31, 95, 168], bot: [196, 228, 248], hill: [250, 253, 255], shade: [168, 198, 230], far: [150, 180, 214] };
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+// Sans fin (0.38.0) : un paysage par balise (jour, couchant, nuit polaire, aube, soleil de minuit, glacier…), fondu sur
+// les 150 premiers mètres après la balise
+const PAYSAGES = () => [SKIES[0], SKIES[1], SKIES[2], AUBE, MINUIT, SOMMETS];
+function skySansFin(x) {
+  let n = 0; while (P.baliseX(n + 1) <= x) n++;
+  const L = PAYSAGES(), t = n ? Math.min(1, (x - P.baliseX(n)) / (150 * P.PX_PER_M)) : 1;
+  const a = L[(n + L.length - 1) % L.length], b = L[n % L.length], out = {};
+  for (const k of Object.keys(b)) out[k] = mix(a[k], b[k], t);
+  out.night = (a === SKIES[2] ? 1 - t : 0) + (b === SKIES[2] ? t : 0);
+  return out;
+}
 function skyAt(m) {
+  if (g.mode === "sansfin") return skySansFin(g.p.x);
   if (g.niveau) { const s = g.niveau.ciel === 5 ? SOMMETS : g.niveau.ciel === 4 ? MINUIT : g.niveau.ciel === 3 ? AUBE : SKIES[g.niveau.ciel]; return { ...s, night: g.niveau.ciel === 2 ? 1 : 0 }; }
   const cycle = 2400, phase = (m % cycle) / cycle * SKIES.length;
   const i = Math.floor(phase), t = Math.min(1, Math.max(0, (phase - i - 0.7) / 0.3)); // transition sur la fin de chaque zone
@@ -1629,6 +1654,7 @@ function draw(t) {
     if ((k + Math.floor(t / 300)) % 4 === 0) ctx.fillRect(x, y, 2, 2);
   }
   drawZones(t, x0);
+  if (g.mode === "sansfin") drawBalises(t);
   drawBandes(x0);
   drawFalaise(t, meltS);
   drawCrevasses(t);
@@ -1935,7 +1961,8 @@ function hud() {
     $("fishes").innerHTML = `✨ ${g.parfaits}<span class="mini">💥 ${g.boums}</span>`;
     vitesseMax = Math.max(vitesseMax, Math.hypot(p.vx, p.vy));
   } else {
-    $("dist").innerHTML = `${nf(m)}<small> m</small>`;
+    const prochaine = Math.max(0, Math.ceil((P.baliseX(g.balises + 1) - p.x) / P.PX_PER_M));
+    $("dist").innerHTML = `${nf(m)}<small> m</small><span class="balise-info">Balise ${g.balises + 1} dans ${nf(prochaine)} m</span>`;
     $("fishes").textContent = "🐟 " + g.score;
   }
   // Banquise : en aventure, le retard sur le parcours parfait par rapport à la marge ; sinon, la distance.
@@ -1968,7 +1995,7 @@ function allerAccueil() {
   if (!g || g.mode !== "sansfin" || g.fonte) demo();
   const tot = totalEtoiles(), max = P.MONDES.length * P.NIVEAUX_PAR_MONDE * 3;
   $("aventure-info").textContent = tot ? `★ ${tot} sur ${max}` : "6 mondes, 60 niveaux";
-  $("sansfin-info").textContent = save.best ? `Record : ${nf(save.best)} m` : "Va le plus loin possible";
+  $("sansfin-info").textContent = save.best ? `Record : ${nf(save.best)} m` + (save.bestBalises ? ` · ${save.bestBalises} balise${save.bestBalises > 1 ? "s" : ""}` : "") : "Va le plus loin possible";
   $("b-son").textContent = "Son : " + (save.son ? "oui" : "non");
   majDifficulte();
   montrer("accueil");
@@ -2041,6 +2068,7 @@ function construireCarte() {
 function lancerSansFin() {
   niveauEnCours = null;
   demarrerMoteur({});
+  derniereBalise = null; baliseReprise = false;
   aide = save.vus.rythme ? null : { type: "rythme", jusqua: 250 };
   save.vus.rythme = true; persist();
   $("goal-meter").hidden = true;
@@ -2452,6 +2480,24 @@ function drawPlume(t) {
 /* ---------------- Objets sur la piste (monde 2, 0.31.0 ; monde 3, 0.33.0 : flaques et rafales) : niveau.zones [type, x début, x fin] ----------------
    glace : bande bleue brillante dans la neige ; tremplin : glace bleue translucide avec un rebord au sommet et des
    chevrons ; poudreuse : neige épaisse et granuleuse, un peu au-dessus de la piste (on s'y enfonce). */
+// Sans fin (0.38.0) : les balises, des arches de bois avec un panneau et deux lanternes ; rouge devant, vert une fois passée
+function drawBalises(t) {
+  const T = g.terrain, a = camera.x - 300, b = camera.x + W / camera.scale + 300, k = grossir(camera.scale);
+  for (let n = 1; n < 400; n++) {
+    const x = P.baliseX(n); if (x < a) continue; if (x > b) break;
+    const passee = g.p.x >= x, e = 70 / camera.scale * k, xg = x - e, xd = x + e, yg = T.h(xg), yd = T.h(xd), haut = Math.max(yg, yd) + 210 / camera.scale * k;
+    ctx.strokeStyle = "#7a4a26"; ctx.lineWidth = Math.max(3, 10 * k); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sx(xg), sy(yg)); ctx.lineTo(sx(xg), sy(haut)); ctx.moveTo(sx(xd), sy(yd)); ctx.lineTo(sx(xd), sy(haut)); ctx.stroke();
+    const X = sx(x), Y = sy(haut), lw = 150 * k, lh = 44 * k;
+    ctx.fillStyle = passee ? "#2e9e5a" : "#e0505a"; ctx.beginPath(); ctx.roundRect(X - lw / 2, Y - lh * 0.7, lw, lh, 10 * k); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(11, 24 * k)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`BALISE ${n}`, X, Y - lh * 0.2); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const v = 0.6 + 0.4 * Math.sin(t / 300 + n);
+    for (const xl of [xg, xd]) { const gl = ctx.createRadialGradient(sx(xl), Y + lh * 0.6, 0, sx(xl), Y + lh * 0.6, 22 * k);
+      gl.addColorStop(0, `rgba(255,220,110,${v})`); gl.addColorStop(1, "rgba(255,220,110,0)"); ctx.fillStyle = gl; ctx.fillRect(sx(xl) - 22 * k, Y + lh * 0.6 - 22 * k, 44 * k, 44 * k);
+      ctx.fillStyle = "#ffd86b"; ctx.beginPath(); ctx.arc(sx(xl), Y + lh * 0.6, 7 * k, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
 // Brouillard (monde 6, niveau.brouillard) : des nappes blanches, bords fondus, nuages qui dérivent doucement, sous le bandeau
 // du haut ; on devine à peine la ligne de la neige. Dessiné à part, puis posé sur la piste.
 let brumeCv = null;
@@ -2991,15 +3037,19 @@ function perdu() {
     $("over-title").textContent = "Plouf !";
     txt = `La banquise t'a rattrapé à ${nf(Math.max(0, niveauEnCours.long - m))} m de l'igloo.`;
     $("s-best").textContent = niveauEnCours.monde ? titreNiveau(niveauEnCours) : "Niveau test";
-    $("again").textContent = "Réessayer";
+    $("again").textContent = "Réessayer"; $("b-balise").hidden = true;
     $("over-menu").textContent = niveauEnCours.monde ? "Carte" : "Réglages";
   } else {
-    const record = m > save.best;
+    const record = m > save.best, nb = g.balises;
     if (record) { save.best = m; persist(); try { localStorage.setItem("pingo.best", String(m)); } catch (e) { /* ok */ } }
-    stats("run_end", { run: runs, m, fish: g.fishCount, score: g.score, flips: g.flips, record, ms: Math.round(performance.now() - runT0) });
-    txt = "La banquise t'a rattrapé.";
-    $("s-best").innerHTML = record ? '<span class="record">Nouveau record !</span>' : `Record : ${nf(save.best)} m`;
-    $("again").textContent = "Rejouer";
+    if (nb > save.bestBalises) { save.bestBalises = nb; persist(); }
+    stats("run_end", { run: runs, m, fish: g.fishCount, score: g.score, flips: g.flips, record, balises: nb, reprise: baliseReprise, ms: Math.round(performance.now() - runT0) });
+    txt = nb ? `${nb} balise${nb > 1 ? "s" : ""} passée${nb > 1 ? "s" : ""}, puis la banquise t'a rattrapé.` : "La banquise t'a rattrapé.";
+    $("s-best").innerHTML = record ? '<span class="record">Nouveau record !</span>' : `Record : ${nf(save.best)} m · ${save.bestBalises} balise${save.bestBalises > 1 ? "s" : ""}`;
+    // « Repartir de la balise » : une fois par partie
+    const b = $("b-balise"); b.hidden = !(derniereBalise && !baliseReprise);
+    if (!b.hidden) b.textContent = `Repartir de la balise ${derniereBalise.n}`;
+    $("again").textContent = derniereBalise && !baliseReprise ? "Recommencer du début" : "Rejouer";
     $("over-menu").textContent = "Accueil";
   }
   $("over-text").textContent = txt;
@@ -3082,6 +3132,17 @@ $("b-recommencer").onclick = () => { Sound.clic(); quitterNiveau("restart"); rec
 const retourNiveau = () => { if (niveauEnCours && !niveauEnCours.monde) { ecran = "carte"; ouvrirEssai(); } else if (niveauEnCours) allerCarte(); else allerAccueil(); };
 $("b-quitter").onclick = () => { Sound.clic(); retourNiveau(); };
 $("again").onclick = () => { Sound.clic(); recommencer(); };
+// Sans fin : repartir de la dernière balise passée (une fois par partie), la banquise loin derrière
+$("b-balise").onclick = () => {
+  if (!derniereBalise || baliseReprise) return;
+  Sound.clic(); baliseReprise = true;
+  g.repartirBalise(derniereBalise.e);
+  chute = null; particles = []; chunks = []; hold = false;
+  seaY = g.terrain.h(g.meltX) - 80; camera.x = g.p.x - W * camera.fx / camera.scale;
+  commencer();
+  stats("run_restart", { run: runs, balise: derniereBalise.n });
+  toast(`Balise ${derniereBalise.n} : c'est reparti !`, true);
+};
 $("over-menu").onclick = () => { Sound.clic(); retourNiveau(); };
 $("b-rejouer").onclick = () => { Sound.clic(); jouerNiveau(niveauEnCours); };
 $("b-carte").onclick = () => { Sound.clic(); retourNiveau(); };

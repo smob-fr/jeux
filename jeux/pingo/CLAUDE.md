@@ -32,7 +32,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - `moteur.js` : le jeu sans affichage, utilisable dans le navigateur (`window.Pingo`) et sous Node
   (`require`). Collines, physique, poissons, banquise, crevasses, mondes, rejeu du parcours parfait.
   Événements envoyés à l'interface par `on(type, données)` : `poisson`, `decollage`, `salto`,
-  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `plouf`, `gagne`.
+  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `balise` (sans fin), `plouf`, `gagne`.
 - `niveaux-construits.js` (généré) : pour chaque niveau, relief, poissons, crevasses, appuis du pingouin
   parfait, marge, plan utilisé.
 - `index.html` : écrans (accueil, comment jouer avec un petit dessin par geste, tutoriel guidé du 1-1, carte, fiche « Nouveau ! », pause, « Plouf ! »,
@@ -75,7 +75,19 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - **Banquise d'un niveau : elle suit le pingouin parfait** (ses appuis sont rejoués au départ,
   `rejouer`) avec `marge` secondes de retard, 300 px derrière, moins ce que les poissons l'ont fait
   reculer. Pour arriver au bout, il faut rester à moins de `marge` secondes du parcours parfait.
-  `g.avance` donne l'avance (ou le retard) sur lui. Sans fin : `v0 400, acc 10, max 1 500, ecart 2 500`.
+  `g.avance` donne l'avance (ou le retard) sur lui. Sans fin : `v0 400, acc 10, max 1 500, ecart 2 500`, et des balises (plus bas).
+- **Balises du sans fin** (0.38.0, demande du propriétaire : « des check point qui te permettent de reculer la banquise et de
+  continuer à glisser », maquette validée). `BALISES` et `baliseX(n)` du moteur : la 1re à 400 m, puis des écarts de 450, 500,
+  550 m… (400, 850, 1 350, 1 900, 2 500, 3 150 m). Passer une balise (`g.balises`, événement `balise`) repousse la banquise
+  2 500 px plus loin que son écart habituel (ce répit fond de 400 px/s) et son accélération repart de zéro (`g.tBalise`), mais
+  elle va 60 px/s plus vite par balise passée. Mesuré (robots, 3 tirages) : bon joueur 5,3 à 6,1 km et 8 à 9 balises (3,1 à
+  5,1 km sans balises), débutant 2,4 à 4,9 km. À l'écran (`drawBalises`) : arche de bois, panneau « BALISE N » rouge puis vert,
+  deux lanternes ; bandeau « Balise N dans … m » ; « Balise N ! La banquise recule » et étincelles dorées ; chaque balise change
+  le ciel (`skySansFin` : jour, couchant, nuit polaire, aube, soleil de minuit, glacier, puis on recommence).
+  **« Repartir de la balise N »** sur l'écran « Plouf ! », une fois par partie (état gardé au passage de la balise,
+  `g.sauver()`, puis `g.repartirBalise(e)` : la banquise repart loin derrière) ; sinon « Recommencer du début ». Record de
+  balises : `save.bestBalises`, affiché sous « Sans fin » à l'accueil. Statistiques : `run_end` (`balises`, `reprise`),
+  `run_restart`. Plus tard, la reprise pourrait devenir une vidéo récompensée.
 - **Arrivée** (aventure) : drapeau à damier à la longueur du niveau, puis du plat et l'igloo.
 - `creerPartie({ calcul })` : partie de calcul (robots, Plume, concurrents) sans poissons ni banquise ; `{ rejeu }` : sans banquise ;
   `sauver()` / `restaurer()` : état complet (poissons compris) pour les robots.
@@ -667,7 +679,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.37.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.38.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -706,7 +718,7 @@ terrain d'essai, curseur « Retard de la banquise » ; il ne compte pas dans l'a
 ### Sauvegarde (`pingo.v1`, `Kit.creerSauvegarde`)
 
 `uid`, `stats` (statistiques), `essai` (réglages du terrain d'essai), `editeur` (bosses dessinées), `margeTest` (retard de la banquise du niveau test), `best` (record sans fin, repris de l'ancienne clé `pingo.best`, qui est
-encore écrite), `son`, `niveaux` (`{ "1-1": 3 }`, meilleures étoiles), `vus` (aides et fiches déjà
+encore écrite), `bestBalises` (record de balises du sans fin, 0.38.0), `son`, `niveaux` (`{ "1-1": 3 }`, meilleures étoiles), `vus` (aides et fiches déjà
 montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert directement), une version minimale fait la même chose.
 
 ## Règles du jeu
@@ -724,7 +736,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
   `prefers-reduced-motion`). En 0.24.0, il le faisait à la fin du vol. En 0.23.0, il le faisait après
   l'atterrissage, au sol : refusé par le propriétaire (« les saltos doivent se faire en l'air, pas par terre »).
 - **Poissons** : jaunes ×1, bleus ×3, dorés ×5 (tout là-haut) ; la fonte recule.
-- Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; record.
+- Sans fin : jusqu'à ce que la banquise rattrape le pingouin ; chaque balise passée la fait reculer ; record en mètres et en balises.
 - Aventure : arriver à l'igloo avant que la banquise (qui suit le parcours parfait) ne rattrape le
   pingouin ; étoiles selon les poissons.
 

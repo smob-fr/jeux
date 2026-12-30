@@ -63,13 +63,24 @@ ok(apres - debut > 1000 && m > 0, `la partie avance : ${Math.round((apres - debu
 const poissons = await p.evaluate(() => { const q = Pingo.creerPartie({ graine: 2026 }); q.terrain.h(20000); return q.fishes.reduce((n, f) => ({ ...n, [f.type]: (n[f.type] || 0) + 1 }), {}); });
 ok((poissons.normal || 0) > 10, `poissons sur la glissade (sans fin, graine fixe, 1 000 m) : ${JSON.stringify(poissons)}`);
 
+// balises (0.38.0) : le pingouin est posé juste avant la 1re ; la passer fait reculer la banquise
+await p.evaluate(() => { const g = __pingo.g, x = Pingo.baliseX(1) - 500; Object.assign(g.p, { x, y: g.terrain.h(x) + 200, ground: false, vx: 1500, vy: 0 }); g.meltX = x - 1500; });
+await p.waitForFunction(() => __pingo.g.balises === 1, null, { timeout: 5000 });
+const ecartBalise = await p.evaluate(() => __pingo.g.p.x - __pingo.g.meltX);
+ok(ecartBalise > 4000 && (await p.textContent("#dist")).includes("Balise 2 dans"), `balise 1 passée : la banquise recule (${Math.round(ecartBalise)} px derrière), « Balise 2 dans … m »`);
+
 // sans rien faire, la banquise qui fond finit par rattraper le pingouin
-await p.waitForFunction(() => __pingo.state === "over", null, { timeout: 90000 });
+await p.waitForFunction(() => __pingo.state === "over", null, { timeout: 120000 });
+await p.waitForSelector("#over:not([hidden])");
+ok((await p.isVisible("#b-balise")) && (await p.textContent("#again")) === "Recommencer du début", "fin de partie : « Repartir de la balise » proposé");
+await p.click("#b-balise");
+ok((await etat()) === "play" && (await p.evaluate(() => __pingo.g.p.x >= Pingo.baliseX(1) && __pingo.g.p.x - __pingo.g.meltX > 4000)), "« Repartir de la balise » : on repart de la balise 1, la banquise loin derrière");
+await p.evaluate(() => { __pingo.g.meltX = __pingo.g.p.x; });
 await p.waitForSelector("#over:not([hidden])");
 const best = await p.evaluate(() => __pingo.save.best);
 let ev = await evenements();
 const fin = ev.find((e) => e.event === "run_end");
-ok(best >= 123 && fin && fin.properties.m > 0 && (await p.textContent("#again")) === "Rejouer", `fin de partie : écran « Plouf ! », record ${best} m (partie : ${fin ? fin.properties.m : "?"} m)`);
+ok(best >= 123 && fin && fin.properties.m > 0 && !(await p.isVisible("#b-balise")) && (await p.textContent("#again")) === "Rejouer", `fin de partie : écran « Plouf ! », record ${best} m (partie : ${fin ? fin.properties.m : "?"} m), une seule reprise par partie`);
 ok(["session_start", "run_start", "run_end"].every((n) => ev.some((e) => e.event === n)) && fin.properties.jeu === "pingo",
   `statistiques : session_start, run_start, run_end (${fin ? fin.properties.m + " m, " + fin.properties.score + " poissons" : "absent"})`);
 await p.click("#again");
