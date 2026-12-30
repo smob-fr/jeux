@@ -19,6 +19,8 @@
 //   dans la descente qu'un phoque (de 200 px avant le point bas à 60 px après).
 // Monde 7 (0.39.0) : sapin enneigé (« a ») sur une crête au milieu d'une descente (pas la première : on y est encore au sol),
 //   de 60 px avant le sommet à 60 px après ; congère (« c ») au fond d'un creux, de 220 px avant le point bas à 200 px après.
+// Monde 8 (0.41.0) : geyser (« y ») au point bas de n'importe quel creux, 140 px de chaque côté (là où passe le bon joueur,
+//   au sol, le jet réglé sur son passage) ; roche noire (« k ») au fond d'un creux de descente, 220 px de chaque côté.
 
 /** Emplacements possibles de chaque objet : { t: [[x0, x1]…], p: […], g: […] }, dans l'ordre de la piste. */
 export function candidats(points, finX, opts = {}) {
@@ -56,6 +58,9 @@ export function candidats(points, finX, opts = {}) {
     r: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 200, P[c][0] + 60]); } return l; }).filter(dans),
     a: descentes.flatMap(([k, j]) => { const l = []; for (let q = k + 1; q <= j; q++) { const c = cretes[q]; l.push([P[c][0] - 60, P[c][0] + 60]); } return l; }).filter(dans),
     c: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 220, P[c][0] + 200]); } return l; }).filter(dans),
+    // monde 8 : geyser (« y ») au point bas de chaque creux (le jet), roche noire (« k ») au fond d'un creux de descente
+    y: cretes.filter((c) => c + 2 < P.length).map((c) => [P[c + 1][0] - 140, P[c + 1][0] + 140]).filter(dans),
+    k: descentes.flatMap(([k, j]) => { const l = []; for (let q = k; q < j; q++) { const c = cretes[q] + 1; l.push([P[c][0] - 220, P[c][0] + 220]); } return l; }).filter(dans),
     // bosse d'élan : la descente de chaque bosse, de la crête au creux suivant
     o: cretes.filter((c) => c + 1 < P.length).map((c) => [P[c][0] + 30, P[c + 1][0]]).filter(dans),
     d: descentes.flatMap(([k, j]) => { const a = P[cretes[k]][0], b = P[cretes[j]][0], m = (a + b) / 2; return [[a, b], [a, m], [m, b]]; }).filter(dans),

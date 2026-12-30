@@ -1,7 +1,7 @@
 # Pingo Glisse : notes pour Claude Code
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
-par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (7 mondes de
+par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (8 mondes de
 10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
@@ -18,8 +18,8 @@ Depuis `jeux/pingo/` :
 npm run build      # installe le kit dans kit/, puis copie index.html, moteur.js, niveaux-construits.js et le kit dans www/
 npm run serve      # build, puis http://localhost:8080
 npm test           # build, niveaux construits à jour, vérification des niveaux, test de bout en bout (~1 min 30)
-npm run niveaux    # tableau des 70 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
-npm run construire # reconstruit les 70 niveaux et le niveau test (niveaux-construits.js, ~2 min)
+npm run niveaux    # tableau des 80 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
+npm run construire # reconstruit les 80 niveaux et le niveau test (niveaux-construits.js, ~2 min)
 npm run construire -- 1-3 2-5   # seulement ces niveaux (DEBUG=1 pour le détail)
 ```
 
@@ -32,7 +32,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - `moteur.js` : le jeu sans affichage, utilisable dans le navigateur (`window.Pingo`) et sous Node
   (`require`). Collines, physique, poissons, banquise, crevasses, mondes, rejeu du parcours parfait.
   Événements envoyés à l'interface par `on(type, données)` : `poisson`, `decollage`, `salto`,
-  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `balise` (sans fin), `plouf`, `gagne`.
+  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `balise` (sans fin), `geyser`, `roche`, `plouf`, `gagne`.
 - `niveaux-construits.js` (généré) : pour chaque niveau, relief, poissons, crevasses, appuis du pingouin
   parfait, marge, plan utilisé.
 - `index.html` : écrans (accueil, comment jouer avec un petit dessin par geste, tutoriel guidé du 1-1, carte, fiche « Nouveau ! », pause, « Plouf ! »,
@@ -531,6 +531,44 @@ Demande du propriétaire (« tu peux faire le monde 7 (j'en voudrais au total 10
   (32,2 à 36,2 s, au plus 1,85 s de retard sur le parcours parfait au 7-6, pour 2,2 s de marge ; 0,4 à 1,3 s ailleurs). Les joueurs
   avec 0,1 / 0,2 s de retard au sol touchent 0 à 2 sapins ou congères et sont rattrapés partout (10 à 27 s), comme aux mondes 5 et 6.
 
+### Monde 8 : la Terre des Geysers, geysers et roches noires (0.41.0)
+
+Demande du propriétaire (« Maquette monde 8 », puis « Ok développe »).
+- **Même difficulté que les mondes 5 à 7** : chaque 8-i reprend le plan du 5-i, autre tirage (`GRAINES8` ; 8-2, 8-3, 8-5, 8-6,
+  8-9 remplacés : le bon joueur y était 3 à 4 s derrière le parcours parfait).
+- **Geysers** (`y`, `GEYSER` du moteur, à partir du 8-2) : au fond d'un creux (140 px de part et d'autre du point bas), zone
+  `[type, x début, x fin, t0]`. Le jet jaillit **toutes les 3 s pendant 1,5 s** (`geyserActif`, à partir de `t0`). Passer dedans
+  pendant qu'il jaillit, à moins de 420 px de la neige : « Hop ! », Pingo est projeté vers le haut (vy 900) et vers l'avant
+  (+400) ; une fois par geyser (`p.geyser`). Trop tôt ou trop tard : rien. C'est un **bonus de rythme** : le constructeur les
+  pose **avant les bosses d'élan**, là où passe le bon joueur de l'éventail (`t0` réglé pour qu'il arrive en plein jet, 1 s
+  après le début), et ne les garde que s'il les prend sans « Boum » ; un geyser qu'il ne prend plus à la fin (les objets posés
+  ensuite ont changé son passage) est retiré. Sans le +400 vers l'avant, le jet faisait retomber Pingo dans une montée et le
+  ralentissait. **La banquise suit le parcours parfait, qui prend les geysers** (en général). À l'écran : cratère, vapeur, il
+  **bouillonne 0,7 s avant** de jaillir, puis le jet monte à sa hauteur d'action ; `Sound.geyser`, gerbe d'eau.
+- **Roches noires** (`k`, `ROCHE`, à partir du 8-5) : au fond d'un creux (220 px de part et d'autre du point bas), la neige a
+  fondu. Toucher la roche au sol : « Aïe, ça frotte ! », vitesse × 0,5 (une fois par passage, `p.roche`), compte comme un
+  « Boum » pour le constructeur. Placées comme les flaques. `Sound.roche`, éclats gris.
+- Ciel mauve et rose (`GEYSERS` d'`index.html`), montagnes sombres enneigées (`monteLoin`), panaches de vapeur (`fumeeLoin`),
+  carte mauve et rose. Fiches « Nouveau ! » : geysers au 8-2, roches au 8-5.
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés |
+  |---|---|---|---|
+  | 8-1 | La Vallée Fumante | `fumante` : montagnes, fumées | élan 3, congère |
+  | 8-2 | Le Grand Geyser | `grandgeyser` : un grand jet lointain | élan 2, geysers 2 |
+  | 8-3 | Les Sources Chaudes | `sources` : bassins turquoise en escalier | élan 2, geysers 2, pont, sapin |
+  | 8-4 | Les Rennes | `rennes` : deux rennes qui broutent | élan 2, geysers 2, boule, vent dans le dos |
+  | 8-5 | Les Roches Noires | `rochesnoires` : rochers sombres | élan, geyser, roches 3 |
+  | 8-6 | Les Chevaux des Neiges | `chevaux` : petits chevaux à crinière | élan 3, geysers 2, roches 2, sapin |
+  | 8-7 | La Cascade d'Or | `cascadeor` : cascade dorée entre deux falaises | élan, geysers 2, roches 2, congère, vent de face |
+  | 8-8 | Le Lac Bleu | `lacbleu` : lac d'eau chaude qui fume | élan 3, geysers 2, roches 2, pont, glace |
+  | 8-9 | Les Cratères Endormis | `crateres` : cratères enneigés | élan 2, geysers 3, roches 2, phoque, sapin |
+  | 8-10 | La Fête des Bains Chauds | `bains` : manchots au bain, lanternes | élan, geysers 3, roches 3, boule, vent dans le dos |
+
+- Mesures (Médium) : le bon joueur prend tous les geysers et toutes les bosses d'élan posés, ne touche aucune roche ni obstacle
+  et arrive partout (31,4 à 38,8 s, au plus 1,9 s de retard sur le parcours parfait pour 2 à 2,5 s de marge). Les joueurs avec
+  0,1 / 0,2 s de retard au sol ratent la plupart des geysers (mauvais moment) et sont rattrapés partout (13 à 29 s). Peu de
+  bosses d'élan sur certains niveaux (8-5, 8-7, 8-10 : une seule) : les geysers, posés d'abord, prennent leur place.
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -701,10 +739,11 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | 5-1 → 5-10 | **parcours** comme au monde 4, un peu plus grands (voir « Monde 5 »), ~3 650 → 4 250 m, vitesse [2 250, 2 400] → [2 350, 2 500] | par-dessus 4 à 5 bosses | non (ponts de neige fragiles, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
 | 6-1 → 6-10 | **parcours** identiques au monde 5 (voir « Monde 6 »), autres tirages | par-dessus 4 à 5 bosses | non (brouillard, boules de neige, ponts, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
 | 7-1 → 7-10 | **parcours** identiques au monde 5 (voir « Monde 7 »), autres tirages | par-dessus 4 à 5 bosses | non (sapins enneigés, congères, et les obstacles d'avant) | 2,5 → 2 s (après Plume) |
+| 8-1 → 8-10 | **parcours** identiques au monde 5 (voir « Monde 8 »), autres tirages | par-dessus 4 à 5 bosses | non (geysers, roches noires, et les obstacles d'avant) | 2,5 → 2 s (après Plume, qui prend les geysers) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0), sapins enneigés au 7-2, congères au 7-5 (0.39.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0), sapins enneigés au 7-2, congères au 7-5 (0.39.0), geysers au 8-2, roches noires au 8-5 (0.41.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -715,7 +754,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : au plus 2 « Boum » du
 débutant (qui ne pique jamais) sur les 300 premiers mètres, sans y être rattrapé (aucun avant 0.40.0, avec l'ancien relief). Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5, 6 et 7.
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5 à 8.
 
 ### Interface (`index.html`)
 
@@ -730,7 +769,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.40.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.41.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -793,7 +832,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 ## État d'avancement
 
-- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 7 mondes, 70 niveaux avec
+- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 8 mondes, 80 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Une seule pub : la vidéo récompensée « Repartir de la balise » du sans fin. Pas encore de bannières, d'interstitielles, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
