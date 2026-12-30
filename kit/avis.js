@@ -96,8 +96,10 @@ export const Avis = {
   /**
    * Faut-il demander une note après cette victoire ? premiere : niveau gagné pour la première fois.
    * Non si une interstitielle va suivre, ou si une pub vient de passer. Réponse immédiate, sans rien afficher.
+   * remplacePub : pour un jeu qui a une pub à chaque niveau (Max), la demande prend la place de l'interstitielle.
+   * Un jeu sans étoiles passe etoiles : 3 quand la victoire est belle, 0 sinon.
    */
-  doitDemander({ niveau, etoiles, premiere }) {
+  doitDemander({ niveau, etoiles, premiere, remplacePub = false }) {
     const r = REGLES_AVIS;
     if (config().avis !== true || !premiere || etoiles < r.etoiles || !(niveau > 0) || niveau % r.tousLes !== 0) return false;
     if (estNatif() && !plugin("InAppReview")) return false;
@@ -105,7 +107,7 @@ export const Avis = {
     const v = lireAvis();
     if (v.jours < r.joursJoues || v.demandes >= r.maximum) return false;
     if (v.derniere && Date.now() - v.derniere < r.delaiJours * JOUR) return false;
-    return !Ads.interstitiellePrevue(niveau) && Ads.depuisDernierePub() >= r.delaiPub * 1000;
+    return (remplacePub || !Ads.interstitiellePrevue(niveau)) && Ads.depuisDernierePub() >= r.delaiPub * 1000;
   },
 
   /** Ouvre la fenêtre de notation, puis résout, qu'elle se soit affichée ou non. */

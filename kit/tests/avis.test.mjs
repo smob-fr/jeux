@@ -59,6 +59,7 @@ test("avis : pas quand une interstitielle va suivre, ni pub juste après", async
   assert.equal(Ads.interstitiellePrevue(10), true);
   mock.timers.tick(1);
   assert.equal(Avis.doitDemander(BELLE), false);
+  assert.equal(Avis.doitDemander({ ...BELLE, remplacePub: true }), true, "Max : la demande prend la place de la pub");
   await Avis.demander(10);
   assert.equal(await Ads.maybeInterstitial(10), false, "pas de pub juste après la demande");
   mock.timers.tick(121e3);
@@ -122,11 +123,9 @@ test("avis : stockage impossible, pas de demande (elle serait sans limite)", asy
   assert.equal(montrees, 0);
 });
 
-test("avis : lien Google Play de Mélo Pop et de Ça Roule, pas de demande dans Max", () => {
-  for (const [d, id] of [["melopop", "melopop"], ["ca-roule", "caroule"]]) {
+test("avis : lien Google Play de chaque jeu", () => {
+  for (const [d, id] of [["melopop", "melopop"], ["ca-roule", "caroule"], ["max", "maxjade"]]) {
     configurer(lireJeu(join(KIT, "../jeux", d)));
     assert.equal(Avis.lien, `https://play.google.com/store/apps/details?id=fr.smob.${id}`);
   }
-  configurer({ avis: undefined, ...lireJeu(join(KIT, "../jeux/max")) }); // configurer() garde les anciens champs
-  assert.equal(Avis.lien, "");
 });

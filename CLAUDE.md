@@ -58,7 +58,7 @@ Chaque `jeu.json` a un `statut` (vérifié par `npm run verifier`) :
   est indiqué dans son `capacitor.config.json`. Plugins utilisés :
   `@capacitor-community/admob` (pubs et consentement), `@revenuecat/purchases-capacitor` (achats),
   `@capacitor/local-notifications` (rappels), `@capacitor/haptics` (vibrations),
-  `@capacitor/splash-screen`, et `@capacitor-community/in-app-review` (demande de note : Mélo Pop, Ça Roule).
+  `@capacitor/splash-screen`, et `@capacitor-community/in-app-review` (demande de note).
 - **Dans un navigateur, tout est simulé** : pubs, achats, notifications. On peut tester tout le
   parcours sans téléphone ni compte, et chaque jeu reste jouable en version web (GitHub Pages).
 - **Node 20 ou plus** pour les outils. **Python 3** pour le générateur de niveaux de Max.
@@ -173,11 +173,12 @@ module du kit correspondant.
 - **Réglages** : effets sonores, musique, vibrations, rappels, comment jouer, revoir le tutoriel,
   noter le jeu (si `avis`), restaurer mes achats, confidentialité et publicité (si exigé), effacer ma progression (avec
   confirmation), numéro de version.
-- **Demande de note** (`Kit.Avis`, validée par le propriétaire le 30/12/2026 ; `"avis": true` dans `jeu.json` : Mélo Pop et
-  Ça Roule) : la fenêtre de notation de Google Play s'ouvre quand le joueur touche « Suivant », par-dessus la victoire,
+- **Demande de note** (`Kit.Avis`, validée par le propriétaire le 30/12/2026 ; `"avis": true` dans `jeu.json` : Mélo Pop,
+  Ça Roule et Max) : la fenêtre de notation de Google Play s'ouvre quand le joueur touche « Suivant », par-dessus la victoire,
   puis le niveau suivant démarre dans tous les cas. Seulement si le niveau 10, 20, 30… est gagné pour la première fois,
   avec 3 étoiles, après au moins 2 jours de jeu différents, sans pub juste avant ni juste après ; 3 demandes au plus par
-  joueur, à 60 jours d'écart. Règles de Google : pas de question avant, pas de récompense, rien par-dessus, pas de
+  joueur, à 60 jours d'écart. **Max** (pas d'étoiles, une pub à chaque niveau) : 8 chutes au plus dans le
+  niveau, et la demande prend la place de la pub. Règles de Google : pas de question avant, pas de récompense, rien par-dessus, pas de
   bouton qui l'ouvre (« Noter le jeu », dans les réglages, ouvre la page du store). Google peut ne pas l'afficher et ne
   dit jamais si le joueur a noté. **Elle ne se voit que dans une version installée depuis Google Play** (test interne).
 - **Sauvegarde** : `localStorage`, une clé par jeu (`<id>.v1`…). Toujours compatible avec les
