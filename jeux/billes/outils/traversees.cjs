@@ -36,6 +36,7 @@ function traversees(niveau, pieces) {
       else if (f === "W" || f === "M") { if (vue.rabattu(k) > 0) noter("portillon", k, T.pente(b, x, y, f === "W" ? 1 : -1)); }
       else if (f === "D" || f === "G") noter("rampe vissée", k, T.pente(b, x, y, f === "D" ? 1 : -1));
       else if (f === "A" || f === "a") noter("aiguillage", k, T.pente(b, x, y, vue.bascule(k)));
+      else if (f[0] === "S") { if (k !== de && k !== vers) noter("sortie de tuyau", k, T.boite(b, x, y, .3, -.3, .3)); }
       else if (f === "<" || f === ">") noter("tapis", k, T.boite(b, x, y, .5, .25, .47));
       else if (B.PORTE[f] && B.PORTE[f] !== couleurs[i]) noter("porte de couleur", k, T.boite(b, x, y, .42, -.08, .08));
     }
@@ -43,6 +44,8 @@ function traversees(niveau, pieces) {
     q.billes.forEach((a, j) => { if (j !== i && a.y > -.5 && !e.billes[j].fini) noter("bille", couleurs[j], 2 * T.RAYON - Math.hypot(a.x - b.x, a.y - b.y)); });
     if (b.y > -.4) noter("bord", "", Math.max(T.RAYON - .5 - b.x, b.x - (niveau.l - .5 - T.RAYON)));
   }
+  // une bille ni tombée ni arrêtée : elle rebondirait sans fin
+  E.at(-1).billes.forEach((b, i) => { if (!b.fini && !b.arret) pires.set("boucle" + i, { piece: "mouvement sans fin", case: B.cle(b.x, b.y), t: 0, de: 9 }); });
   return [...pires.values()];
 }
 
@@ -72,7 +75,7 @@ function controler(niveau, numero, combien = 25) {
 }
 /** Rencontres entre pièces : chaque nouvel élément (après le 200) à côté de chaque autre, dans toutes les cases voisines, avec
  *  des pièces du joueur autour et des billes venues de partout (Sébastien, 28/12 : « vérifie bien les interactions entre les
- *  nouvelles pièces et les anciennes »). → { essais, problemes: [{ paire, …}] } */
+ *  nouvelles pièces et les anciennes »). Pareil pour le tremplin ("~"), depuis qu'il saute à travers les boutons (30/12). → { essais, problemes: [{ paire, …}] } */
 const NEUFS = ["L", "J", "C", "R", "F"], AUTRES = ["#", "T", "Q", "O", "P", "D", "G", "r", "b", ">", "<", "E1", "I", "A", "a", "K", "U", "W", "M", "L", "J", "j", "C", "c", "R", "F"];
 function rencontres(parPaire = 60, graine = 20281228) {
   let g = graine, essais = 0;
@@ -85,16 +88,17 @@ function rencontres(parPaire = 60, graine = 20281228) {
     f[B.cle(x, y)] = v; for (const [a, b, w] of autour) f[B.cle(a, b)] = w;
     return true;
   };
-  for (const v of NEUFS) for (const w of AUTRES) for (let k = 0; k < parPaire; k++) {
+  for (const v of [...NEUFS, "~"]) for (const w of AUTRES) for (let k = 0; k < parPaire; k++) {
     const f = {}, [dx, dy] = voisins[k % voisins.length], x = 1 + ent(4), y = 1 + ent(4);
-    if (!mettre(f, x, y, v) || !mettre(f, x + dx, y + dy, w)) continue;
+    if ((v !== "~" && !mettre(f, x, y, v)) || !mettre(f, x + dx, y + dy, w) || (v === "~" && f[B.cle(x, y)])) continue;
     if (v === "J" || w === "J" || w === "j") mettre(f, ent(l), ent(h), "L");
     if ("TQ".includes(w)) mettre(f, ent(l), ent(h), w === "T" ? "O" : "P");
     const n = { l, h, fixes: f, stock: {} }, cols = [0, 1, 2, 3, 4, 5].sort(() => hasard() - .5), pieces = [];
     B.COULEURS.forEach((c, i) => (n[c] = { depart: i < 2 ? Math.max(0, Math.min(5, x + ent(3) - 1)) : cols[0], arrivee: 0 }));
     if (hasard() < .5) n.plomb = B.COULEURS[ent(3)];
     if (B.tuyaux(n).corps.size && [...B.tuyaux(n).corps].some((c) => f[c])) continue;
-    const libres = B.casesLibres(n).sort(() => hasard() - .5).slice(0, 7);
+    const libres = B.casesLibres(n).filter(([a, b]) => v !== "~" || a !== x || b !== y).sort(() => hasard() - .5).slice(0, 7);
+    if (v === "~") { if (B.tuyaux(n).corps.has(B.cle(x, y))) continue; pieces.push({ x, y, type: "tremplin", d: hasard() < .5 ? 1 : -1 }); }
     for (const [a, b] of libres) pieces.push({ x: a, y: b, type: B.TYPES[ent(5)], d: hasard() < .5 ? 1 : -1 });
     essais++;
     for (const t of traversees(n, pieces)) { const c = `${v} près de ${w} : ${t.piece}`; if (!(pires.get(c)?.de >= t.de)) pires.set(c, { paire: c, ...t, niveau: n, pieces }); }

@@ -298,7 +298,8 @@ function essai(spec, num, r) {
 
 /** Cherche le niveau num. Graine par numéro : reproductible. Un mélange qui ne donne rien après PATIENCE essais perd son dernier mécanisme. */
 const PATIENCE = 300000;
-/** Les niveaux de la maquette validée, à leur numéro (faciles aux arrivées, durs un peu plus loin). */
+/** Les niveaux de la maquette validée, à leur numéro (faciles aux arrivées, durs un peu plus loin), et le 242, ajusté le 30/12
+ *  (deux blocs de plus : sans eux, le nouveau saut du tremplin rendait sa porte inutile). */
 const MAQUETTE = require("./maquette-201-400.json");
 function trouver(num, spec) {
   if (MAQUETTE[num]) return { niveau: MAQUETTE[num], essais: 0 };

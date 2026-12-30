@@ -59,7 +59,9 @@
    *  26/12, niveau 176), mais un bloc, une porte fermée ou une bille empêchent le saut. Le saut passe haut : les deux
    *  cases au-dessus (celle qu'elle survole et celle où elle retombe) doivent être libres, sans pièce ni élément fixe
    *  (sauf une porte ouverte : trappe, ou porte à un seul passage, que la bille traverse et qui se referme derrière elle ;
-   *  Sébastien, 27/12, niveau 137).
+   *  Sébastien, 27/12, niveau 137), ou tout ce qu'une bille traverse en tombant (bouton, levier, inverseur, porte de sa
+   *  couleur, portillon ouvert) : le saut le déclenche aussi (Sébastien, 30/12). Sous la sortie d'un tuyau, pas de saut.
+   *  Une bille qui repasse sans fin au même endroit (deux tremplins ou deux tapis face à face) s'arrête au troisième tour : "boucle".
    *  sonde (outils/recherche.cjs) : { vides, billes, fait, libre, mur } ; mur : il reste un mur à poser, donc on demande aussi pour les cases survolées par un tir. La simulation s'arrête à la première case dont on n'a pas
    *  encore décidé si elle est vide ({ question: [x, y] }), ou dès qu'une bille est perdue ({ perdu: true }). */
   function simuler(niveau, pieces, leger, sonde) {
@@ -83,12 +85,18 @@
     photo();
     for (const b of niveau.ordre ? niveau.ordre.map((c) => billes.find((a) => a.couleur === c)).filter(Boolean) : billes) {
       if (sonde && sonde.billes && sonde.fait >= sonde.billes) break;
+      const passages = new Map();                            // tremplins et tapis déjà pris, plateau dans le même état
       let vol = 0;                                          // tirée par un canon : le sens du vol
       for (let t = 0; t < 4 * l * h && !b.fini && !b.arret; t++) {
         const ici = b.y >= 0 ? fixes[cle(b.x, b.y)] : null;
         const voit = (k) => { if (sonde && !posees.has(k) && !fixes[k]) sonde.vides.add(k); return posees.get(k); };
         if (sonde && b.y >= 0 && !vol && !fixes[cle(b.x, b.y)] && !posees.has(cle(b.x, b.y)) && !sonde.vides.has(cle(b.x, b.y))) return { question: [b.x, b.y] };
         const piece = b.y >= 0 ? voit(cle(b.x, b.y)) : null;
+        if (ici === ">" || ici === "<" || (piece && piece.type === "tremplin")) {
+          const etat = [b.x, b.y, vol, inverse, levier, ouverte, ouverte2, blocs, fermees, rabattus, [...posees.values()].map((p) => p.d)].join(), fois = (passages.get(etat) || 0) + 1;
+          if (fois > 3) { b.arret = "boucle"; photo(); break; }
+          passages.set(etat, fois);
+        }
         const lourde = niveau.plomb === b.couleur;
         const occupee = (x, y) => billes.some((a) => a !== b && !a.fini && a.x === x && a.y === y);
         /** Le bloc coulissant peut-il glisser dans cette case ? (sa rainure, sans bille ni autre bloc) */
@@ -106,17 +114,27 @@
           if (corps.has(cle(x, y)) || (f && f[0] === "S") || (f && f[0] === "E" && !parDessus)) return "tuyau";
           return occupee(x, y) ? "bille" : null;
         };
+        /** Ce que déclenche une bille qui passe par cette case, en tombant, en volant ou en sautant. */
+        const effet = (k) => {
+          const f = fixes[k];
+          if (f === "L") { levier = !levier; for (const p of posees.values()) if (p.levier) p.d = -p.d; }
+          else if (f === "K" && !b.k) { b.k = true; if (++coups >= 2) ouverte = true; }
+          else if (f === "O") ouverte = true;
+          else if (f === "P") ouverte2 = true;
+          else if (f === "I") inverse = !inverse;
+        };
+        /** La bille quitte cette case : porte à un passage refermée, portillon rabattu. */
+        const quitter = (k) => {
+          const f = fixes[k];
+          if (f === "U" && !fermees.includes(k)) fermees.push(k);
+          if ((f === "W" || f === "M") && !rabattus.includes(k)) { rabattus.push(k); posees.set(k, { type: "rampe", d: f === "W" ? 1 : -1 }); }
+        };
         const entrer = (x, y) => {
-          if (b.y >= 0) {                                 // la bille quitte sa case : porte à un passage refermée, portillon rabattu
-            const k = cle(b.x, b.y), f = fixes[k];
-            if (f === "U" && !fermees.includes(k)) fermees.push(k);
-            if ((f === "W" || f === "M") && !rabattus.includes(k)) { rabattus.push(k); posees.set(k, { type: "rampe", d: f === "W" ? 1 : -1 }); }
-          }
+          if (b.y >= 0) quitter(cle(b.x, b.y));
           if (blocs.includes(cle(x, y))) blocs = blocs.map((k) => (k === cle(x, y) ? cle(x + Math.sign(x - b.x), y) : k));
           if (fixes[cle(x, y)] === "F" && !brises.includes(cle(x, y))) brises.push(cle(x, y));
-          if (fixes[cle(x, y)] === "L") { levier = !levier; for (const p of posees.values()) if (p.levier) p.d = -p.d; }
-          if (y < h && fixes[cle(x, y)] === "K" && !b.k) { b.k = true; if (++coups >= 2) ouverte = true; }
-          b.x = x; b.y = y; if (y === h) b.fini = true; else { const f = fixes[cle(x, y)]; if (f === "O") ouverte = true; if (f === "P") ouverte2 = true; if (f === "I") inverse = !inverse; } };
+          b.x = x; b.y = y; if (y === h) b.fini = true; else effet(cle(x, y));
+        };
         const tomber = () => {
           const dessous = b.y + 1 < h ? obstacle(b.x, b.y + 1, true) : null;
           if (dessous) b.arret = dessous; else entrer(b.x, b.y + 1);
@@ -140,14 +158,16 @@
         } else if (piece && piece.type === "tremplin") {   // rebond par-dessus la case d'à côté
           const nx = b.x + 2 * piece.d;                   // elle redescend dans la case suivante, par le haut
           // sur la première ligne, pas de place au-dessus : la bille sortirait du cadre
-          // la courbe passe dans la case : rien de fixe ne doit s'y trouver (tapis, bouton, porte…), sauf une porte ouverte
+          // la courbe passe dans la case : seulement ce qu'une bille traverse en tombant (bouton, levier, porte ouverte…), pas un tapis
           const libreEnHaut = (x) => (x < 0 || x >= l ? null : b.y === 0 ? "mur" : obstacle(x, b.y - 1)
-            || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !("TQUR=".includes(fixes[cle(x, b.y - 1)]) || brises.includes(cle(x, b.y - 1))) ? "element" : null));
-          const haut = libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
+            || (PORTE[fixes[cle(x, b.y - 1)]] && occupee(x, b.y - 2) ? "bille" : null)   // une autre bille attend, posée sur la barrière
+            || (voit(cle(x, b.y - 1)) ? "rampe" : fixes[cle(x, b.y - 1)] && !("TQUR=OPKLIrbvWM".includes(fixes[cle(x, b.y - 1)]) || brises.includes(cle(x, b.y - 1))) ? "element" : null));
+          const sousTuyau = b.y > 0 && (fixes[cle(b.x, b.y - 1)] || "#")[0] === "S" ? "element" : null;   // le bec du tuyau est juste au-dessus
+          const haut = sousTuyau || libreEnHaut(b.x + piece.d) || libreEnHaut(nx);    // la courbe passe par la ligne du dessus
           const gene = nx < 0 || nx >= l ? "mur" : haut || obstacle(nx, b.y, true);
           if (gene) { b.arret = gene; b.contre = piece.d; }   // pas la place de sauter : elle reste sur la toile
           else {
-            for (const k of [cle(b.x + piece.d, b.y - 1), cle(nx, b.y - 1)]) if (fixes[k] === "U") fermees.push(k);   // porte à un passage : traversée en sautant, elle se referme
+            for (const k of [cle(b.x + piece.d, b.y - 1), cle(nx, b.y - 1)]) { quitter(k); effet(k); }   // traversés en sautant
             if (sonde && !fixes[cle(nx, b.y)] && !posees.has(cle(nx, b.y)) && !sonde.vides.has(cle(nx, b.y))) return { question: [nx, b.y] };
             const recue = voit(cle(nx, b.y));                 // une pièce l'attend : elle la renverra à l'étape suivante
             entrer(nx, b.y);
