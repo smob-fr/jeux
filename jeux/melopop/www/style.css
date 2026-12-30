@@ -374,6 +374,8 @@ b { font-weight: 700; }
 #level-list { flex: 1; overflow-y: auto; overflow-x: hidden; margin: 8px -16px 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 #level-list::-webkit-scrollbar { display: none; }
 .map-inner { position: relative; margin: 0 auto; }
+#map-hasard[hidden] { display: none; }
+#map-hasard { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 70px); left: 50%; transform: translateX(-50%); z-index: 5; width: auto; padding: 8px 18px; }
 .path { position: absolute; left: 0; top: 0; pointer-events: none; }
 .road { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 22; stroke-linecap: round; }
 .road-dash { fill: none; stroke: rgba(255, 230, 170, .55); stroke-width: 5; stroke-dasharray: 2 14; stroke-linecap: round; }
