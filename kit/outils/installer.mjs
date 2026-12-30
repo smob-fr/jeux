@@ -20,10 +20,21 @@ const ENTETE = "// Copie générée par kit/outils/installer.mjs : ne pas modifi
 /** Adresse du site web commun (GitHub Pages) : un jeu y est publié sous /jeux/<dossier>/. */
 export const SITE = "https://smob-fr.github.io/jeux/";
 
+/** Liens des stores : seulement quand le jeu y est publié (autopromo.android : true, autopromo.ios : identifiant App Store). */
+function liensStores(cfg, dossier) {
+  let appId = "";
+  try { appId = JSON.parse(readFileSync(join(dossier, "capacitor.config.json"), "utf8")).appId || ""; } catch (e) { /* pas d'appli */ }
+  return {
+    android: cfg.autopromo?.android && appId ? `https://play.google.com/store/apps/details?id=${appId}` : "",
+    ios: cfg.autopromo?.ios ? `https://apps.apple.com/app/id${cfg.autopromo.ios}` : "",
+  };
+}
+
 /**
  * Lit jeux/<nom>/jeu.json et y ajoute `autopromo.jeux` : les autres jeux du dépôt qui ont une section
  * `autopromo` (nom, accroche, icône intégrée, liens web et stores). Le kit les montre de temps en temps
  * à la place d'une interstitielle (Ads.maybeInterstitial).
+ * Ajoute aussi `stores`, les liens du jeu lui-même (bouton « Noter le jeu »).
  * medias : ajoute les adresses de leur démo et de son affiche, copiées à part par copierPromos().
  */
 export function lireJeu(dossierJeu, { medias = false } = {}) {
@@ -35,8 +46,6 @@ export function lireJeu(dossierJeu, { medias = false } = {}) {
     let cfg;
     try { cfg = JSON.parse(readFileSync(join(dj, "jeu.json"), "utf8")); } catch (e) { continue; }
     if (!cfg.autopromo || cfg.id === jeu.id) continue;
-    let appId = "";
-    try { appId = JSON.parse(readFileSync(join(dj, "capacitor.config.json"), "utf8")).appId || ""; } catch (e) { /* pas d'appli */ }
     let icone = "";
     try { icone = "data:image/png;base64," + readFileSync(join(dj, cfg.autopromo.icone)).toString("base64"); } catch (e) { /* sans icône */ }
     autres.push({
@@ -44,11 +53,10 @@ export function lireJeu(dossierJeu, { medias = false } = {}) {
       ...(medias && existsSync(join(dj, "promo", "demo.html"))
         ? { affiche: `promo/${dossier}/affiche.jpg`, demo: `promo/${dossier}/demo.html` } : {}),
       web: `${SITE}${dossier}/`,
-      // liens des stores : seulement quand le jeu y est publié (autopromo.android : true, autopromo.ios : identifiant App Store)
-      android: cfg.autopromo.android && appId ? `https://play.google.com/store/apps/details?id=${appId}` : "",
-      ios: cfg.autopromo.ios ? `https://apps.apple.com/app/id${cfg.autopromo.ios}` : "",
+      ...liensStores(cfg, dj),
     });
   }
+  jeu.stores = liensStores(jeu, dossierJeu);
   jeu.autopromo = { ...(jeu.autopromo || {}), jeux: autres };
   return jeu;
 }

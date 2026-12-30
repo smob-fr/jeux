@@ -440,6 +440,56 @@ const TESTS = [
     },
   },
   {
+    nom: "Note : la fenêtre du store par-dessus la victoire du niveau 10, puis le niveau 11 ; bouton des réglages",
+    save: { ...DEJA_JOUE, unlocked: 11 },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => {
+        window.ouverts = []; window.open = (u) => { window.ouverts.push(u); };
+        window.__melopop.rapide(0.03);
+        // le joueur a déjà joué un autre jour
+        localStorage.setItem("kit.avis.melopop", JSON.stringify({ jour: "2020-01-01", jours: 1 }));
+      });
+      const gagner = async (n) => {
+        await page.evaluate((i) => window.__melopop.startLevel(i), n - 1);
+        await page.waitForFunction(() => !window.__melopop.state.busy, null, { timeout: 15000 });
+        await page.waitForTimeout(2500);
+        await page.evaluate(() => {
+          const { level, grid } = window.__melopop.state;
+          level.collect = { 0: 0 }; level.ice = []; level.target = 1; // le premier coup gagne, avec 3 étoiles
+          grid.flat().forEach((t) => { if (t) t.gel = 0; });
+          return window.__melopop.coupRobot();
+        });
+        await page.waitForSelector('#kit-fenetre-boite [data-act="next"]', { state: "visible", timeout: FIN_CASCADES });
+        await clic(page, '#kit-fenetre-boite [data-act="next"]');
+      };
+      await gagner(10);
+      await page.waitForSelector(".kit-avis", { timeout: 5000 });
+      await page.waitForTimeout(500);
+      verifier(await page.evaluate(() => document.getElementById("kit-fenetre").classList.contains("open") && !!document.querySelector('#kit-fenetre-boite [data-act="next"]')),
+        "la victoire reste affichée sous la fenêtre de notation");
+      await clic(page, ".kit-avis button");
+      await page.waitForFunction(() => /Niveau 11/.test(document.getElementById("kit-fenetre-boite").textContent), null, { timeout: 5000 });
+      verifier(!(await page.$(".kit-pub")), "pas de pub juste après");
+      const a = await page.evaluate(() => JSON.parse(localStorage.getItem("kit.avis.melopop")));
+      verifier(a.demandes === 1 && a.derniere > 0, `demande enregistrée : ${JSON.stringify(a)}`);
+      // niveau 10 rejoué : plus de demande
+      await gagner(10);
+      await page.waitForFunction(() => /Niveau 11/.test(document.getElementById("kit-fenetre-boite").textContent), null, { timeout: 15000 });
+      verifier(!(await page.$(".kit-avis")), "pas de deuxième demande");
+      // bouton des réglages
+      await page.reload();
+      await accueil(page);
+      await page.evaluate(() => { window.ouverts = []; window.open = (u) => { window.ouverts.push(u); }; });
+      await clic(page, "#home-settings");
+      await bouton(page, "noter");
+      const ouverts = await page.evaluate(() => window.ouverts);
+      verifier(ouverts.join() === "https://play.google.com/store/apps/details?id=fr.smob.melopop", `page ouverte : ${ouverts}`);
+      await fenetre(page); // les réglages se rouvrent
+      return ouverts[0];
+    },
+  },
+  {
     nom: "Finale : les coups restants sautent en une seule vague, sans perdre de points",
     save: DEJA_JOUE,
     async run(page) {

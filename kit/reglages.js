@@ -1,6 +1,6 @@
 // Kit — fenêtre des réglages, commune à tous les jeux.
 // Convention (CLAUDE.md) : effets sonores, musique, vibrations, rappels, comment jouer, revoir le
-// tutoriel, restaurer mes achats, confidentialité et publicité (si exigé), effacer ma progression
+// tutoriel, noter le jeu (si publié), restaurer mes achats, confidentialité et publicité (si exigé), effacer ma progression
 // (avec confirmation), numéro de version.
 //
 // La sauvegarde garde data.sound, data.music, data.haptics (booléens) et data.notif
@@ -13,6 +13,7 @@ import { ICONS } from "./icones.js";
 import { fenetre } from "./fenetres.js";
 import { Boutique } from "./boutique.js";
 import { Stats } from "./stats.js";
+import { Avis } from "./avis.js";
 
 /** Applique les réglages enregistrés au moteur de son (au démarrage). */
 export function appliquerReglages(data) {
@@ -42,6 +43,7 @@ export function ouvrirReglages(o) {
       ${Stats.disponible ? interrupteur("stats", "Statistiques anonymes", "chart", data.stats !== false) : ""}
     </div>
     ${enJeu || !actions.tutoriel ? "" : `<button class="kit-btn" data-act="tuto">Revoir le tutoriel</button>`}
+    ${enJeu || !Avis.lien ? "" : `<button class="kit-btn" data-act="noter">Noter le jeu</button>`}
     ${enJeu ? "" : `<button class="kit-btn" data-act="restore">Restaurer mes achats</button>`}
     ${actions.aide ? `<button class="kit-btn" data-act="help">Comment jouer</button>` : ""}
     ${Ads.privacyOptionsRequired ? `<button class="kit-btn" data-act="privacy">Confidentialité et publicité</button>` : ""}
@@ -64,6 +66,7 @@ export function ouvrirReglages(o) {
     }
     if (act === "stats") { Stats.activer(data.stats === false); rouvrir(); }
     if (act === "tuto") actions.tutoriel();
+    if (act === "noter") { Avis.ouvrirStore(); rouvrir(); }
     if (act === "restore") Boutique.restaurer();
     if (act === "help") actions.aide();
     if (act === "privacy") Ads.showPrivacyOptions();

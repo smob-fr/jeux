@@ -3301,6 +3301,7 @@
     regarder(place) { return Kit.Ads.rewarded(place).then((ok) => { reprendreAffichage(); return ok; }); },
   };
   const PASSER_APRES = 5;     // « passer le niveau » (vidéo récompensée), proposé dès 5 chutes
+  const CHUTES_NOTE = 8;      // demande de note (Kit.Avis) : 8 chutes au plus dans le niveau (Max n'a pas d'étoiles)
   const AMULETTE_APRES = 3;   // proposer l'émeraude après 3 chutes
   const PIECES_PAR_AMULETTE = 30;
   let pubEnCours = false;
@@ -3538,6 +3539,8 @@
   });
   document.getElementById("btn-restaurer-boutique").addEventListener("click", () => restaurer("boutique-retour"));
   document.getElementById("btn-restaurer").addEventListener("click", () => restaurer("options-msg"));
+  document.getElementById("btn-noter").hidden = !Kit.Avis.lien;
+  document.getElementById("btn-noter").addEventListener("click", () => Kit.Avis.ouvrirStore());
   document.getElementById("btn-confidentialite").addEventListener("click", () => Kit.Ads.showPrivacyOptions());
   let boutiqueRetour = "options";
   const ORDRE_OFFRES = ["consumable", "once", "noads"];
@@ -3606,8 +3609,15 @@
   document.getElementById("btn-recit-suite").addEventListener("click", async () => {
     if (game.mode !== "recit" || suiteEnCours) return;
     suiteEnCours = true;
+    // demande de note : elle prend la place de la pub (il y en a une à presque chaque niveau)
+    const niveau = R.index + 1;
+    const belle = (game.deathsByRoom[R.index] || 0) <= CHUTES_NOTE;
+    if (Kit.Avis.doitDemander({ niveau, etoiles: belle ? 3 : 0, premiere: progress.best[R.index] == null, remplacePub: true })) {
+      try { await Kit.Avis.demander(niveau); } catch (_) { /* jamais bloquant */ }
+      reprendreAffichage();
+    }
     // interstitielle seulement si les règles du kit le permettent (à partir du niveau 2, à chaque niveau, 2 min au moins entre deux)
-    const pub = await Kit.Ads.maybeInterstitial(R.index + 1);
+    const pub = await Kit.Ads.maybeInterstitial(niveau);
     suiteEnCours = false;
     if (pub) reprendreAffichage();
     showOverlay(null); nextRoom();
@@ -6225,6 +6235,7 @@
       return c.toDataURL("image/png");
     } finally { R = vraiR; ctx = vraiCtx; Object.assign(cam, vc); Object.assign(view, vv); }
   }
+  Kit.Avis.noterJour();
   Kit.Ads.init();
   Kit.Store.init(Kit.Boutique.surSansPub);
   // Statistiques anonymes (PostHog, clé dans jeu.json). Identifiant et réglage dans une sauvegarde à part :

@@ -194,6 +194,51 @@ module.exports = [
     },
   },
   {
+    nom: "Note : au niveau 10, la fenêtre du store prend la place de la pub, puis le niveau 11 ; bouton des options",
+    async run(page) {
+      const v = [];
+      await page.evaluate(() => {
+        Kit.config().interstitielle = { toutesLes: 1, delaiMin: 120, aPartirDuNiveau: 1 }; // une pub est prévue
+        window.pubs = 0; Kit.Ads.simulateur.pub = async () => { window.pubs++; return true; };
+        window.ouverts = []; window.open = (u) => { window.ouverts.push(u); };
+      });
+      /** Fin du niveau 10 avec n chutes, puis « Continuer ». Renvoie true si la demande de note s'affiche. */
+      const finir = async (chutes) => {
+        await page.evaluate((n) => {
+          localStorage.setItem("kit.avis.maxjade", JSON.stringify({ ...JSON.parse(localStorage.getItem("kit.avis.maxjade")), jour: "2020-01-01", jours: 1 }));
+          localStorage.removeItem("kit.autopromo");
+          __temple.playFrom(9); __temple.game.deathsByRoom[9] = n; __temple.montrerRecit();
+        }, chutes);
+        await page.click("#btn-recit-suite");
+        await page.waitForTimeout(300);
+        return !!(await page.$(".kit-avis"));
+      };
+      const etat = () => page.evaluate(() => ({ index: __temple.room.index, pubs: window.pubs }));
+      v.push(["9 chutes : pas de demande, la pub passe", !(await finir(9)) && (await etat()).pubs === 1]);
+      await page.evaluate(() => { delete __temple.progress.best[9]; Kit.Ads._reinitialiser(); localStorage.removeItem("kit.pubs.maxjade"); return Kit.Ads.init(); });
+      v.push(["8 chutes : demande par-dessus la fin de niveau", (await finir(8)) && (await visible(page, "ecran-recit"))]);
+      await page.click(".kit-avis button");
+      await page.waitForTimeout(400);
+      const e = await etat();
+      v.push([`puis le niveau 11, sans pub (${JSON.stringify(e)})`, e.index === 10 && e.pubs === 1]);
+      v.push(["niveau 10 rejoué : pas de deuxième demande", !(await finir(0))]);
+      await page.reload(); await page.waitForFunction(() => window.__temple);
+      await page.evaluate(() => { window.ouverts = []; window.open = (u) => { window.ouverts.push(u); }; });
+      for (const [l, h] of [[640, 360], [844, 390]]) {
+        await page.setViewportSize({ width: l, height: h });
+        if (!(await visible(page, "ecran-options"))) await page.click("#btn-options");
+        await page.evaluate(() => { document.getElementById("btn-confidentialite").hidden = false; });
+        await page.waitForTimeout(200);
+        v.push([`options sans débordement en ${l}`, await page.$eval("#ecran-options .options-pied", (p) => p.scrollWidth <= p.clientWidth && [...p.children].every((c) => c.getBoundingClientRect().height < 40))]);
+      }
+      await page.click("#btn-noter");
+      const ouverts = await page.evaluate(() => window.ouverts);
+      v.push([`page Google Play (${ouverts})`, ouverts.join() === "https://play.google.com/store/apps/details?id=fr.smob.maxjade"]);
+      const rates = v.filter(([, ok]) => !ok).map(([l]) => l);
+      return { ok: !rates.length, detail: rates.length ? "ÉCHEC : " + rates.join(", ") : `${v.length} vérifications` };
+    },
+  },
+  {
     nom: "Interstitielle : à chaque fin de niveau à partir du niveau 2, 2 minutes au moins entre deux",
     async run(page) {
       const r = await page.evaluate(async () => {

@@ -37,6 +37,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `promo_vue` | autopromotion : un autre de nos jeux montré à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
 | `promo_demo` | le joueur a touché la démo jouable de ce jeu (elle s'ouvre toute seule ; avant le 27/12/2026 : il l'avait ouverte) | `cible` |
 | `promo_clic` | le joueur a ouvert la page du store de ce jeu | `cible`, `via` (`demo` ou `fiche` ; `video` avant le 27/12/2026) |
+| `avis_demande` | demande de note envoyée au store ; Google ne dit pas si la fenêtre s'est affichée, ni si le joueur a noté | `level`, `issue` (`reponse`, `echec` : rien d'affiché, demande non comptée ; `toucher` ou `delai` : le jeu a repris grâce à un secours ; `simulation` : navigateur), `ms` |
+| `avis_lien` | « Noter le jeu » touché dans les réglages ou la pause | |
 | `purchase` | achat tenté | `product`, `type`, `ok`, `cancelled` ; en cas d'échec, aussi `reason` (`cle_manquante`, `plugin_absent`, `erreur_init`, `boutique_indisponible`, `produit_introuvable`, `erreur_store`, `annule`), `products_loaded` (produits renvoyés par le store) et, quand RevenueCat donne une erreur, `code`, `code_lisible`, `message`, `message_store` |
 | `restore` | « Restaurer mes achats » | `ok`, `noAds` |
 | `setting_change` | statistiques coupées ou rallumées | `stats` |

@@ -1,6 +1,6 @@
 {
   "name": "max-oeil-de-jade",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "Max et l'Œil de Jade : jeu de plateforme en paysage (Capacitor + kit commun)",
   "scripts": {
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.3.0",
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",

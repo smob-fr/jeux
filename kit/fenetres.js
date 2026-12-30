@@ -22,22 +22,34 @@ function elementsFenetre() {
   return [m, document.getElementById("kit-fenetre-boite")];
 }
 
-/** Affiche une fenêtre. Les boutons [data-act] la ferment et appellent onAction(act, bouton). */
-export function fenetre(html, onAction) {
+/**
+ * Affiche une fenêtre. Les boutons [data-act] la ferment et appellent onAction(act, bouton).
+ * avantFermer(act) : si elle renvoie une promesse, la fenêtre reste affichée jusqu'à sa fin (demande de note).
+ */
+export function fenetre(html, onAction, { avantFermer } = {}) {
   const [m, box] = elementsFenetre();
   box.innerHTML = html;
   m.classList.remove("closing");
   m.classList.add("open");
-  box.onclick = (e) => {
+  let attente = false;
+  const surClic = async (e) => {
     const btn = e.target.closest("[data-act]");
-    if (!btn) return;
+    if (!btn || attente) return;
     Sound.tap();
+    const promesse = avantFermer?.(btn.dataset.act);
+    if (promesse) {
+      attente = true;
+      try { await promesse; } catch (err) { console.warn(err); }
+      attente = false;
+      if (box.onclick !== surClic) return; // une autre fenêtre a pris la place
+    }
     m.classList.add("closing");
     setTimeout(() => {
       m.classList.remove("open", "closing");
       onAction && onAction(btn.dataset.act, btn);
     }, 220);
   };
+  box.onclick = surClic;
   return box;
 }
 

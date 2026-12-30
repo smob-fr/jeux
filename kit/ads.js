@@ -332,18 +332,32 @@ export const Ads = {
     try { await AdMob().hideBanner(); } catch (e) { /* pas de bannière */ }
   },
 
+  /** Vrai si maybeInterstitial(levelNumber), appelé maintenant, montrerait une pub. Ne change aucun compteur. */
+  interstitiellePrevue(levelNumber) {
+    const r = regles();
+    if (removeAds || !ready) return false;
+    lirePubs();
+    return levelNumber >= r.aPartirDuNiveau && gamesSinceAd + 1 >= r.toutesLes && Date.now() - lastAdAt >= r.delaiMin * 1000;
+  },
+
+  /** Temps écoulé depuis la dernière pub (ms), vidéos récompensées comprises. */
+  depuisDernierePub() { lirePubs(); return Date.now() - lastAdAt; },
+
+  /** Pas d'interstitielle avant le délai minimal (après une demande de note). Le compte des parties continue. */
+  repousser() { lirePubs(); lastAdAt = Date.now(); ecrirePubs(); },
+
   /**
    * À appeler à la fin de chaque partie (gagnée ou perdue), quand le joueur quitte l'écran de fin.
    * N'affiche une pub que si les règles le permettent. Résout true si une pub a été montrée.
    */
   async maybeInterstitial(levelNumber) {
-    const r = regles();
     if (removeAds || !ready) return false;
     // toutes les parties comptent, dès le niveau 1, mais aucune pub avant `aPartirDuNiveau` :
     // avec une partie sur 2 dès le niveau 3, les pubs tombent après les niveaux 3, 5, 7…
     lirePubs();
+    const prevue = this.interstitiellePrevue(levelNumber);
     gamesSinceAd++;
-    if (levelNumber < r.aPartirDuNiveau || gamesSinceAd < r.toutesLes || Date.now() - lastAdAt < r.delaiMin * 1000) { ecrirePubs(); return false; }
+    if (!prevue) { ecrirePubs(); return false; }
     gamesSinceAd = 0;
     lastAdAt = Date.now();
     ecrirePubs();

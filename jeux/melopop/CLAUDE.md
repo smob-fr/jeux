@@ -91,6 +91,8 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.4.0 (décembre 2026) : demande de note Google Play après une belle victoire (niveaux 10, 20, 30…) et bouton
+  « Noter le jeu » dans les réglages (`Kit.Avis`, règles dans le `CLAUDE.md` de la racine).
 - Version 2.3.1 (décembre 2026) : **mode test** de la version web, `…/melopop/?tous` (demande de Sébastien,
   30/12/2026) : tous les niveaux ouverts, vies illimitées, bouton « Niveau au hasard » (61 à 500) sur la carte,
   pas de statistiques. Sauvegarde à part (`melopop.test.v1`), jamais dans l'appli native (`MODE_TEST`).
