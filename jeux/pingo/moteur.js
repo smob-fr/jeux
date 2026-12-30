@@ -66,6 +66,15 @@ const BOULE = 0.4;
 //   "c" congère au fond d'un creux : neige molle où Pingo s'enfonce (vitesse × CONGERE.garde) et s'ébroue (CONGERE.duree
 //       secondes sans appui), comme une flaque.
 const SAPIN = { h: 240, garde: 0.5 }, CONGERE = { garde: 0.5, duree: 1 };
+// Monde 8 (0.41.0) :
+//   "y" geyser au fond d'un creux, zone [type, x début, x fin, t0] : un jet d'eau chaude jaillit toutes les GEYSER.periode
+//       secondes et dure GEYSER.duree secondes (à partir de t0, temps de la partie). Passer dans le jet (au sol ou à moins de
+//       GEYSER.h px au-dessus de la neige) pendant qu'il jaillit : « Hop ! », Pingo est projeté vers le haut (vy GEYSER.vy) et vers l'avant (+GEYSER.vx) ;
+//       trop tôt ou trop tard, rien. Comme les bosses d'élan, la banquise suit le parcours parfait qui les prend ;
+//   "k" roche noire au fond d'un creux (la neige a fondu) : y toucher le sol, « Aïe, ça frotte ! », vitesse × ROCHE.
+const GEYSER = { periode: 3, duree: 1.5, vy: 900, vx: 400, h: 420 }, ROCHE = 0.5;
+/** Le geyser jaillit-il au temps t ? */
+const geyserActif = (z, t) => (((t - (z[3] || 0)) % GEYSER.periode) + GEYSER.periode) % GEYSER.periode < GEYSER.duree;
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
 const ESTOMPE = 0.6;       // … et cet excès s'estompe de 60 % par seconde au sol
 const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
@@ -318,9 +327,11 @@ function creerPartie(opts = {}) {
   const zones = (niveau && niveau.zones) || [];   // objets sur la piste : [type, x début, x fin]
   // zoneEn(x) : l'objet au sol en x ; zoneEn(x, true) : la rafale en x (une rafale peut passer au-dessus d'un objet au sol ;
   // jusqu'en 0.33.0, la première zone trouvée seulement : une flaque sous une rafale ne faisait rien)
-  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
+  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && z[0] !== "y" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
   // sapin (monde 7) : la zone du sapin en x, ou null (il se touche en l'air comme au sol)
   const sapinEn = (x) => { for (const z of zones) if (z[0] === "a" && x >= z[1] && x <= z[2]) return z; return null; };
+  // geyser (monde 8) : la zone du geyser en x, ou null (il agit au sol et dans son jet)
+  const geyserEn = (x) => { for (const z of zones) if (z[0] === "y" && x >= z[1] && x <= z[2]) return z; return null; };
   // sans fin : la vitesse maximale du monde de la portion, du début à la fin de la portion
   function vmaxSansFin(m) {
     const x = m * PX_PER_M, n = portionSF(x), a = n ? baliseX(n) : 0, b = baliseX(n + 1), v = bossesSF(n).vmax;
@@ -346,7 +357,7 @@ function creerPartie(opts = {}) {
 
   // départ : en haut de la première colline ; niveau.vDepart (premiers niveaux) : élan plus doux, pour avoir le
   // temps de voir la première descente arriver
-  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0 };
+  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0, sapin: null, geyser: null, roche: false, congere: false };
   const g = {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
     tempsParfait: parfait ? parfait.temps : null, eaux, zones, zoneEn,
@@ -474,6 +485,16 @@ function creerPartie(opts = {}) {
     on("sapin", { x: za[1] + (za[2] - za[1]) / 2, vitesse: Math.hypot(p.vx, p.vy) });
   }
 
+  /** Geyser (monde 8) : dans le jet pendant qu'il jaillit, Pingo est projeté vers le haut, une fois par geyser. */
+  function toucherGeyser() {
+    const zy = geyserEn(p.x);
+    if (!zy || p.geyser === zy[1] || p.y - terrain.h(p.x) > GEYSER.h || !geyserActif(zy, g.time)) return;
+    p.geyser = zy[1];
+    if (p.ground) { p.ground = false; p.flipsAir = 0; p.air = 0; p.maxH = 0; p.y = terrain.h(p.x) + 1; }
+    p.vy = Math.max(p.vy, GEYSER.vy); p.vx += GEYSER.vx;   // vers le haut, et un élan vers l'avant
+    on("geyser", { x: zy[1] + (zy[2] - zy[1]) / 2, vitesse: Math.hypot(p.vx, p.vy) });
+  }
+
   function step(dt) {
     g.time += dt;
     terrain.etendre(p.x + 5000);
@@ -511,6 +532,8 @@ function creerPartie(opts = {}) {
       p.flaque = z === "e";
       if (z === "c" && !p.congere && enJeu) { s *= CONGERE.garde; p.trempe = CONGERE.duree; on("congere", { x: p.x, vitesse: s }); }
       p.congere = z === "c";
+      if (z === "k" && !p.roche && enJeu) { s *= ROCHE; g.boums++; on("roche", { x: p.x, vitesse: s }); }
+      p.roche = z === "k";
       if ((z === "n" || z === "s" || z === "r") && p.obstacle !== z && enJeu) {
         if (z === "n") { s = Math.min(s * PONT.garde, PONT.max); p.trempe = PONT.duree; on("pont", { x: p.x, vitesse: s }); }
         else if (z === "s") { s *= PHOQUE; g.boums++; on("phoque", { x: p.x, vitesse: s }); }
@@ -548,7 +571,7 @@ function creerPartie(opts = {}) {
       const lim = VMAX;
       p.vx *= 1 - 0.01 * dt;
       if (zones.length && enJeu) { const zv = zoneEn(p.x, true); if (zv === "d") p.vx += VENT * dt; else if (zv === "f") p.vx = Math.max(250, p.vx - VENT * dt); }
-      p.flaque = false; p.obstacle = null; p.congere = false;
+      p.flaque = false; p.obstacle = null; p.congere = false; p.roche = false;
       if (p.vx > lim) p.vx -= (p.vx - lim) * ESTOMPE * 0.5 * dt;
       if (dansEau) { const v = Math.hypot(p.vx, p.vy); if (v > VITESSE_EAU) { p.vx *= VITESSE_EAU / v; p.vy *= VITESSE_EAU / v; } }
       p.x += p.vx * dt; p.y += p.vy * dt; p.air += dt;
@@ -562,7 +585,7 @@ function creerPartie(opts = {}) {
       }
       if (p.y <= terrain.h(p.x)) land();
     }
-    if (enJeu && zones.length) toucherSapin();
+    if (enJeu && zones.length) { toucherSapin(); toucherGeyser(); }
     if (!enJeu) return;
     if (calcul) { if (finX != null && p.x >= finX) g.etat = "gagne"; return; }
 
@@ -646,6 +669,7 @@ const MONDES = [
   { id: 5, nom: "L'Archipel", ciel: 4, texte: "Sous le soleil de minuit : survole les ponts de neige fragiles et les phoques qui font la sieste !" },
   { id: 6, nom: "Les Hauts Sommets", ciel: 5, texte: "Là-haut, le brouillard cache la piste et les boules de neige dévalent les pentes : garde le rythme !" },
   { id: 7, nom: "La Forêt Boréale", ciel: 6, texte: "Sous la neige qui tombe, des sapins se dressent sur les bosses et des congères dorment au fond des creux : vole haut !" },
+  { id: 8, nom: "La Terre des Geysers", ciel: 7, texte: "Dans la vallée qui fume, les geysers jaillissent toutes les 3 secondes : passe au bon moment pour t'envoler, et évite les roches noires !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -658,6 +682,7 @@ const EXTRAS = {
   "5-2": { nouveau: "pont" }, "5-5": { nouveau: "phoque" },   // monde 5 (0.35.0)
   "6-2": { nouveau: "brouillard" }, "6-5": { nouveau: "boule" },   // monde 6 (0.37.0)
   "7-2": { nouveau: "sapin" }, "7-5": { nouveau: "congere" },   // monde 7 (0.39.0)
+  "8-2": { nouveau: "geyser" }, "8-5": { nouveau: "roche" },   // monde 8 (0.41.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -758,7 +783,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, SAPIN, CONGERE, BALISES, baliseX,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, SAPIN, CONGERE, GEYSER, ROCHE, geyserActif, BALISES, baliseX,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;
