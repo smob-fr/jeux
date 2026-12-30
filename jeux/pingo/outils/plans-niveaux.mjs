@@ -249,6 +249,42 @@ for (let i = 1; i <= 10; i++) {
   const id = `8-${i}`, p5 = PREMIERS[`5-${i}`];
   PREMIERS[id] = { ...JSON.parse(JSON.stringify(p5)), parcours: { ...JSON.parse(JSON.stringify(p5.parcours)), graine: GRAINES8[id] }, ...IDENTITES8[id] };
 }
+// Monde 9 « La Banquise des Empereurs » (0.43.0, maquette validée) : même difficulté que les mondes 5 à 8 (plans du 5-i,
+// autres tirages) ; manchots luge au fond des creux à partir du 9-2 (ils vont et viennent), toboggans des manchots à partir
+// du 9-5 (comme les bosses d'élan : le parcours parfait les prend).
+const GRAINES9 = { "9-1": 10178, "9-2": 10129, "9-3": 10402, "9-4": 10402, "9-5": 10353, "9-6": 10367, "9-7": 10402, "9-8": 10346, "9-9": 10402, "9-10": 10283 };
+const IDENTITES9 = {
+  "9-1": { nom: "La Grande Colonie", decor: "colonie9", objets: { elan: 3, geyser: 1, roche: 1, pont: 1 } },
+  "9-2": { nom: "Les Manchots Luge", decor: "luge", objets: { elan: 3, manchots: 3 } },
+  "9-3": { nom: "Le Halo du Soleil", decor: "halo", objets: { elan: 4, manchots: 2, sapin: 1, flaque: 1 } },
+  "9-4": { nom: "Les Poussins en Duvet", decor: "poussins", objets: { elan: 4, manchots: 2, boule: 1, ventDos: 1 } },
+  "9-5": { nom: "Les Toboggans", decor: "toboggans", objets: { elan: 2, toboggan: 3, manchots: 1 } },
+  "9-6": { nom: "La Mer Gelée", decor: "mergelee", objets: { elan: 3, toboggan: 2, manchots: 2, congere: 1 } },
+  "9-7": { nom: "Les Pétrels des Neiges", decor: "petrels", objets: { elan: 3, toboggan: 2, manchots: 2, sapin: 1, ventFace: 1 } },
+  "9-8": { nom: "Les Falaises Bleues", decor: "falaises", objets: { elan: 3, toboggan: 2, geyser: 1, manchots: 2, pont: 1 } },
+  "9-9": { nom: "Les Crêtes de Vent", decor: "cretes", objets: { elan: 4, toboggan: 2, manchots: 2, roche: 1, phoque: 1, ventDos: 1 } },
+  "9-10": { nom: "La Parade des Empereurs", decor: "parade", objets: { elan: 4, toboggan: 3, manchots: 3, boule: 1, glace: 1 } },
+};
+// Monde 10 « La Route du Pôle » (0.43.0, demandé avec le monde 9, « fais aussi le monde 10 dans la foulée ») : le dernier
+// monde, sous les aurores, sans nouvel objet : tous ceux des mondes 2 à 9 réunis, un peu plus nombreux ; même relief et
+// même marge que les mondes 5 à 9 (plans du 5-i, autres tirages). Le 10-10 finit au pôle Nord.
+const GRAINES10 = { "10-1": 11353, "10-2": 11150, "10-3": 11192, "10-4": 11241, "10-5": 11444, "10-6": 11297, "10-7": 11241, "10-8": 11444, "10-9": 11339, "10-10": 11276 };
+const IDENTITES10 = {
+  "10-1": { nom: "Le Départ de l'Expédition", decor: "expedition", objets: { elan: 3, glace: 1, tremplin: 1, flaque: 2 } },
+  "10-2": { nom: "Les Grandes Aurores", decor: "aurores10", objets: { elan: 3, geyser: 1, pont: 2, phoque: 1 } },
+  "10-3": { nom: "Les Plaques de Glace", decor: "plaques", objets: { elan: 3, toboggan: 1, boule: 2, congere: 1, ventDos: 1 } },
+  "10-4": { nom: "Les Ours du Pôle", decor: "ours10", objets: { elan: 3, geyser: 1, sapin: 2, roche: 2 } },
+  "10-5": { nom: "La Station Polaire", decor: "station", objets: { elan: 3, toboggan: 2, manchots: 2, pont: 1, ventFace: 1 } },
+  "10-6": { nom: "Les Renards Bleus", decor: "renards10", objets: { elan: 4, geyser: 1, toboggan: 1, phoque: 2, congere: 1 } },
+  "10-7": { nom: "Le Grand Silence", decor: "silence", brouillard: 2, objets: { elan: 4, toboggan: 1, roche: 2, boule: 1, manchots: 1 } },
+  "10-8": { nom: "Les Icebergs Géants", decor: "icebergs10", objets: { elan: 4, geyser: 2, toboggan: 1, pont: 2, sapin: 1, ventDos: 1 } },
+  "10-9": { nom: "Le Dernier Col", decor: "col10", brouillard: 1, objets: { elan: 4, geyser: 1, toboggan: 2, manchots: 2, roche: 1, congere: 1, ventFace: 1 } },
+  "10-10": { nom: "Le Pôle Nord", decor: "pole", objets: { elan: 5, geyser: 2, toboggan: 2, manchots: 2, roche: 1, pont: 1, phoque: 1, boule: 1 } },
+};
+for (const [m, GR, ID] of [[9, GRAINES9, IDENTITES9], [10, GRAINES10, IDENTITES10]]) for (let i = 1; i <= 10; i++) {
+  const id = `${m}-${i}`, p5 = PREMIERS[`5-${i}`];
+  PREMIERS[id] = { ...JSON.parse(JSON.stringify(p5)), parcours: { ...JSON.parse(JSON.stringify(p5.parcours)), graine: GR[id] }, ...ID[id] };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
@@ -269,12 +305,12 @@ const MONDES = {
       saut: { vitesse: 0.78, decollage: 1.35, tolerance: 0.94, eau: 1, recup: 1, vol: [1800, 2600] }, poissons: { bleu: 0.5, or: 0.2 } },
   },
 };
-const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7 };
+const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9 };
 
 /** Tous les plans : { "1-1": plan, …, "6-10": plan, test: plan }. */
 export function plans() {
   const L = {};
-  for (const m of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const debut = m === 1 ? 4 : 1;
     for (let i = 1; i <= 10; i++) {
       const id = `${m}-${i}`;

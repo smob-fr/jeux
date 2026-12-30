@@ -73,6 +73,14 @@ const SAPIN = { h: 240, garde: 0.5 }, CONGERE = { garde: 0.5, duree: 1 };
 //       trop tôt ou trop tard, rien. Comme les bosses d'élan, la banquise suit le parcours parfait qui les prend ;
 //   "k" roche noire au fond d'un creux (la neige a fondu) : y toucher le sol, « Aïe, ça frotte ! », vitesse × ROCHE.
 const GEYSER = { periode: 3, duree: 1.5, vy: 900, vx: 400, h: 420 }, ROCHE = 0.5;
+// Monde 9 (0.43.0) : "m" manchots luge au fond d'un creux, zone [type, x début, x fin, t0] : une file de manchots glisse
+//       d'un bord à l'autre du creux, aller-retour en MANCHOTS.periode s (manchotsX) ; retomber ou glisser sur eux (au sol, à
+//       moins de MANCHOTS.l px) : « Oups, pardon ! », vitesse × MANCHOTS.garde ;
+//   "u" toboggan des manchots (la descente d'une bosse, polie) : y retomber en glisse parfaite, vitesse × TOBOGGAN.gain
+//       (jusqu'à TOBOGGAN.plus au-dessus de la limite), puis au décollage suivant, +TOBOGGAN.vy vers le haut (« Wouhou ! »).
+const MANCHOTS = { periode: 4, l: 90, garde: 0.5 }, TOBOGGAN = { gain: 1.12, plus: 300, vy: 450 };
+/** Position (x) de la file de manchots de la zone z au temps t. */
+const manchotsX = (z, t) => { const c = (z[1] + z[2]) / 2, a = (z[2] - z[1]) / 2 - 70; return c + a * Math.sin(2 * Math.PI * (t - (z[3] || 0)) / MANCHOTS.periode); };
 /** Le geyser jaillit-il au temps t ? */
 const geyserActif = (z, t) => (((t - (z[3] || 0)) % GEYSER.periode) + GEYSER.periode) % GEYSER.periode < GEYSER.duree;
 const SURVITESSE = 700;    // les bonus peuvent dépasser la vitesse maximale de 700 au plus…
@@ -329,10 +337,11 @@ function creerPartie(opts = {}) {
   const zones = (niveau && niveau.zones) || [];   // objets sur la piste : [type, x début, x fin]
   // zoneEn(x) : l'objet au sol en x ; zoneEn(x, true) : la rafale en x (une rafale peut passer au-dessus d'un objet au sol ;
   // jusqu'en 0.33.0, la première zone trouvée seulement : une flaque sous une rafale ne faisait rien)
-  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && z[0] !== "y" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
+  const zoneEn = (x, air) => { for (const z of zones) if (x >= z[1] && x <= z[2] && z[0] !== "a" && z[0] !== "y" && z[0] !== "m" && (z[0] === "d" || z[0] === "f") === !!air) return z[0]; return null; };
   // sapin (monde 7) : la zone du sapin en x, ou null (il se touche en l'air comme au sol)
   const sapinEn = (x) => { for (const z of zones) if (z[0] === "a" && x >= z[1] && x <= z[2]) return z; return null; };
   // geyser (monde 8) : la zone du geyser en x, ou null (il agit au sol et dans son jet)
+  const manchotsEn = (x) => { for (const z of zones) if (z[0] === "m" && x >= z[1] && x <= z[2]) return z; return null; };
   const geyserEn = (x) => { for (const z of zones) if (z[0] === "y" && x >= z[1] && x <= z[2]) return z; return null; };
   // sans fin : la vitesse maximale du monde de la portion, du début à la fin de la portion
   function vmaxSansFin(m) {
@@ -359,7 +368,7 @@ function creerPartie(opts = {}) {
 
   // départ : en haut de la première colline ; niveau.vDepart (premiers niveaux) : élan plus doux, pour avoir le
   // temps de voir la première descente arriver
-  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0, sapin: null, geyser: null, roche: false, congere: false };
+  const p = { x: 0, y: terrain.h(0), vx: niveau && niveau.vDepart != null ? niveau.vDepart : 380, vy: 0, ground: true, rot: 0, flip: 0, flipping: false, flipsAir: 0, air: 0, maxH: 0, sapin: null, geyser: null, roche: false, congere: false, manchots: null, toboggan: false };
   const g = {
     mode: niveau ? "niveau" : essai ? "essai" : "sansfin", niveau, graine, terrain, fishes, p, finX, total, trace,
     tempsParfait: parfait ? parfait.temps : null, eaux, zones, zoneEn,
@@ -463,11 +472,16 @@ function creerPartie(opts = {}) {
     // bosse d'élan (monde 4) : une glisse parfaite sur une descente dorée donne un gros élan en plus
     const bosseElan = type === "parfait" && zones.length && g.etat === "jeu" && zoneEn(p.x) === "o";
     if (bosseElan) s *= ELAN.gain;
-    s = Math.min(VMAX + SURVITESSE * BONUS_P + (bosseElan ? ELAN.plus : 0), Math.max(MIN_SPEED, s));
+    // toboggan des manchots (monde 9) : glisse parfaite dedans, Pingo file, puis s'envole plus haut au décollage suivant
+    const toboggan = type === "parfait" && zones.length && g.etat === "jeu" && zoneEn(p.x) === "u";
+    if (toboggan) s *= TOBOGGAN.gain;
+    p.toboggan = toboggan;
+    s = Math.min(VMAX + SURVITESSE * BONUS_P + (bosseElan ? ELAN.plus : toboggan ? TOBOGGAN.plus : 0), Math.max(MIN_SPEED, s));
     p.elan = !!(regles && IND.bonusParfait != null && type === "parfait");   // élan d'une glisse parfaite (voir step)
     p.vx = s * tx; p.vy = s * ty; p.flipsAir = 0;
     on("atterrissage", { type, saltos, haut, x: p.x, y: p.y });
     if (bosseElan) on("bosseElan", { x: p.x, vitesse: s });
+    if (toboggan) on("toboggan", { x: p.x, vitesse: s });
     if (type !== "tete" && haut > 420 && g.etat === "jeu") {   // grand saut réussi
       g.hautsVols++;
       on("hautVol", { haut });
@@ -536,6 +550,11 @@ function creerPartie(opts = {}) {
       p.congere = z === "c";
       if (z === "k" && !p.roche && enJeu) { s *= ROCHE; g.boums++; on("roche", { x: p.x, vitesse: s }); }
       p.roche = z === "k";
+      // manchots luge (monde 9) : une fois par file, si Pingo glisse sur eux
+      if (enJeu && zones.length) {
+        const zm = manchotsEn(p.x);
+        if (zm && p.manchots !== zm[1] && Math.abs(p.x - manchotsX(zm, g.time)) < MANCHOTS.l) { p.manchots = zm[1]; s *= MANCHOTS.garde; g.boums++; on("manchots", { x: p.x, vitesse: s }); }
+      }
       if ((z === "n" || z === "s" || z === "r") && p.obstacle !== z && enJeu) {
         if (z === "n") { s = Math.min(s * PONT.garde, PONT.max); p.trempe = PONT.duree; on("pont", { x: p.x, vitesse: s }); }
         else if (z === "s") { s *= PHOQUE; g.boums++; on("phoque", { x: p.x, vitesse: s }); }
@@ -563,7 +582,9 @@ function creerPartie(opts = {}) {
         p.ground = false; p.x = nx; p.y += p.vy * dt; p.flipsAir = 0; p.air = 0; p.maxH = 0;
         const tremplin = z === "t";
         if (tremplin) p.vy += TREMPLIN_VY;   // tremplin de glace : il envoie plus haut
-        on("decollage", { vitesse: s, tremplin });
+        const tobo = p.toboggan && enJeu; p.toboggan = false;
+        if (tobo) p.vy += TOBOGGAN.vy;   // au bout du toboggan des manchots (monde 9) : « Wouhou ! »
+        on("decollage", { vitesse: s, tremplin, toboggan: tobo });
       } else {
         p.x = nx; p.y = terrain.h(p.x);
       }
@@ -672,6 +693,8 @@ const MONDES = [
   { id: 6, nom: "Les Hauts Sommets", ciel: 5, texte: "Là-haut, le brouillard cache la piste et les boules de neige dévalent les pentes : garde le rythme !" },
   { id: 7, nom: "La Forêt Boréale", ciel: 6, texte: "Sous la neige qui tombe, des sapins se dressent sur les bosses et des congères dorment au fond des creux : vole haut !" },
   { id: 8, nom: "La Terre des Geysers", ciel: 7, texte: "Dans la vallée qui fume, les geysers jaillissent toutes les 3 secondes : passe au bon moment pour t'envoler, et évite les roches noires !" },
+  { id: 9, nom: "La Banquise des Empereurs", ciel: 8, texte: "Chez les manchots empereurs, attention aux manchots qui font de la luge au fond des creux, et profite de leurs toboggans de glace !" },
+  { id: 10, nom: "La Route du Pôle", ciel: 9, texte: "Sous les aurores, la dernière route jusqu'au pôle Nord : tout ce que tu as appris, réuni. Bonne glisse !" },
 ];
 const NIVEAUX_PAR_MONDE = 10;
 /** Aides et nouveautés de certains niveaux. */
@@ -685,6 +708,7 @@ const EXTRAS = {
   "6-2": { nouveau: "brouillard" }, "6-5": { nouveau: "boule" },   // monde 6 (0.37.0)
   "7-2": { nouveau: "sapin" }, "7-5": { nouveau: "congere" },   // monde 7 (0.39.0)
   "8-2": { nouveau: "geyser" }, "8-5": { nouveau: "roche" },   // monde 8 (0.41.0)
+  "9-2": { nouveau: "manchots" }, "9-5": { nouveau: "toboggan" },   // monde 9 (0.43.0)
 };
 
 /** Niveaux construits (niveaux-construits.js, outils/construire-niveaux.mjs). */
@@ -785,7 +809,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, SAPIN, CONGERE, GEYSER, ROCHE, geyserActif, BALISES, baliseX,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, SAPIN, CONGERE, GEYSER, ROCHE, geyserActif, MANCHOTS, TOBOGGAN, manchotsX, BALISES, baliseX,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;

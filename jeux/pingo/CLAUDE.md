@@ -1,7 +1,7 @@
 # Pingo Glisse : notes pour Claude Code
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
-par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (8 mondes de
+par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (10 mondes de
 10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
@@ -18,8 +18,8 @@ Depuis `jeux/pingo/` :
 npm run build      # installe le kit dans kit/, puis copie index.html, moteur.js, niveaux-construits.js et le kit dans www/
 npm run serve      # build, puis http://localhost:8080
 npm test           # build, niveaux construits à jour, vérification des niveaux, test de bout en bout (~1 min 30)
-npm run niveaux    # tableau des 80 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
-npm run construire # reconstruit les 80 niveaux et le niveau test (niveaux-construits.js, ~2 min)
+npm run niveaux    # tableau des 100 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
+npm run construire # reconstruit les 100 niveaux et le niveau test (niveaux-construits.js, ~2 min)
 npm run construire -- 1-3 2-5   # seulement ces niveaux (DEBUG=1 pour le détail)
 ```
 
@@ -32,7 +32,7 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - `moteur.js` : le jeu sans affichage, utilisable dans le navigateur (`window.Pingo`) et sous Node
   (`require`). Collines, physique, poissons, banquise, crevasses, mondes, rejeu du parcours parfait.
   Événements envoyés à l'interface par `on(type, données)` : `poisson`, `decollage`, `salto`,
-  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `balise` (sans fin), `geyser`, `roche`, `plouf`, `gagne`.
+  `saltoReussi`, `atterrissage` (`parfait`, `dur`, `boum`, `tete`), `hautVol`, `balise` (sans fin), `geyser`, `roche`, `manchots`, `toboggan` (et `decollage.toboggan`), `plouf`, `gagne`.
 - `niveaux-construits.js` (généré) : pour chaque niveau, relief, poissons, crevasses, appuis du pingouin
   parfait, marge, plan utilisé.
 - `index.html` : écrans (accueil, comment jouer avec un petit dessin par geste, tutoriel guidé du 1-1, carte, fiche « Nouveau ! », pause, « Plouf ! »,
@@ -572,6 +572,65 @@ Demande du propriétaire (« Maquette monde 8 », puis « Ok développe »).
   0,1 / 0,2 s de retard au sol ratent la plupart des geysers (mauvais moment) et sont rattrapés partout (13 à 29 s). Peu de
   bosses d'élan sur certains niveaux (8-5, 8-7, 8-10 : une seule) : les geysers, posés d'abord, prennent leur place.
 
+### Monde 9 : la Banquise des Empereurs, manchots luge et toboggans (0.43.0)
+
+Demande du propriétaire (« Ok pour le monde 9 », maquette validée : « Ok développe et fais aussi dans la foulée le [monde] 10 »).
+- **Même difficulté que les mondes 5 à 8** : chaque 9-i reprend le plan du 5-i, autre tirage (`GRAINES9`, choisi avec
+  `graines-top` puis le bon joueur : 9-6 remplacé, le bon joueur y était 4,7 s derrière).
+- **Manchots luge** (`m`, `MANCHOTS` du moteur, à partir du 9-2) : au fond d'un creux de descente (300 px de chaque côté), zone
+  `[type, x début, x fin, t0]`. Une file de 3 manchots glisse sur le ventre d'un bord à l'autre, aller-retour en 4 s
+  (`manchotsX`, sinus). **Premier obstacle qui bouge** : glisser sur eux au sol (à moins de 90 px de la file) : « Oups,
+  pardon ! », vitesse × 0,5, une fois par file (`p.manchots`) ; ils s'écartent, « ! ». Placés comme les flaques (là où retombent
+  les joueurs imparfaits, jamais le bon joueur ni le parcours parfait).
+- **Toboggans des manchots** (`u`, `TOBOGGAN`, à partir du 9-5) : la descente d'une bosse, polie en rigole de glace bleue.
+  Y retomber en glisse parfaite : vitesse × 1,12 (jusqu'à +300 au-dessus de la limite), « éclats bleus », puis au décollage
+  suivant +450 vers le haut, « Wouhou ! » (`p.toboggan`). Placés comme les bosses d'élan (là où le bon joueur retombe en glisse
+  parfaite, gardés s'il les prend), **avant** elles (sinon les bosses d'élan prenaient toutes les places). Le parcours parfait,
+  que suivent Plume et la banquise, ne les prend pas toujours (9-5 : aucun des 3) : la banquise y est un peu moins rapide.
+- Ciel turquoise et jaune pâle (`EMPEREURS` d'`index.html`), **soleil bas entouré de son halo** (deux faux soleils, dessiné à
+  l'écran), manchots empereurs lointains (`empereurLoin`), carte turquoise et or. Fiches « Nouveau ! » : manchots au 9-2,
+  toboggans au 9-5. Sons `Sound.manchots`, `Sound.toboggan`, `Sound.wouhou`.
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés |
+  |---|---|---|---|
+  | 9-1 | La Grande Colonie | `colonie9` : une très grande colonie | élan 3, geyser, roche, pont |
+  | 9-2 | Les Manchots Luge | `luge` : une pente où des manchots glissent | élan 2, manchots 3 |
+  | 9-3 | Le Halo du Soleil | `halo` : manchots qui regardent le soleil | élan 4, manchots 2, sapin, flaque |
+  | 9-4 | Les Poussins en Duvet | `poussins` : poussins gris entre les grands | élan 3, manchots 2, boule, vent dans le dos |
+  | 9-5 | Les Toboggans | `toboggans` : pentes avec une rigole bleue | toboggans 3, manchots |
+  | 9-6 | La Mer Gelée | `mergelee` : mer gelée en grandes plaques | élan, toboggans 2, manchots 2, congère |
+  | 9-7 | Les Pétrels des Neiges | `petrels` : oiseaux blancs qui planent | élan 2, toboggans 2, manchots 2, sapin, vent de face |
+  | 9-8 | Les Falaises Bleues | `falaises` : falaises de glace bleue | toboggans 2, geyser, manchots 2, pont |
+  | 9-9 | Les Crêtes de Vent | `cretes` : crêtes de neige sculptées | élan, toboggans 2, manchots 2, roche, phoque, vent dans le dos |
+  | 9-10 | La Parade des Empereurs | `parade` : file d'empereurs, fanions | élan, toboggans 3, manchots 3, boule, glace |
+
+### Monde 10 : la Route du Pôle, tout réuni sous les aurores (0.43.0)
+
+Demandé avec le monde 9 (« fais aussi dans la foulée le [monde] 10, je testerai tout en même temps »), **sans maquette** : à
+valider en jouant. Le dernier monde, **sans nouvel objet** : tous ceux des mondes 2 à 9 réunis, 4 à 10 par niveau ; même relief
+et même marge que les mondes 5 à 9 (plans du 5-i, `GRAINES10` ; 10-6 et 10-9 remplacés, bon joueur 4,6 s et 2,3 s derrière).
+Ciel de nuit bleue sous les aurores (`POLE`, aurores comme au monde 3), brouillard aux 10-7 et 10-9, carte bleu nuit et vert.
+Le 10-10 finit au **pôle Nord** (poteau rayé, fanions, manchots qui fêtent, feux d'artifice doux).
+
+| Niveau | Nom | Décor (`decor`) | Objets posés |
+|---|---|---|---|
+| 10-1 | Le Départ de l'Expédition | `expedition` : tentes, traîneau, fanions de piste | élan 3, glace, tremplin, flaques 2 |
+| 10-2 | Les Grandes Aurores | `aurores10` : plaines blanches | élan 3, geyser, ponts 2, phoque |
+| 10-3 | Les Plaques de Glace | `plaques` : mer gelée en plaques | élan 2, toboggan, boules 2, congère |
+| 10-4 | Les Ours du Pôle | `ours10` : une ourse et son ourson | élan 2, geyser, sapins 2, roches 2 |
+| 10-5 | La Station Polaire | `station` : bâtiments rouges, antenne | toboggans 2, manchots 2, pont, vent de face |
+| 10-6 | Les Renards Bleus | `renards10` : renards polaires qui trottent | élan 2, geyser, toboggan, phoques 2, congère |
+| 10-7 | Le Grand Silence | `silence` : une lanterne dans la plaine | élan 3, toboggan, roche, boule, manchots (une roche retirée : sur le parcours parfait) |
+| 10-8 | Les Icebergs Géants | `icebergs10` : grands icebergs | élan, geysers 2, toboggan, ponts 2, sapin, vent dans le dos |
+| 10-9 | Le Dernier Col | `col10` : montagnes sombres | élan, geyser, toboggans 2, manchots 2, roche, congère, vent de face |
+| 10-10 | Le Pôle Nord | `pole` : poteau du pôle, fanions, fête | geysers 2, toboggans 2, manchots 2, roche, pont, phoque, boule |
+
+- Mesures des mondes 9 et 10 (Médium) : le bon joueur prend tous les geysers, toboggans et bosses d'élan posés, ne touche aucun
+  obstacle et arrive partout (31,8 à 37,7 s, au plus 2 s de retard sur le parcours parfait au 9-8, pour 2,1 s de marge). Les
+  joueurs avec 0,1 / 0,2 s de retard au sol sont rattrapés partout (10 à 32 s), comme aux mondes 5 à 8.
+- Les identifiants à deux chiffres (« 10-3 ») : le constructeur et `eventail.mjs` acceptent `\d+-\d+` (avant : un seul chiffre,
+  le défi de Plume n'aurait pas été calculé au monde 10).
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -743,10 +802,12 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | 6-1 → 6-10 | **parcours** identiques au monde 5 (voir « Monde 6 »), autres tirages | par-dessus 4 à 5 bosses | non (brouillard, boules de neige, ponts, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
 | 7-1 → 7-10 | **parcours** identiques au monde 5 (voir « Monde 7 »), autres tirages | par-dessus 4 à 5 bosses | non (sapins enneigés, congères, et les obstacles d'avant) | 2,5 → 2 s (après Plume) |
 | 8-1 → 8-10 | **parcours** identiques au monde 5 (voir « Monde 8 »), autres tirages | par-dessus 4 à 5 bosses | non (geysers, roches noires, et les obstacles d'avant) | 2,5 → 2 s (après Plume, qui prend les geysers) |
+| 9-1 → 9-10 | **parcours** identiques au monde 5 (voir « Monde 9 »), autres tirages | par-dessus 4 à 5 bosses | non (manchots luge, toboggans, et les obstacles d'avant) | 2,5 → 2 s (après Plume) |
+| 10-1 → 10-10 | **parcours** identiques au monde 5 (voir « Monde 10 »), autres tirages | par-dessus 4 à 5 bosses | non (tous les objets des mondes 2 à 9) | 2,5 → 2 s (après Plume) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0), sapins enneigés au 7-2, congères au 7-5 (0.39.0), geysers au 8-2, roches noires au 8-5 (0.41.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0), sapins enneigés au 7-2, congères au 7-5 (0.39.0), geysers au 8-2, roches noires au 8-5 (0.41.0), manchots luge au 9-2, toboggans au 9-5 (0.43.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -757,7 +818,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : au plus 2 « Boum » du
 débutant (qui ne pique jamais) sur les 300 premiers mètres, sans y être rattrapé (aucun avant 0.40.0, avec l'ancien relief). Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5 à 8.
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5 à 10.
 
 ### Interface (`index.html`)
 
@@ -772,7 +833,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.42.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.43.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -835,7 +896,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 ## État d'avancement
 
-- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 8 mondes, 80 niveaux avec
+- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 10 mondes, 100 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Une seule pub : la vidéo récompensée « Repartir de la balise » du sans fin. Pas encore de bannières, d'interstitielles, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).

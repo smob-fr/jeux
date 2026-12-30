@@ -126,6 +126,8 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
 .monde.m6 { background: linear-gradient(180deg, #1f5fa8, #6fa8d6); }
 .monde.m7 { background: linear-gradient(180deg, #4d6584, #3f7a5e); }
 .monde.m8 { background: linear-gradient(180deg, #6f6aa8, #c97f86); }
+.monde.m9 { background: linear-gradient(180deg, #3f9fa6, #c9a64a); }
+.monde.m10 { background: linear-gradient(180deg, #122048, #2f8f7a); }
 .monde.m4 { background: linear-gradient(180deg, #8a6bb8, #c46a5a); }
 .monde-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .monde h3 { margin: 0; font-size: 22px; line-height: 1.1; }
@@ -228,7 +230,7 @@ body { background: var(--deep); color: var(--ice); font-family: var(--display); 
   <div class="card">
     <h1>Pingo <span>Glisse</span></h1>
     <p class="sous-titre">La banquise fond derrière toi : glisse le plus loin possible !</p>
-    <button class="btn" id="b-aventure" type="button">Aventure<small id="aventure-info">8 mondes, 80 niveaux</small></button>
+    <button class="btn" id="b-aventure" type="button">Aventure<small id="aventure-info">10 mondes, 100 niveaux</small></button>
     <button class="btn bleu" id="b-sansfin" type="button">Sans fin<small id="sansfin-info">Va le plus loin possible</small></button>
     <div class="rangee">
       <button class="lien" id="b-difficulte" type="button">Difficulté : Médium</button>
@@ -507,6 +509,9 @@ const Sound = (() => {
     crac: () => { tone(180, 0.12, "square", 0.05, 0.4); tone(90, 0.2, "triangle", 0.08, 0.6, 0.05); tone(500, 0.4, "sine", 0.12, 0.3, 0.14); tone(110, 0.6, "triangle", 0.1, 0.5, 0.17); },   // « crac ! plouf ! »
     boule: () => { tone(140, 0.22, "triangle", 0.12, 0.6); tone(420, 0.25, "sine", 0.05, 0.5, 0.06); },   // la boule de neige éclate sous Pingo
     sapin: () => { tone(180, 0.25, "triangle", 0.12, 0.55); [1300, 1100, 1500, 950].forEach((f, i) => tone(f, 0.12, "sine", 0.03, 0.7, 0.08 + i * 0.06)); },   // monde 7 : dans les branches, la neige tombe
+    manchots: () => { [700, 520].forEach((f, i) => tone(f, 0.12, "triangle", 0.06, 0.8, i * 0.09)); tone(110, 0.3, "triangle", 0.08, 0.7); },   // monde 9 : « oups, pardon ! »
+    toboggan: () => { tone(900, 0.35, "sine", 0.05, 1.6); tone(1350, 0.25, "triangle", 0.03, 1.4, 0.05); },   // monde 9 : Pingo file dans la rigole de glace
+    wouhou: () => { [500, 700, 950, 1250, 1600].forEach((f, i) => tone(f, 0.16, "triangle", 0.045, 1.2, i * 0.05)); },   // monde 9 : envol au bout du toboggan
     geyser: () => { tone(160, 0.5, "sine", 0.08, 3.2); [600, 800, 1000, 1300].forEach((f, i) => tone(f, 0.18, "triangle", 0.04, 1.3, 0.05 + i * 0.05)); },   // monde 8 : le jet monte, « hop ! »
     roche: () => { tone(95, 0.35, "square", 0.05, 0.7); tone(70, 0.4, "triangle", 0.09, 0.8, 0.03); },   // monde 8 : « aïe, ça frotte » sur la roche
     congere: () => { tone(220, 0.3, "sine", 0.11, 0.45); tone(130, 0.4, "triangle", 0.07, 0.6, 0.04); },   // monde 7 : « pouf » dans la neige molle
@@ -593,7 +598,7 @@ const CONCURRENTS = { Pipo: "#3d8bff", Lulu: "#3fbf6a", Gaston: "#ffb12a", Neige
 
 function demarrerMoteur(opts) {
   g = P.creerPartie({ ...opts, on: surEvenement });
-  pontsCasses.clear(); phoquesReveilles.clear(); boulesParties.clear(); boulesEclatees.clear(); sapinsSecoues.clear(); congeresTouchees.clear(); geysersPris.clear(); elanBrille = 0;
+  pontsCasses.clear(); phoquesReveilles.clear(); boulesParties.clear(); boulesEclatees.clear(); sapinsSecoues.clear(); congeresTouchees.clear(); geysersPris.clear(); manchotsBouscules.clear(); elanBrille = 0; tobogganBrille = 0;
   plume = null; course = null;
   particles = []; chunks = []; floes = []; chute = null; dansIgloo = false; iglooT = 0; entreeT = 0;
   seaY = g.terrain.h(g.meltX) - 80;
@@ -629,6 +634,10 @@ function surEvenement(type, d) {
         Sound.tremplin();
         for (let k = 0; k < 16; k++) particles.push({ x: p.x, y: p.y, vx: (Math.random() - .3) * 380, vy: 120 + Math.random() * 380, life: .7, r: 2.5 + Math.random() * 3, c: "blue" });
       } else if (d.vitesse > 700) Sound.whoosh();
+      if (d.toboggan) {   // monde 9 : au bout du toboggan, Pingo s'envole plus haut
+        toast("Wouhou !"); Sound.wouhou();
+        for (let k = 0; k < 20; k++) particles.push({ x: p.x, y: p.y, vx: (Math.random() - .3) * 380, vy: 150 + Math.random() * 420, life: .8, r: 2 + Math.random() * 3, c: k % 2 ? "blue" : "foam" });
+      }
       break;
     case "pique": Sound.pique(); break;
     case "salto": Sound.whoosh(); if (aide) aide.saltoFait = true; break;
@@ -677,6 +686,16 @@ function surEvenement(type, d) {
       for (let k = 0; k < 34; k++) particles.push({ x: p.x + (Math.random() - .5) * 90, y: p.y + 60 + Math.random() * 120, vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 200, life: 1, r: 3 + Math.random() * 6, c: "snow" });
       break;
     }
+    case "manchots": {   // monde 9 : Pingo glisse sur la file de manchots luge : ils s'écartent, il perd la moitié de sa vitesse
+      toast("Oups, pardon !"); Sound.manchots();
+      const z = g.zones.find((q) => q[0] === "m" && d.x >= q[1] && d.x <= q[2]); if (z) manchotsBouscules.set(z[1], performance.now());
+      for (let k = 0; k < 16; k++) particles.push({ x: p.x + (Math.random() - .5) * 30, y: p.y + 6, vx: (Math.random() - .5) * 360, vy: 120 + Math.random() * 300, life: .7, r: 2 + Math.random() * 3, c: "snow" });
+      break;
+    }
+    case "toboggan":   // monde 9 : glisse parfaite dans un toboggan des manchots : Pingo file
+      Sound.toboggan(); tobogganBrille = 1.2;
+      for (let k = 0; k < 18; k++) particles.push({ x: p.x, y: p.y + 6, vx: p.vx * 0.3 + (Math.random() - .5) * 300, vy: 100 + Math.random() * 260, life: .7, r: 2 + Math.random() * 3, c: "blue" });
+      break;
     case "geyser": {   // monde 8 : Pingo passe dans le jet du geyser au bon moment : il est projeté vers le haut
       toast("Hop !"); Sound.geyser();
       const z = g.zones.find((q) => q[0] === "y" && d.x >= q[1] && d.x <= q[2]); if (z) geysersPris.add(z[1]);
@@ -753,13 +772,15 @@ function majEffetsZones(dt) {
 }
 const pontsCasses = new Set(), phoquesReveilles = new Map();
 const sapinsSecoues = new Map(), congeresTouchees = new Set();
+const manchotsBouscules = new Map();   // monde 9 : files de manchots bousculées (début de zone → instant)
 const geysersPris = new Set();   // monde 8 : geysers où Pingo s'est envolé   // monde 7 : sapins touchés (début de zone → instant), congères creusées
 const boulesParties = new Map(), boulesEclatees = new Set();   // monde 6 : boules de neige qui roulent (début de zone → instant), éclatées   // monde 5 : ponts cassés, phoques réveillés (début de zone → instant)
-let elanBrille = 0;            // monde 4 : après une bosse d'élan, Pingo laisse des étincelles dorées (secondes)
+let elanBrille = 0, tobogganBrille = 0;   // monde 9 : après un toboggan, Pingo laisse des éclats bleus            // monde 4 : après une bosse d'élan, Pingo laisse des étincelles dorées (secondes)
 // Monde 3 : trempé après une flaque, des gouttes tombent ; en l'air dans une rafale, de la neige file autour de Pingo.
 let zoneVent = null;
 function majEffetsMonde3(dt) {
   const p = g.p;
+  if (tobogganBrille > 0) { tobogganBrille -= dt; if (Math.random() < dt * 40) particles.push({ x: p.x - 30 + Math.random() * 30, y: p.y + 10 + Math.random() * 30, vx: -p.vx * 0.2, vy: 40 + Math.random() * 80, life: .5, r: 1.8 + Math.random() * 2.2, c: "blue" }); }
   if (elanBrille > 0) { elanBrille -= dt; if (Math.random() < dt * 40) particles.push({ x: p.x - 30 + Math.random() * 30, y: p.y + 10 + Math.random() * 30, vx: -p.vx * 0.2, vy: 40 + Math.random() * 80, life: .5, r: 1.8 + Math.random() * 2.2, c: "gold" }); }
   if (p.trempe > 0 && Math.random() < dt * 40) particles.push({ x: p.x + (Math.random() - .5) * 40, y: p.y + 20 + Math.random() * 20, vx: (Math.random() - .5) * 60, vy: -60, life: .5, r: 2 + Math.random() * 2, c: "eau" });
   const z = !p.ground && g.zoneEn ? g.zoneEn(p.x, true) : null, zv = z === "d" || z === "f" ? z : null;
@@ -825,6 +846,10 @@ const SOMMETS = { top: [31, 95, 168], bot: [196, 228, 248], hill: [250, 253, 255
 const FORET = { top: [92, 116, 150], bot: [226, 224, 236], hill: [250, 252, 255], shade: [190, 200, 222], far: [96, 128, 120] };
 // Monde 8 (0.41.0) : la Terre des Geysers, ciel mauve et rose, montagnes sombres au loin
 const GEYSERS = { top: [118, 132, 192], bot: [244, 214, 206], hill: [255, 251, 250], shade: [214, 198, 214], far: [104, 104, 128] };
+// Monde 9 (0.43.0) : la Banquise des Empereurs, ciel turquoise, horizon jaune pâle (soleil bas et son halo, dessiné dans draw)
+const EMPEREURS = { top: [96, 190, 200], bot: [252, 240, 196], hill: [252, 254, 255], shade: [186, 220, 226], far: [150, 196, 206] };
+// Monde 10 (0.43.0) : la Route du Pôle, nuit bleue sous les aurores (comme la nuit polaire du monde 3, un peu plus claire)
+const POLE = { top: [16, 30, 78], bot: [48, 96, 140], hill: [214, 232, 250], shade: [124, 158, 206], far: [44, 78, 128] };
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 // Sans fin (0.38.0) : un paysage par balise (jour, couchant, nuit polaire, aube, soleil de minuit, glacier…), fondu sur
@@ -840,7 +865,7 @@ function skySansFin(x) {
 }
 function skyAt(m) {
   if (g.mode === "sansfin") return skySansFin(g.p.x);
-  if (g.niveau) { const s = g.niveau.ciel === 7 ? GEYSERS : g.niveau.ciel === 6 ? FORET : g.niveau.ciel === 5 ? SOMMETS : g.niveau.ciel === 4 ? MINUIT : g.niveau.ciel === 3 ? AUBE : SKIES[g.niveau.ciel]; return { ...s, night: g.niveau.ciel === 2 ? 1 : 0 }; }
+  if (g.niveau) { const s = g.niveau.ciel === 9 ? POLE : g.niveau.ciel === 8 ? EMPEREURS : g.niveau.ciel === 7 ? GEYSERS : g.niveau.ciel === 6 ? FORET : g.niveau.ciel === 5 ? SOMMETS : g.niveau.ciel === 4 ? MINUIT : g.niveau.ciel === 3 ? AUBE : SKIES[g.niveau.ciel]; return { ...s, night: g.niveau.ciel === 2 || g.niveau.ciel === 9 ? 1 : 0 }; }
   const cycle = 2400, phase = (m % cycle) / cycle * SKIES.length;
   const i = Math.floor(phase), t = Math.min(1, Math.max(0, (phase - i - 0.7) / 0.3)); // transition sur la fin de chaque zone
   const a = SKIES[i % SKIES.length], b = SKIES[(i + 1) % SKIES.length];
@@ -1059,6 +1084,13 @@ function renardLoin(fx, yb, s, pas = 0) {
   ctx.fillStyle = "#1d2b44"; ctx.beginPath(); ctx.arc(34, -22, 1.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#ffe36a"; ctx.beginPath(); ctx.arc(25, -25, 1.3, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+}
+/** Un manchot empereur debout, vu de loin (monde 9) : plus grand, cou jaune. */
+function empereurLoin(x, yb, s) {
+  ctx.fillStyle = "#1d2b44"; ctx.beginPath(); ctx.ellipse(x, yb - 11 * s, 5 * s, 11 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x + 1.5 * s, yb - 9 * s, 3 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffcf4d"; ctx.beginPath(); ctx.ellipse(x + 2 * s, yb - 17 * s, 2 * s, 2.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e0904a"; ctx.fillRect(x + 3 * s, yb - 21 * s, 3.5 * s, 1.5 * s);
 }
 /** Un manchot debout, vu de loin (colonie, fête). */
 function manchotLoin(x, yb, s) {
@@ -1568,6 +1600,103 @@ const DECORS = {
     for (let j = 0; j < 4; j++) { const mx = x - 90 * k + j * 60 * k, b = Math.max(0, Math.sin(t / 300 + j)) * 5 * k;
       ctx.fillStyle = "#1d2433"; ctx.beginPath(); ctx.ellipse(mx, yb - 9 * k - b, 4.5 * k, 8 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(mx + 1 * k, yb - 8 * k - b, 2.5 * k, 5.5 * k, 0, 0, Math.PI * 2); ctx.fill(); }
   } },
+  // ---- Monde 9 (0.43.0) : la Banquise des Empereurs, soleil bas et halo ----
+  colonie9: { P: 300, mer: true, el(x, yb, k, i, sky, t) {   // une très grande colonie de manchots empereurs
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 150 * k, yb - 6 * k, 300 * k, 10 * k);
+    for (let j = 0; j < 24; j++) empereurLoin(x - 140 * k + j * 12 * k + hDec(i * 24 + j) * 5 * k, yb - 3 * k - hDec(i * 24 + j + 5) * 6 * k, (0.8 + 0.4 * hDec(i * 24 + j + 2)) * k);
+  } },
+  luge: { P: 380, dx: 0.5, el(x, yb, k, i, sky, t) {   // une pente lointaine où des manchots font de la luge
+    ctx.fillStyle = rgb(mix(sky.far, [255, 255, 255], 0.5)); ctx.beginPath(); ctx.moveTo(x - 160 * k, yb); ctx.lineTo(x - 40 * k, yb - 70 * k); ctx.lineTo(x + 160 * k, yb); ctx.fill();
+    for (let j = 0; j < 3; j++) { const u = ((t / 6000) + j / 3 + hDec(i) * 0.2) % 1, mx = x - 40 * k + u * 190 * k, my = yb - 70 * k * (1 - u) - 3 * k;
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.atan2(70, 200)); ctx.fillStyle = "#1d2433"; ctx.beginPath(); ctx.ellipse(0, 0, 7 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#ffcf4d"; ctx.beginPath(); ctx.arc(6 * k, -1 * k, 1.5 * k, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    for (let j = 0; j < 5; j++) empereurLoin(x - 150 * k + j * 10 * k, yb - 2 * k, 0.8 * k);
+  } },
+  halo: { P: 340, mer: true, el(x, yb, k, i) {   // banquise plate et quelques manchots qui regardent le soleil
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 170 * k, yb - 4 * k, 340 * k, 8 * k);
+    for (let j = 0; j < 4; j++) empereurLoin(x - 50 * k + j * 16 * k, yb - 2 * k, (0.9 + 0.2 * hDec(i + j)) * k);
+  } },
+  poussins: { P: 320, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {   // des poussins gris en duvet, serrés entre les grands
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 150 * k, yb - 5 * k, 300 * k, 9 * k);
+    for (let j = 0; j < 5; j++) { const px = x - 90 * k + j * 40 * k, b = Math.abs(Math.sin(t / 600 + j)) * 1.5 * k;
+      empereurLoin(px, yb - 3 * k, 1.1 * k);
+      ctx.fillStyle = "#9aa3ad"; ctx.beginPath(); ctx.ellipse(px + 14 * k, yb - 9 * k - b, 6 * k, 8 * k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2a2f38"; ctx.beginPath(); ctx.arc(px + 15 * k, yb - 18 * k - b, 4 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px + 16.5 * k, yb - 18 * k - b, 1.8 * k, 0, Math.PI * 2); ctx.fill(); }
+  } },
+  toboggans: { P: 360, el(x, yb, k, i, sky, t) {   // des pentes lointaines, chacune avec une rigole bleue qui brille
+    ctx.fillStyle = rgb(mix(sky.far, [255, 255, 255], 0.45)); ctx.beginPath(); ctx.moveTo(x - 140 * k, yb); ctx.quadraticCurveTo(x - 60 * k, yb - 90 * k, x, yb - 80 * k); ctx.quadraticCurveTo(x + 70 * k, yb - 60 * k, x + 150 * k, yb); ctx.fill();
+    ctx.strokeStyle = `rgba(95,200,240,${0.7 + 0.3 * Math.sin(t / 700 + i)})`; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.moveTo(x + 5 * k, yb - 78 * k); ctx.quadraticCurveTo(x + 70 * k, yb - 55 * k, x + 140 * k, yb - 2 * k); ctx.stroke();
+  } },
+  mergelee: { P: 260, mer: true, el(x, yb, k, i, sky, t) {   // la mer gelée en grandes plaques, l'eau sombre entre elles
+    for (let j = 0; j < 3; j++) { const w = (40 + 30 * hDec(i * 3 + j)) * k, px = x - 100 * k + j * 80 * k;
+      ctx.fillStyle = "#f2f9ff"; ctx.beginPath(); ctx.moveTo(px - w, yb); ctx.lineTo(px - w * 0.8, yb - 6 * k); ctx.lineTo(px + w * 0.9, yb - 5 * k); ctx.lineTo(px + w, yb); ctx.fill();
+      ctx.fillStyle = "rgba(120,170,200,.6)"; ctx.fillRect(px - w, yb - 1 * k, w * 2, 2 * k); }
+  } },
+  petrels: { P: 300, mer: true, el(x, yb, k, i, sky, t) {   // des pétrels des neiges, oiseaux tout blancs, qui planent
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.4 * k;
+    for (let j = 0; j < 3; j++) { const mx = x + (j - 1) * 60 * k + Math.sin(t / 3000 + i + j) * 30 * k, my = yb - (70 + 50 * hDec(i * 3 + j)) * k + Math.sin(t / 2100 + j) * 8 * k, a = 5 + Math.sin(t / 450 + j * 2) * 3;
+      ctx.beginPath(); ctx.moveTo(mx - 11 * k, my); ctx.quadraticCurveTo(mx - 5 * k, my - a * k, mx, my); ctx.quadraticCurveTo(mx + 5 * k, my - a * k, mx + 11 * k, my); ctx.stroke(); }
+  } },
+  falaises: { P: 420, dx: 0.4, mer: true, el(x, yb, k, i, sky) {   // falaises de glace bleue au bord de la mer
+    const h = (70 + 30 * hDec(i)) * k;
+    ctx.fillStyle = "#8fd0ea"; ctx.beginPath(); ctx.moveTo(x - 120 * k, yb); ctx.lineTo(x - 110 * k, yb - h); ctx.lineTo(x + 100 * k, yb - h * 0.92); ctx.lineTo(x + 115 * k, yb); ctx.fill();
+    ctx.fillStyle = "#f6fcff"; ctx.fillRect(x - 112 * k, yb - h - 6 * k, 214 * k, 8 * k);
+    ctx.strokeStyle = "rgba(60,140,190,.55)"; ctx.lineWidth = 2 * k; for (let j = 0; j < 6; j++) { const lx = x - 90 * k + j * 36 * k; ctx.beginPath(); ctx.moveTo(lx, yb - h + 6 * k); ctx.lineTo(lx + 6 * k, yb); ctx.stroke(); }
+  } },
+  cretes: { P: 240, el(x, yb, k, i, sky) {   // les crêtes de neige sculptées par le vent, toutes dans le même sens
+    for (let j = 0; j < 4; j++) { const px = x - 90 * k + j * 55 * k, h = (10 + 10 * hDec(i * 4 + j)) * k;
+      ctx.fillStyle = rgb(mix(sky.shade, [255, 255, 255], 0.35)); ctx.beginPath(); ctx.moveTo(px - 26 * k, yb); ctx.quadraticCurveTo(px + 6 * k, yb - h * 1.4, px + 18 * k, yb - h); ctx.lineTo(px + 22 * k, yb); ctx.fill(); }
+  } },
+  parade: { P: 520, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) {   // la parade : une longue file d'empereurs, fanions, manchots qui saluent
+    ctx.fillStyle = "#eef8ff"; ctx.fillRect(x - 250 * k, yb - 5 * k, 500 * k, 9 * k);
+    for (let j = 0; j < 14; j++) { const b = Math.abs(Math.sin(t / 450 + j * 0.7)) * 2 * k; empereurLoin(x - 200 * k + j * 30 * k + ((t / 90) % 30) * k, yb - 3 * k - b, 1.1 * k); }
+    ctx.strokeStyle = "rgba(80,80,90,.7)"; ctx.lineWidth = 1 * k; ctx.beginPath(); ctx.moveTo(x - 240 * k, yb - 60 * k); ctx.quadraticCurveTo(x, yb - 40 * k, x + 240 * k, yb - 60 * k); ctx.stroke();
+    for (let j = 0; j < 12; j++) { const fx = x - 220 * k + j * 40 * k, fy = yb - 60 * k + Math.sin(j / 11 * Math.PI) * 18 * k;
+      ctx.fillStyle = ["#ff8a7a", "#ffcf6b", "#7fd6ff", "#9ee39a"][j % 4]; ctx.beginPath(); ctx.moveTo(fx - 6 * k, fy); ctx.lineTo(fx + 6 * k, fy); ctx.lineTo(fx, fy + 12 * k); ctx.fill(); }
+  } },
+  // ---- Monde 10 (0.43.0) : la Route du Pôle, sous les aurores ----
+  expedition: { P: 440, dx: 0.5, el(x, yb, k, i, sky, t) {   // le départ : tentes, traîneau, fanions de piste
+    for (const [d, c] of [[-100, "#ff8a3d"], [-55, "#ffcf4d"]]) { const tx = x + d * k; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(tx - 22 * k, yb); ctx.lineTo(tx, yb - 30 * k); ctx.lineTo(tx + 22 * k, yb); ctx.fill();
+      ctx.fillStyle = `rgba(255,220,140,${0.5 + 0.3 * Math.sin(t / 900 + d)})`; ctx.beginPath(); ctx.moveTo(tx - 5 * k, yb); ctx.lineTo(tx, yb - 13 * k); ctx.lineTo(tx + 5 * k, yb); ctx.fill(); }
+    ctx.fillStyle = "#8a5a3a"; ctx.fillRect(x + 10 * k, yb - 10 * k, 50 * k, 5 * k); ctx.fillRect(x + 8 * k, yb - 3 * k, 56 * k, 2 * k);   // traîneau
+    for (let j = 0; j < 4; j++) { const fx = x + 90 * k + j * 30 * k; ctx.strokeStyle = "#ccc"; ctx.lineWidth = 1.5 * k; ctx.beginPath(); ctx.moveTo(fx, yb); ctx.lineTo(fx, yb - 24 * k); ctx.stroke();
+      ctx.fillStyle = "#ff5a4e"; ctx.beginPath(); ctx.moveTo(fx, yb - 24 * k); ctx.lineTo(fx + 10 * k, yb - 20 * k); ctx.lineTo(fx, yb - 16 * k); ctx.fill(); }
+  } },
+  aurores10: { P: 300, el(x, yb, k, i, sky) {   // de grandes plaines blanches : les aurores, dans le ciel, font le décor
+    ctx.fillStyle = rgb(mix(sky.far, [255, 255, 255], 0.3)); ctx.beginPath(); ctx.ellipse(x, yb, 160 * k, (14 + 10 * hDec(i)) * k, 0, Math.PI, 0); ctx.fill();
+  } },
+  plaques: { P: 260, mer: true, el(x, yb, k, i, sky, t) { DECORS.mergelee.el(x, yb, k, i, sky, t); } },
+  ours10: { P: 360, dx: 0.5, mer: true, el(x, yb, k, i, sky, t) { DECORS.ours.el(x, yb, k, i, sky, t); } },
+  station: { P: 480, dx: 0.5, el(x, yb, k, i, sky, t) {   // la station polaire : bâtiments rouges sur pilotis, antenne, fenêtres allumées
+    ctx.fillStyle = "#c8443a"; ctx.fillRect(x - 70 * k, yb - 34 * k, 90 * k, 24 * k); ctx.fillRect(x + 30 * k, yb - 28 * k, 50 * k, 18 * k);
+    ctx.fillStyle = "#555"; for (const d of [-64, -20, 14, 36, 74]) ctx.fillRect(x + d * k, yb - 10 * k, 3 * k, 10 * k);
+    ctx.fillStyle = "#ffe08a"; for (let j = 0; j < 5; j++) ctx.fillRect(x - 62 * k + j * 16 * k, yb - 28 * k, 8 * k, 7 * k);
+    ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(x + 60 * k, yb - 28 * k); ctx.lineTo(x + 60 * k, yb - 80 * k); ctx.stroke();
+    ctx.fillStyle = `rgba(255,80,80,${0.5 + 0.5 * Math.sin(t / 500)})`; ctx.beginPath(); ctx.arc(x + 60 * k, yb - 82 * k, 3 * k, 0, Math.PI * 2); ctx.fill();
+  } },
+  renards10: { P: 340, el(x, yb, k, i, sky, t) {   // des renards polaires qui trottent sous les aurores
+    if (i % 2) return; renardLoin(x + Math.sin(t / 4000 + i) * 40 * k, yb, 0.9 * k, Math.sin(t / 220)); renardLoin(x + 70 * k + Math.sin(t / 4000 + i) * 40 * k, yb, 0.65 * k, Math.sin(t / 200 + 1));
+  } },
+  silence: { P: 400, el(x, yb, k, i, sky, t) {   // le grand silence : une plaine immense, une seule lanterne au loin
+    ctx.fillStyle = rgb(mix(sky.far, [255, 255, 255], 0.25)); ctx.fillRect(x - 200 * k, yb - 3 * k, 400 * k, 6 * k);
+    if (i % 3) return; ctx.fillStyle = "#555"; ctx.fillRect(x - 1 * k, yb - 28 * k, 2 * k, 28 * k);
+    const l = ctx.createRadialGradient(x, yb - 30 * k, 0, x, yb - 30 * k, 20 * k); l.addColorStop(0, `rgba(255,214,120,${0.8 + 0.2 * Math.sin(t / 800)})`); l.addColorStop(1, "rgba(255,214,120,0)");
+    ctx.fillStyle = l; ctx.beginPath(); ctx.arc(x, yb - 30 * k, 20 * k, 0, Math.PI * 2); ctx.fill();
+  } },
+  icebergs10: { P: 380, mer: true, el(x, yb, k, i, sky, t) { DECORS.icebergs.el(x, yb, k * 1.4, i, sky, t); } },
+  col10: { P: 320, el(x, yb, k, i, sky) { monteLoin(x, yb, (130 + 50 * hDec(i)) * k, (80 + 40 * hDec(i + 3)) * k, sky); } },
+  pole: { P: 560, dx: 0.5, el(x, yb, k, i, sky, t) {   // le pôle Nord : le poteau rayé, fanions, tous les amis qui fêtent l'arrivée
+    if (i % 2) { for (let j = 0; j < 6; j++) manchotLoin(x - 60 * k + j * 22 * k, yb - 2 * k - Math.abs(Math.sin(t / 380 + j)) * 3 * k, 1.1 * k); return; }
+    for (let j = 0; j < 8; j++) { ctx.fillStyle = j % 2 ? "#ffffff" : "#d8332a"; ctx.fillRect(x - 4 * k, yb - (j + 1) * 12 * k, 8 * k, 12 * k); }
+    ctx.fillStyle = "#ffd84d"; ctx.beginPath(); ctx.arc(x, yb - 100 * k, 7 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(220,220,230,.8)"; ctx.lineWidth = 1 * k;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, yb - 90 * k); ctx.quadraticCurveTo(x + s * 80 * k, yb - 60 * k, x + s * 160 * k, yb - 70 * k); ctx.stroke();
+      for (let j = 1; j <= 6; j++) { const fx = x + s * j * 25 * k, fy = yb - 90 * k + (j / 6) * 22 * k + Math.sin(j / 6 * Math.PI) * 6 * k;
+        ctx.fillStyle = ["#ff8a7a", "#ffcf6b", "#7fd6ff", "#9ee39a"][j % 4]; ctx.beginPath(); ctx.moveTo(fx - 5 * k, fy); ctx.lineTo(fx + 5 * k, fy); ctx.lineTo(fx, fy + 10 * k); ctx.fill(); } }
+    for (let j = 0; j < 3; j++) { const f = ((t / 2400) + j / 3) % 1, fx = x + (j - 1) * 90 * k, fy = yb - 150 * k - j * 10 * k;   // feux d'artifice doux
+      ctx.fillStyle = `rgba(${["255,210,120", "150,220,255", "255,150,170"][j]},${(1 - f) * 0.9})`;
+      for (let q = 0; q < 10; q++) { const a = q / 10 * Math.PI * 2; ctx.beginPath(); ctx.arc(fx + Math.cos(a) * f * 34 * k, fy + Math.sin(a) * f * 34 * k, 2 * k, 0, Math.PI * 2); ctx.fill(); } }
+  } },
   // ---- Monde 8 (0.41.0) : la Terre des Geysers, vallée qui fume ----
   fumante: { P: 360, el(x, yb, k, i, sky, t) { monteLoin(x, yb, (120 + 60 * hDec(i)) * k, (60 + 30 * hDec(i + 2)) * k, sky); fumeeLoin(x + 30 * k, yb - 4 * k, k, t, i); } },
   grandgeyser: { P: 520, dx: 0.5, el(x, yb, k, i, sky, t) {
@@ -1773,6 +1902,14 @@ function draw(t) {
   gr.addColorStop(0, rgb(sky.top)); gr.addColorStop(1, rgb(sky.bot));
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
 
+  // monde 9 : soleil bas entouré de son halo de glace (deux « faux soleils » de chaque côté)
+  if (g.niveau && g.niveau.ciel === 8) {
+    const X = W * 0.76, Y = H * 0.4, R = Math.min(W, H) * 0.13;
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = Math.max(3, R * 0.07); ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+    const sol = ctx.createRadialGradient(X, Y, 0, X, Y, R * 0.45); sol.addColorStop(0, "rgba(255,252,225,1)"); sol.addColorStop(1, "rgba(255,246,200,0)");
+    ctx.fillStyle = sol; ctx.beginPath(); ctx.arc(X, Y, R * 0.45, 0, Math.PI * 2); ctx.fill();
+    for (const dx of [-R, R]) { ctx.fillStyle = "rgba(255,240,205,.85)"; ctx.beginPath(); ctx.ellipse(X + dx, Y, R * 0.07, R * 0.12, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
   // Aurore boréale la nuit
   if (sky.night > 0.05) {
     ctx.save(); ctx.globalAlpha = sky.night * 0.55; ctx.globalCompositeOperation = "lighter";
@@ -1846,7 +1983,7 @@ function draw(t) {
   drawCrevasses(t);
   drawArrivee(t, false);
   // monde 6 : le brouillard cache la piste (et ses obstacles), mais pas les bosses d'élan dorées, ni les poissons, ni Plume
-  if (drawBrouillard(t)) drawZones(t, x0, "o");
+  if (drawBrouillard(t)) drawZones(t, x0, "ou");
 
   // Poissons
   for (const f of g.fishes) {
@@ -2125,7 +2262,7 @@ function drawAide(x, y, s, t) {
 /* ---------------- Bandeau ---------------- */
 // Peu de texte (12/12, demande du propriétaire) : dans l'aventure, à partir du 1-3, seuls « Glisse parfaite ! »,
 // « Boum ! » et le numéro du niveau au départ s'affichent (les fiches « Nouveau ! » et les repères de Plume restent).
-const TEXTES_GARDES = ["Glisse parfaite !", "Boum !", "Plouf !", "Crac ! Plouf !", "Pouf !", "Hop !", "Aïe, ça frotte !"];
+const TEXTES_GARDES = ["Glisse parfaite !", "Boum !", "Plouf !", "Crac ! Plouf !", "Pouf !", "Hop !", "Aïe, ça frotte !", "Oups, pardon !", "Wouhou !"];
 function peuDeTexte() { const n = niveauEnCours; return !!(n && n.monde && (n.monde > 1 || n.numero >= 3)); }
 /** « 2-3 · Les Barques des Pêcheurs » (niveaux qui ont un nom, monde 2), sinon « Niveau 1-3 ». */
 const titreNiveau = (n) => n.nom ? `${n.id} · ${n.nom}` : `Niveau ${n.id}`;
@@ -2186,7 +2323,7 @@ function allerAccueil() {
   ecran = "accueil";
   if (!g || g.mode !== "sansfin" || g.fonte) demo();
   const tot = totalEtoiles(), max = P.MONDES.length * P.NIVEAUX_PAR_MONDE * 3;
-  $("aventure-info").textContent = tot ? `★ ${tot} sur ${max}` : "8 mondes, 80 niveaux";
+  $("aventure-info").textContent = tot ? `★ ${tot} sur ${max}` : "10 mondes, 100 niveaux";
   $("sansfin-info").textContent = save.best ? `Record : ${nf(save.best)} m` + (save.bestBalises ? ` · ${save.bestBalises} balise${save.bestBalises > 1 ? "s" : ""}` : "") : "Va le plus loin possible";
   $("b-son").textContent = "Son : " + (save.son ? "oui" : "non");
   majDifficulte();
@@ -2286,6 +2423,8 @@ const NOUVEAUX = {
   pont: { titre: "Les ponts de neige", texte: "Au fond de certains creux, une crevasse est cachée sous une fine couche de neige fissurée. Survole-la ! Si tu retombes dessus : crac, plouf ! Pingo nage, très lentement, et ton doigt ne fait plus rien pendant un moment." },
   brouillard: { titre: "Le brouillard", texte: "Là-haut, des nappes de brouillard cachent la piste devant toi. Garde le rythme des bosses ! Les poissons, Plume et les bosses dorées restent visibles : ils t'aident à garder le cap." },
   sapin: { titre: "Les sapins enneigés", texte: "Dans la forêt, des sapins se dressent sur certaines bosses. Vole par-dessus ! Si Pingo vole trop bas, ou pique trop tôt, il passe dans les branches : Boum ! La neige du sapin lui tombe dessus et il perd la moitié de son élan." },
+  manchots: { titre: "Les manchots luge", texte: "Au fond de certains creux, une file de manchots fait de la luge sur le ventre, d'un bord à l'autre. Si Pingo leur glisse dessus, oups, pardon ! Il perd la moitié de son élan. Vole par-dessus, ou passe quand ils sont de l'autre côté !" },
+  toboggan: { titre: "Les toboggans des manchots", texte: "Les manchots ont poli certaines descentes : une rigole de glace bleue qui brille. Retombe dedans en glisse parfaite : Pingo file, puis s'envole plus haut à la bosse suivante. Wouhou ! La banquise, elle, prend tous les toboggans." },
   geyser: { titre: "Les geysers", texte: "Au fond de certains creux, un jet d'eau chaude jaillit toutes les 3 secondes : quand il bouillonne, il va partir ! Passe dedans pendant qu'il jaillit : hop, Pingo s'envole très haut. Trop tôt ou trop tard, rien ne se passe. La banquise, elle, profite de chaque geyser !" },
   roche: { titre: "Les roches noires", texte: "Ici, la terre est chaude : au fond de certains creux, la neige a fondu et laisse voir la roche noire. Si Pingo retombe dessus, aïe, ça frotte ! Il perd la moitié de son élan. Saute par-dessus !" },
   congere: { titre: "Les congères", texte: "Au fond de certains creux, un gros tas de neige molle : une congère. Si Pingo retombe dedans, pouf ! Il s'enfonce, ralentit et s'ébroue une seconde. Saute par-dessus !" },
@@ -2381,6 +2520,25 @@ function dessinerNouveau(cx, w, h, type) {
     cx.lineWidth = 2; cx.setLineDash([4, 4]);
     cx.strokeStyle = "#7affc0"; cx.beginPath(); cx.moveTo(14, sol(14) - 6); cx.quadraticCurveTo(w * 0.5, type === "ventDos" ? -h * 0.35 : -h * 0.1, type === "ventDos" ? w - 4 : w - 18, sol(type === "ventDos" ? w - 4 : w - 18) - 4); cx.stroke();
     if (type !== "ventDos") { cx.strokeStyle = "#ff8a6a"; cx.beginPath(); cx.moveTo(14, sol(14) - 6); cx.quadraticCurveTo(w * 0.3, h * 0.15, w * 0.47, h * 0.6); cx.stroke(); }
+    cx.setLineDash([]);
+    return;
+  }
+  if (type === "manchots" || type === "toboggan") {   // monde 9 : une file de manchots au fond d'un creux, ou un toboggan dans une descente
+    const sol = (x) => h * 0.5 + Math.cos((x - 10) / (w - 20) * Math.PI * 2) * h * 0.2 + x * 0.03;
+    cx.fillStyle = "#f6fbff"; cx.beginPath(); cx.moveTo(0, h); for (let x = 0; x <= w; x += 2) cx.lineTo(x, sol(x)); cx.lineTo(w, h); cx.fill();
+    const xm = [...Array(w).keys()].reduce((m, x) => (sol(x) > sol(m) ? x : m), 0), ym = sol(xm);
+    cx.lineWidth = 2; cx.setLineDash([4, 4]);
+    if (type === "manchots") {
+      for (let k = 0; k < 3; k++) { const mx = xm - 18 + k * 16, my = sol(mx) - 4; cx.fillStyle = "#1d2433"; cx.beginPath(); cx.ellipse(mx, my, 8, 4, 0, 0, 7); cx.fill(); cx.fillStyle = "#fff"; cx.beginPath(); cx.ellipse(mx + 1, my + 1.5, 6, 2, 0, 0, Math.PI); cx.fill(); cx.fillStyle = "#ffcf4d"; cx.beginPath(); cx.arc(mx + 6, my - 2, 2, 0, 7); cx.fill(); }
+      cx.strokeStyle = "#2e9e5a"; cx.beginPath(); cx.moveTo(8, sol(8) - 6); cx.quadraticCurveTo(w * 0.5, -h * 0.4, w - 12, sol(w - 12) - 4); cx.stroke();
+      cx.strokeStyle = "#e0505a"; cx.beginPath(); cx.moveTo(8, sol(8) - 6); cx.quadraticCurveTo(w * 0.25, h * 0.05, xm - 6, ym - 8); cx.stroke();
+    } else {
+      const xs = [...Array(w).keys()].reduce((m, x) => (sol(x) < sol(m) ? x : m), 0);   // le sommet avant le creux
+      const a = Math.min(xs, xm), b = Math.max(xs, xm);
+      cx.setLineDash([]); cx.strokeStyle = "#5fc8f0"; cx.lineWidth = 6; cx.beginPath(); for (let x = a; x <= b; x += 2) cx.lineTo(x, sol(x) - 1); cx.stroke();
+      cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 1.5; cx.beginPath(); for (let x = a; x <= b; x += 2) cx.lineTo(x, sol(x) - 3); cx.stroke();
+      cx.setLineDash([4, 4]); cx.strokeStyle = "#2e9e5a"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(w - 6, sol(w - 6) - 4); cx.quadraticCurveTo(w - 4, -h * 0.4, w + 20, -h); cx.stroke();
+    }
     cx.setLineDash([]);
     return;
   }
@@ -2846,6 +3004,33 @@ function drawZones(t, x0, seul) {   // seul : ne dessiner que ces types (monde 6
       if (sec) {   // la neige tombée au pied du sapin
         ctx.fillStyle = "#fbfdff"; for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(X + (j - 1.5) * l * 0.5, Y - 2 * k, l * 0.35, 8 * k, 0, Math.PI, 0); ctx.fill(); }
       }
+    } else if (type === "m") {
+      // manchots luge (monde 9) : une file de 3 manchots qui glisse sur le ventre d'un bord à l'autre du creux (P.manchotsX,
+      // la position que compte la physique) ; bousculés, ils s'écartent un moment, « ! »
+      const zz = Z.find((q) => q[0] === "m" && q[1] === z0), e = grossir(camera.scale) * 1.6, xc = P.manchotsX(zz, g.time);
+      const vit = Math.cos(2 * Math.PI * (g.time - (zz[3] || 0)) / P.MANCHOTS.periode), sens = vit >= 0 ? 1 : -1;
+      const bous = manchotsBouscules.get(z0), age = bous ? (performance.now() - bous) / 1000 : 9;
+      ctx.strokeStyle = "rgba(150,190,225,.55)"; ctx.lineWidth = Math.max(1, 3 * e); ctx.beginPath(); trace(z0 + 60, z1 - 60, 2 * e); ctx.stroke();   // la piste lissée
+      for (let j = -1; j <= 1; j++) {
+        const x = xc + j * 46, ec = age < 1.2 ? j * 40 * (1 - age / 1.2) : 0, X = sx(x) + ec * e, Y = sy(T.h(x)) - 7 * e - (age < 1.2 ? Math.abs(j) * 10 * e * (1 - age / 1.2) : 0);
+        const ang = Math.atan2(-(T.h(x + 4) - T.h(x - 4)) * camera.scale, 8 * camera.scale);
+        ctx.save(); ctx.translate(X, Y); ctx.rotate(ang); ctx.scale(sens, 1);
+        ctx.fillStyle = "#1d2433"; ctx.beginPath(); ctx.ellipse(0, 0, 17 * e, 7 * e, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(2 * e, 2.5 * e, 13 * e, 4 * e, 0, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = "#1d2433"; ctx.beginPath(); ctx.arc(15 * e, -3 * e, 6 * e, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffcf4d"; ctx.beginPath(); ctx.arc(14 * e, 0, 2.6 * e, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e0904a"; ctx.beginPath(); ctx.moveTo(20 * e, -4 * e); ctx.lineTo(27 * e, -2 * e); ctx.lineTo(20 * e, -1 * e); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(17 * e, -4.5 * e, 1.6 * e, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        if (age < 1.5 && j === 0) { ctx.font = `800 ${Math.max(14, 26 * e)}px system-ui, sans-serif`; ctx.fillStyle = "#e0505a"; ctx.fillText("!", X - 4 * e, Y - 22 * e); }
+      }
+    } else if (type === "u") {
+      // toboggan des manchots (monde 9) : une rigole de glace bleue polie dans la descente, reflets qui glissent
+      ctx.strokeStyle = "rgba(95,200,240,.95)"; ctx.lineWidth = Math.max(8, 22 * k); ctx.beginPath(); trace(z0, z1, Math.max(3, 9 * k)); ctx.stroke();
+      ctx.strokeStyle = "rgba(40,130,190,.5)"; ctx.lineWidth = Math.max(2, 4 * k); ctx.beginPath(); trace(z0, z1, Math.max(1, 1 * k)); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.5, 3 * k); ctx.beginPath(); trace(z0 + (z1 - z0) * 0.1, z1 - (z1 - z0) * 0.1, Math.max(4, 13 * k)); ctx.stroke();
+      for (let j = 0; j < 3; j++) { const u = ((t / 900) + j / 3) % 1, x = z0 + (z1 - z0) * u; if (x < d || x > f) continue;
+        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(sx(x), sy(T.h(x)) - 10 * k, Math.max(3, 10 * k), Math.max(1.5, 3 * k), Math.atan2(-(T.h(x + 4) - T.h(x - 4)), 8), 0, Math.PI * 2); ctx.fill(); }
     } else if (type === "y") {
       // geyser (monde 8) : un cratère au point bas du creux, de la vapeur ; il bouillonne juste avant de jaillir, puis le jet monte
       // à la hauteur où il agit (P.GEYSER.h px au-dessus de la neige)
