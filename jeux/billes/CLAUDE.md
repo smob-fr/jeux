@@ -173,6 +173,9 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.15.1 (30/12) : on ne peut plus poser une pièce derrière un tuyau (Sébastien, niveau 692). La pose au doigt ne regardait que
+  l'entrée et la sortie, pas les cases traversées (`tuyaux(niveau).corps`) ; le moteur et les outils les refusaient déjà. Les 95
+  niveaux avec tuyau étaient concernés ; niveaux et solutions inchangés.
 - 0.15.0 (30/12) : **1000 niveaux**. 401 à 1000 mélangent toutes les pièces, sans nouveauté (voir plus haut). Niveaux 1 à 400
   inchangés. `verifier-niveaux.cjs` contrôle les niveaux sur plusieurs cœurs. Suite prévue par Sébastien : aller vers 2000.
 - 0.14.1 (30/12) : compatibilité des pièces, avant les niveaux 401 à 1000 (Sébastien : plus de nouvelles pièces, tout mélanger ; maquette

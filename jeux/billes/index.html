@@ -205,7 +205,8 @@ const HAUT = 1.69, HORS = 2.74;  // en cases : place au-dessus du plateau (numé
 
 const reste = (type) => (niveau.stock[type] || 0) - pieces.filter((p) => p.type === type).length;
 const pieceEn = (x, y) => pieces.find((p) => p.x === x && p.y === y);
-const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)] && !pieceEn(x, y);
+const libre = (x, y) => x >= 0 && y >= 0 && x < niveau.l && y < niveau.h && !niveau.fixes[B.cle(x, y)]
+  && !B.tuyaux(niveau).corps.has(B.cle(x, y)) && !pieceEn(x, y);   // rien derrière un tuyau (Sébastien, 30/12, niveau 692)
 
 /* ---------- écrans ---------- */
 // En développement (statut « prototype » dans jeu.json), tous les niveaux sont ouverts ; en production, il faut
