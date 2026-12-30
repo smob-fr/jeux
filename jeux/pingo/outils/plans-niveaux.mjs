@@ -211,6 +211,25 @@ for (let i = 1; i <= 10; i++) {
   const id = `6-${i}`, p5 = PREMIERS[`5-${i}`];
   PREMIERS[id] = { ...JSON.parse(JSON.stringify(p5)), parcours: { ...JSON.parse(JSON.stringify(p5.parcours)), graine: GRAINES6[id] }, ...IDENTITES6[id] };
 }
+// Monde 7 (0.39.0, maquette validée) : « La Forêt Boréale », même difficulté que les mondes 5 et 6 (plan du 5-i, autre tirage) ;
+// nouveautés : sapins enneigés sur les crêtes, à survoler (7-2), et congères au fond des creux (7-5).
+const GRAINES7 = { "7-1": 8192, "7-2": 8165, "7-3": 8285, "7-4": 8153, "7-5": 8126, "7-6": 8274, "7-7": 8373, "7-8": 8367, "7-9": 8228, "7-10": 8159 };
+const IDENTITES7 = {
+  "7-1": { nom: "La Lisière", decor: "lisiere", objets: { elan: 3, phoque: 1, boule: 1 } },
+  "7-2": { nom: "Les Sapins Blancs", decor: "sapinsblancs", objets: { elan: 3, sapin: 3 } },
+  "7-3": { nom: "Les Écureuils", decor: "ecureuils", objets: { elan: 4, sapin: 2, pont: 1, tremplin: 1 } },
+  "7-4": { nom: "La Cabane des Bûcherons", decor: "cabane", objets: { elan: 4, sapin: 2, phoque: 1, ventDos: 1 } },
+  "7-5": { nom: "Les Congères", decor: "congeres", objets: { elan: 4, congere: 3 } },
+  "7-6": { nom: "Les Élans", decor: "elans", objets: { elan: 5, congere: 2, sapin: 2 } },
+  "7-7": { nom: "La Clairière", decor: "clairiere", objets: { elan: 5, sapin: 2, congere: 1, boule: 1, ventFace: 1 } },
+  "7-8": { nom: "Les Chouettes Lapones", decor: "chouettes", objets: { elan: 5, sapin: 2, congere: 2, pont: 1, poudre: 1 } },
+  "7-9": { nom: "Le Ruisseau Gelé", decor: "ruisseau", objets: { elan: 6, sapin: 2, congere: 1, flaque: 1, phoque: 1, ventDos: 1 } },
+  "7-10": { nom: "La Fête de la Forêt", decor: "fete7", objets: { elan: 6, sapin: 3, congere: 2, pont: 1, glace: 1 } },
+};
+for (let i = 1; i <= 10; i++) {
+  const id = `7-${i}`, p5 = PREMIERS[`5-${i}`];
+  PREMIERS[id] = { ...JSON.parse(JSON.stringify(p5)), parcours: { ...JSON.parse(JSON.stringify(p5.parcours)), graine: GRAINES7[id] }, ...IDENTITES7[id] };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
@@ -231,12 +250,12 @@ const MONDES = {
       saut: { vitesse: 0.78, decollage: 1.35, tolerance: 0.94, eau: 1, recup: 1, vol: [1800, 2600] }, poissons: { bleu: 0.5, or: 0.2 } },
   },
 };
-const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 };
+const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 };
 
 /** Tous les plans : { "1-1": plan, …, "6-10": plan, test: plan }. */
 export function plans() {
   const L = {};
-  for (const m of [1, 2, 3, 4, 5, 6]) {
+  for (const m of [1, 2, 3, 4, 5, 6, 7]) {
     const debut = m === 1 ? 4 : 1;
     for (let i = 1; i <= 10; i++) {
       const id = `${m}-${i}`;

@@ -327,7 +327,7 @@ function construire(id, plan) {
     const boums = (zones) => {
       let b = 0;
       // (monde 3 : tomber dans une flaque compte comme un « Boum » : le bon joueur doit toujours passer au-dessus)
-      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if ((t === "atterrissage" && d.type === "boum") || t === "flaque" || t === "pont" || t === "phoque" || t === "boule") b++; } });
+      const gb = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t, d) => { if ((t === "atterrissage" && d.type === "boum") || t === "flaque" || t === "pont" || t === "phoque" || t === "boule" || t === "sapin" || t === "congere") b++; } });
       const robot = R.bon();
       while (gb.etat === "jeu" && gb.time < 200) { gb.hold = robot(gb); gb.step(Pingo.SOUS_PAS); }
       return gb.etat === "gagne" ? b : 99;
@@ -342,8 +342,9 @@ function construire(id, plan) {
     // (monde 4 : bosses d'élan juste après les rafales, là où le bon joueur retombe en glisse parfaite)
     // (monde 5 : ponts de neige et phoques en dernier, comme les flaques)
     // (monde 6 : boules de neige avec eux)
-    for (const type of ["d", "f", "o", "t", "p", "g", "e", "n", "s", "r"]) {
-      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque", o: "elan", n: "pont", s: "phoque", r: "boule" }[type]] || 0;
+    // (monde 7 : congères et sapins à la fin)
+    for (const type of ["d", "f", "o", "t", "p", "g", "e", "n", "s", "r", "c", "a"]) {
+      const n = plan.objets[{ t: "tremplin", p: "poudre", g: "glace", d: "ventDos", f: "ventFace", e: "flaque", o: "elan", n: "pont", s: "phoque", r: "boule", c: "congere", a: "sapin" }[type]] || 0;
       let mis = 0;
       // flaques : d'abord les creux où retombent le plus souvent les joueurs imparfaits (sauts trop courts)
       let ordre = ordreReparti(C[type].length, n);
@@ -354,7 +355,7 @@ function construire(id, plan) {
         const gj = Pingo.creerPartie({ niveau: { ...niveau, zones: zs }, rejeu: true, on: (t, d) => {
           if (t === "atterrissage" && d.type === "parfait") r.parfaits.push(gj.p.x);
           if (t === "atterrissage" && (d.type === "boum" || d.type === "tete")) r.boums++;
-          if (t === "bosseElan") r.elans++; if (t === "flaque" || t === "pont" || t === "phoque" || t === "boule") r.boums++; } });
+          if (t === "bosseElan") r.elans++; if (t === "flaque" || t === "pont" || t === "phoque" || t === "boule" || t === "sapin" || t === "congere") r.boums++; } });
         const j = JOUEURS.bon();
         while (gj.etat === "jeu" && gj.time < 200) { gj.hold = j(gj); gj.step(Pingo.SOUS_PAS); }
         r.etat = gj.etat; return r;
@@ -380,12 +381,17 @@ function construire(id, plan) {
         }
         continue;
       }
-      if ((type === "e" || type === "n" || type === "s" || type === "r") && n) {
+      if ((type === "e" || type === "n" || type === "s" || type === "r" || type === "c" || type === "a") && n) {
+        // (sapins : les crêtes que les joueurs imparfaits passent trop bas, à moins de SAPIN.h px au-dessus de la neige)
         const chutes = [];
         for (const j of ["bon, sol 0,1 s", "bon, sol 0,2 s", "bon, piqué 0,15 s"]) {
-          const gj = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t) => { if (t === "atterrissage") chutes.push(gj.p.x); } });
+          const gj = Pingo.creerPartie({ niveau: { ...niveau, zones }, rejeu: true, on: (t) => { if (t === "atterrissage" && type !== "a") chutes.push(gj.p.x); } });
           const r = JOUEURS[j]();
-          while (gj.etat === "jeu" && gj.time < 200) { gj.hold = r(gj); gj.step(Pingo.SOUS_PAS); }
+          let dernier = -1e9;
+          while (gj.etat === "jeu" && gj.time < 200) {
+            gj.hold = r(gj); gj.step(Pingo.SOUS_PAS);
+            if (type === "a" && gj.p.x - dernier > 100 && gj.p.y - gj.terrain.h(gj.p.x) < Pingo.SAPIN.h) { chutes.push(gj.p.x); dernier = gj.p.x; }
+          }
         }
         const nb = C[type].map(([a, b]) => chutes.filter((x) => x >= a - 40 && x <= b + 40).length);
         ordre = nb.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((u, v) => v[0] - u[0]).map(([, i]) => i);
@@ -395,7 +401,9 @@ function construire(id, plan) {
         const [a, b] = C[type][i];
         // une rafale est dans l'air : elle peut passer au-dessus des objets au sol, pas d'une autre rafale
         const vent = (z) => z[0] === "d" || z[0] === "f";
-        if (!libre(zones.filter((z) => vent(z) === (type === "d" || type === "f")), a, b)) continue;
+        // (un sapin est sur une crête, au-dessus de la piste : il peut être à côté d'une bosse d'élan ou d'un creux occupé)
+        if (type === "a" ? !libre(zones.filter((z) => z[0] === "a"), a, b) || zones.some((z) => !vent(z) && a < z[2] && b > z[1] && z[0] !== "o")
+          : !libre(zones.filter((z) => vent(z) === (type === "d" || type === "f") && z[0] !== "a"), a, b)) continue;
         const z = [...zones, [type, Math.round(a), Math.round(b)]].sort((u, v) => u[1] - v[1]);
         // (monde 4 : un objet posé après les bosses d'élan ne doit pas en faire manquer une au bon joueur)
         if (elansPris) { const r = bonJoueur(z); if (r.etat !== "gagne" || r.boums || r.elans < elansPris) continue; }
@@ -440,7 +448,7 @@ function construire(id, plan) {
     for (let essai = 0; ptsVagues && plan.parcoursPropre && niveau.zones && essai < 4; essai++) {
       const touches = new Set(), bitsP = Pingo.decoder(pfPoissons.entrees);
       const gp = Pingo.creerPartie({ niveau: { ...niveau, monde: 0, numero: 0, poissons: {} }, rejeu: true, on: (t, d) => {
-        if (t === "flaque" || t === "pont" || t === "phoque" || t === "boule") { const z = niveau.zones.find((q) => "ensr".includes(q[0]) && d.x >= q[1] && d.x <= q[2]); if (z) touches.add(z); } } });
+        if (t === "flaque" || t === "pont" || t === "phoque" || t === "boule" || t === "sapin" || t === "congere") { const z = niveau.zones.find((q) => "ensrca".includes(q[0]) && d.x >= q[1] && d.x <= q[2]); if (z) touches.add(z); } } });
       for (let k = 0; gp.etat === "jeu" && k < bitsP.length + 1200; k++) { gp.hold = !!bitsP[k]; for (let q = 0; q < PAR_TRANCHE && gp.etat === "jeu"; q++) gp.step(SOUS_PAS); }
       if (!touches.size) break;
       niveau.zones = niveau.zones.filter((z) => !touches.has(z));
