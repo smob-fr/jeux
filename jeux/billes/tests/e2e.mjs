@@ -15,6 +15,7 @@ try { ({ chromium } = require("playwright")); } catch {
   process.exit(2);
 }
 const NIVEAUX = require("../niveaux.js");
+const B = require("../moteur.js");
 const WWW = resolve(dirname(fileURLToPath(import.meta.url)), "..", "www");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css" };
 const srv = http.createServer(async (q, r) => {
@@ -259,6 +260,22 @@ for (const i of chronos) {
   ok(await p.evaluate(() => __billes.pieces.length === 1 && __billes.pieces[0].y === 6 && __billes.pieces[0].d === -1), "contre la montre : une rampe de la dernière ligne se retourne");
   await p.click("#lacher"); await resultat(); await p.click("#r-suite"); await p.waitForFunction(() => __billes.chrono);
   ok((await image()).bas === avant.bas, "contre la montre : aucun fantôme en bas après un nouvel essai");
+  await p.click("#retour");
+}
+// rien ne se pose derrière un tuyau (niveau 692) : ni au toucher, ni en glissant, ni en déplaçant une pièce à réparer (niveau 404)
+{
+  const derriere = (i) => [...B.tuyaux(NIVEAUX[i]).corps].map((k) => k.split(",").map(Number));
+  await p.evaluate(() => __billes.ouvrir(691)); await fermerFiches();
+  for (const [x, y] of derriere(691)) { await toucher(x, y); await glisserRampe(x, y); }
+  ok(derriere(691).length === 2 && (await nb()) === 0, "tuyau : aucune pièce ne se pose derrière");
+  await glisserRampe(3, 5);
+  ok((await nb()) === 1, "tuyau : la case d'à côté reste libre");
+  await p.click("#retour");
+  await p.evaluate(() => __billes.ouvrir(403)); await fermerFiches();
+  const poses = () => p.evaluate(() => __billes.pieces.map((q) => [q.x, q.y].join()).sort().join(" ")), avant = await poses();
+  const o = NIVEAUX[403].poses.find((q) => !q.bloque);
+  for (const c of derriere(403)) await deplacer([o.x, o.y], c);
+  ok(derriere(403).length > 0 && (await poses()) === avant, "tuyau : une pièce à réparer glissée derrière revient à sa place");
   await p.click("#retour");
 }
 // boutique : un lot d'indices acheté (paiement simulé), puis un indice utilisé sans vidéo
