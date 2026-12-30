@@ -39,8 +39,9 @@
     /** La première fois que la bille touche le bouton où elle entre pendant l'étape k. */
     const appui = (k, i) => {
       const { x, y } = E[k + 1].billes[i];             // le bouton est dans la case d'arrivée, ou juste au-dessus (elle y passe en biais)
-      const cases = [y, y - 1].filter((b) => "OPKLI".includes(n.fixes[B.cle(x, b)] || "#"));
-      const im = images.find((im) => im.i === i && im.t > debut(k) && im.t <= fins[k] && cases.some((b) => bouton(im.p, x, b) > 0));
+      const a = E[k].billes[i], saute = Math.abs(a.x - x) === 2 && a.y >= 0 && !(n.fixes[B.cle(a.x, a.y)] || "").startsWith("E");   // un saut survole aussi la case d'à côté
+      const cases = (saute ? [(a.x + x) / 2, x] : [x]).flatMap((cx) => (saute ? [y, y - 1, y - 2] : [y, y - 1]).map((cy) => [cx, cy])).filter((c) => "OPKLI".includes(n.fixes[B.cle(...c)] || "#"));
+      const im = images.find((im) => im.i === i && im.t > debut(k) && im.t <= fins[k] && cases.some(([cx, cy]) => bouton(im.p, cx, cy) > 0 || (saute && Math.abs(im.p.x - cx) < .12)));
       return im ? im.t : fins[k];
     };
     for (let k = 0; k < E.length - 1; k++) {
@@ -122,6 +123,7 @@
       const b = E[k].billes[i];
       if (b.y < 0) return [b.x, -1.05];
       if (b.fini) return [b.x, n.h - .03];
+      if (b.arret === "boucle") return [ou[i].x, ou[i].y];                     // elle tournait en rond : elle s'arrête là où elle est
       if (b.arret) {
         if (b.arret === "tir") return [b.x + b.contre * .27, b.y];   // coincée contre la pièce, dans sa propre case
         if (b.contre) return [b.x + b.contre * .28, b.y - .22];                // sur la rampe, contre l'obstacle

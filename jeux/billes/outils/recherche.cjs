@@ -47,19 +47,21 @@ function chercher(niveau, stock = niveau.stock, options = {}) {
       if (PORTES.includes(f) && f !== porte) return true;
       return !!corps[i] || f[0] === "S" || (f[0] === "E" && !parDessus);
     };
+    const quitter = (i) => {
+      const f = fixes[i];
+      if (f === "U") etat.faits[i] = 1;
+      if ((f === "W" || f === "M") && !etat.faits[i]) { etat.faits[i] = 1; cases[i] = code(RAMPE, f === "W" ? 1 : -1); }
+    };
+    const effet = (i) => {
+      const f = fixes[i];
+      if (f === "K" && !compte) { compte = true; if (++etat.coups >= 2) etat.violette = true; }
+      if (f === "O") etat.violette = true;
+      if (f === "P") etat.orange = true;
+      if (f === "I") etat.inverse = !etat.inverse;
+    };
     const entrer = (nx, ny) => {
-      if (y >= 0) {
-        const i = y * l + x, f = fixes[i];
-        if (f === "U") etat.faits[i] = 1;
-        if ((f === "W" || f === "M") && !etat.faits[i]) { etat.faits[i] = 1; cases[i] = code(RAMPE, f === "W" ? 1 : -1); }
-      }
-      if (ny < h) {
-        const f = fixes[ny * l + nx];
-        if (f === "K" && !compte) { compte = true; if (++etat.coups >= 2) etat.violette = true; }
-        if (f === "O") etat.violette = true;
-        if (f === "P") etat.orange = true;
-        if (f === "I") etat.inverse = !etat.inverse;
-      }
+      if (y >= 0) quitter(y * l + x);
+      if (ny < h) effet(ny * l + nx);
       x = nx; y = ny;
     };
     const tomber = () => { if (y + 1 < h && bloque(x, y + 1, true)) return false; entrer(x, y + 1); return true; };
@@ -96,14 +98,14 @@ function chercher(niveau, stock = niveau.stock, options = {}) {
       const type = (piece - 2) >> 1, d = piece & 1 ? 1 : -1;
       if (type === TREMPLIN) {
         const nx = x + 2 * d;
-        if (y === 0 || nx < 0 || nx >= l) return;
-        for (const a of [x + d, nx]) {      // la courbe du saut : rien au-dessus, sauf une porte ouverte
+        if (y === 0 || nx < 0 || nx >= l || fixes[(y - 1) * l + x][0] === "S") return;
+        for (const a of [x + d, nx]) {      // la courbe du saut : rien au-dessus, sauf ce qu'une bille traverse en tombant
           const j = (y - 1) * l + a;
-          if (bloque(a, y - 1) || cases[j] > VIDE || (fixes[j] && !"TQU".includes(fixes[j]))) return;
+          if (bloque(a, y - 1) || cases[j] > VIDE || (fixes[j] && !"TQUOPKIrbvWM".includes(fixes[j]))) return;
           cases[j] = VIDE;
         }
         if (bloque(nx, y, true)) return;
-        for (const a of [x + d, nx]) if (fixes[(y - 1) * l + a] === "U") etat.faits[(y - 1) * l + a] = 1;   // traversée en sautant
+        for (const a of [x + d, nx]) { quitter((y - 1) * l + a); effet((y - 1) * l + a); }   // traversés en sautant
         entrer(nx, y);
         if (fixes[y * l + x][0] === "E" && !tomber()) return;
         continue;

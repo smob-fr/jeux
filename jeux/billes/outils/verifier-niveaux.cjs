@@ -121,7 +121,7 @@ if (NIVEAUX.length !== TOTAL) echecs++;
 {
   const { essais, problemes } = require("./traversees.cjs").rencontres(50);
   for (const x of problemes) console.log(`✗ ${x.paire} : ${x.de} case en ${x.case} à ${x.t} s, ${JSON.stringify({ niveau: x.niveau, pieces: x.pieces })}`);
-  if (!problemes.length) console.log(`✓ rencontres entre les nouvelles pièces et les autres : ${essais} plateaux, aucune bille dans une case prise`);
+  if (!problemes.length) console.log(`✓ rencontres entre les nouvelles pièces, le tremplin et les autres : ${essais} plateaux, aucune bille dans une case prise`);
   echecs += problemes.length;
 }
 // une fiche « Nouveau ! » par élément, au niveau où il apparaît pour la première fois
@@ -186,6 +186,13 @@ for (const [nom, obtenu, attendu] of [
   ["tremplin : un tapis au-dessus l'empêche de sauter", trajetDe({ fixes: { "2,1": "<" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 1,2!element"],
   ["tremplin : une trappe ouverte au-dessus le laisse sauter", trajetDe({ fixes: { "1,0": "O", "2,1": "T" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1 1,0 1,1 1,2 3,3 3,4 3,5"],
   ["tremplin : une porte à un seul passage ouverte le laisse sauter, puis se referme", trajetDe({ fixes: { "2,1": "U" }, rouge: { depart: 1, arrivee: 3 }, bleue: { depart: 2, arrivee: 2 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]), "1,-1|2,-1 1,0|2,-1 1,1|2,-1 1,2|2,-1 3,3|2,-1 3,4|2,-1 3,5|2,-1 3,5|2,0 3,5|2,0!bloc"],
+  ["tremplin : il saute à travers un bouton et l'enfonce", trajetDe({ fixes: { "2,1": "O", "4,2": "T" }, rouge: { depart: 1, arrivee: 3 }, bleue: { depart: 4, arrivee: 4 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "3,5|4,5"],
+  ["tremplin : il saute à travers la porte de la couleur de la bille", trajetDe({ fixes: { "2,1": "r" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "3,5"],
+  ["tremplin : une porte d'une autre couleur l'empêche de sauter", trajetDe({ fixes: { "2,1": "b" }, rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "1,2!porte"],
+  ["tremplin : il retourne les rampes rayées en sautant à travers un levier", trajetDe({ fixes: { "2,1": "L", "3,3": "J" }, rouge: { depart: 1, arrivee: 2 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "2,5"],
+  ["tremplin : un portillon traversé en sautant se rabat derrière la bille", trajetDe({ fixes: { "2,1": "W" }, rouge: { depart: 1, arrivee: 3 }, bleue: { depart: 2, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "3,5|3,5"],
+  ["tremplin juste sous un tuyau : pas la place de sauter", trajetDe({ fixes: { "0,0": "E1", "1,1": "S1" }, rouge: { depart: 0, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }]).split(" ").at(-1), "1,2!element"],
+  ["deux tremplins face à face : la bille s'arrête au lieu de rebondir sans fin", trajetDe({ rouge: { depart: 1, arrivee: 3 } }, [{ x: 1, y: 2, type: "tremplin", d: 1 }, { x: 3, y: 2, type: "tremplin", d: -1 }]).split(" ").at(-1), "1,2!boucle"],
   ["trappe ouverte : la bille y entre par le côté", trajetDe({ fixes: { "0,0": "O", "1,2": "T" }, rouge: { depart: 0, arrivee: 1 } }, [{ x: 0, y: 2, type: "rampe", d: 1 }]), "0,-1 0,0 0,1 0,2 1,3 1,4 1,5"],
   ["rampe de verre : elle se brise après une bille", trajetDe({ fixes: { "2,0": "G" }, rouge: { depart: 1, arrivee: 0 }, bleue: { depart: 2, arrivee: 1 } }, [{ x: 1, y: 1, type: "verre", d: -1 }]).split(" ").slice(-5).join(" "), "0,5|1,1 0,5|1,2 0,5|1,3 0,5|1,4 0,5|1,5"],
   ["bouton orange : il n'ouvre que la porte orange", B.simuler({ l: 3, h: 4, fixes: { "0,1": "P", "1,2": "Q", "2,2": "T" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }, []).arrets.verte || "", "trappe"],

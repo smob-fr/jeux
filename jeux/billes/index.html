@@ -332,7 +332,7 @@ const FICHES = {
     niveau: demoNiveau({ fixes: { "0,1": ">", "1,1": ">" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
   tuyau: { titre: "Le tuyau", texte: "La bille entre par le haut du tuyau et ressort par l'autre bout. Ailleurs, le tuyau l'arrête, et rien ne se pose dessus.",
     niveau: demoNiveau({ h: 4, fixes: { "0,1": "E1", "2,2": "S1" }, rouge: { depart: 0, arrivee: 2 } }), pieces: [] },
-  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Si une rampe l'attend là, elle la renvoie. Il lui faut de la place : rien dans les deux cases au-dessus, sauf une porte ouverte, donc jamais sur la première ligne.",
+  tremplin: { titre: "Le tremplin", texte: "La bille rebondit sur la toile, passe par-dessus la case d'à côté, même un bloc, et redescend deux cases plus loin. Si une rampe l'attend là, elle la renvoie. Au-dessus, elle traverse un bouton, un levier ou une porte ouverte, mais ni bloc, ni tapis, ni pièce. Jamais sur la première ligne, ni juste sous un tuyau.",
     niveau: demoNiveau({ l: 4, fixes: { "2,1": "#" }, rouge: { depart: 1, arrivee: 3 } }), pieces: [{ x: 1, y: 1, type: "tremplin", d: 1 }] },
   verte: { titre: "La troisième bille", texte: "La verte (3) part en dernier, quand la rouge et la bleue ont fini. Chaque bille arrêtée gêne les suivantes.",
     niveau: demoNiveau({ rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 1, arrivee: 1 }, verte: { depart: 2, arrivee: 2 } }), pieces: [] },
@@ -617,7 +617,7 @@ function finChute() {
   } else {
     K.Stats.echec({ ...r.raisons });
     note(160, .3, .2, "triangle");
-    const CAUSE = { mur: "arrêtée par le bord", brique: "arrêtée par ton mur", tir: "restée coincée contre une pièce : seul un mur, un bloc ou un bord arrête un tir", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus" };
+    const CAUSE = { mur: "arrêtée par le bord", brique: "arrêtée par ton mur", tir: "restée coincée contre une pièce : seul un mur, un bloc ou un bord arrête un tir", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus", boucle: "arrêtée : elle tournait en rond" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
     const dire = (c) => (r.arrets[c] === "brique" && !contre(c) ? `La ${c} est restée posée sur ton mur.` : r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
     $("r-titre").textContent = "Presque !";

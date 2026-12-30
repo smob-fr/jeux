@@ -19,7 +19,8 @@ commun, voir le `CLAUDE.md` racine). Nom provisoire.
 - **Porte de couleur** (`r`, `b`, `v`) : seule la bille de sa couleur la traverse ; les autres s'y arrêtent.
 - **Tapis roulant** (`>`, `<`) : il pousse la bille case après case jusqu'au bout, puis elle tombe.
 - **Tuyau** (`E1`/`S1`) : la bille entre par le haut et ressort par l'autre bout ; ailleurs, il l'arrête ; rien ne se pose dessus.
-- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres, sans pièce ni élément fixe (tapis, bouton, porte… ; une porte ouverte compte comme libre ; celle à un seul passage se referme derrière la bille qui la traverse en sautant) : jamais sur la première ligne.
+- **Tremplin** (pièce à poser) : la bille rebondit par-dessus la case d'à côté et redescend deux cases plus loin, sur la même ligne, puis tombe. Une pièce posée dans cette case la reçoit et la renvoie ; un bloc, une porte fermée ou une bille empêchent le saut. Les deux cases au-dessus (survolée et d'arrivée) doivent être libres : ni pièce, ni bloc, ni tapis. Elle saute à travers tout ce qu'elle traverse en tombant (bouton, levier, inverseur, porte ouverte ou de sa couleur, portillon) et le déclenche (0.14.1). Jamais sur la première ligne, ni juste sous la sortie d'un tuyau.
+- **Mouvement sans fin** (deux tremplins ou deux tapis face à face) : la bille s'arrête au troisième tour (arrêt `boucle`).
 - **Troisième bille** (verte, signe triangle) : elle part après la rouge et la bleue.
 - **Rampe de verre** (pièce, `verre`) : une rampe qui se brise après le passage d'une bille ; la suivante tombe tout droit.
 - **Mur de portes** (dès le 54, Sébastien 23-24/12, maquette `maquette_murs_de_portes`) : une rangée de blocs sur toute la
@@ -165,6 +166,12 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 0.14.1 (30/12) : compatibilité des pièces, avant les niveaux 401 à 1000 (Sébastien : plus de nouvelles pièces, tout mélanger ; maquette
+  « mélanges de pièces »). Le tremplin saute à travers boutons, levier, inverseur, portillon et porte de la couleur de la bille ; deux
+  tremplins face à face ne rebondissent plus sans fin ; pas de saut juste sous un tuyau. Solutions enregistrées et trajets inchangés ;
+  6 niveaux ont gagné des solutions (206, 219, 226, 286, 289 laissés ainsi ; 242 ajusté avec deux blocs). **Refusé par Sébastien, à ne
+  pas reproposer** : une bille posée sur une porte ou un bloc reste en place quand il s'ouvre ou s'en va, et une rampe rayée se
+  retourne même sous une bille arrêtée. À éviter dans les prochains niveaux : deux tapis face à face (dessinés comme un seul).
 - 0.14.0 (30/12) : le **mur** (Sébastien, niveau 237 : une rampe qui arrête un tir, « d'une manière visuelle je trouve pas ça top » ;
   maquette « mur anti-canon », « seul le mur arrête le tir »). Niveaux 234, 296, 314 et 319 refaits avec un mur (`suite.cjs › AVEC_MUR`) :
   leur solution comptait sur une rampe. Les 30 autres niveaux à canon gardent leur solution. `sonde.mur` : la recherche essaie le mur
