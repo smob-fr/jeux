@@ -41,6 +41,7 @@ Les copies installées sont générées : les ignorer dans git, ne jamais les mo
 | `cadeau.js` | `creerCadeau`, `aujourdhui` | cadeau du jour (date locale) |
 | `fenetres.js` | `fenetre`, `demander`, `informer`, `Ecrans` | fenêtres, écrans, règle de la bannière |
 | `boutique.js` | `Boutique` | cartes produits, achat, remerciement, restauration |
+| `avis.js` | `Avis`, `REGLES_AVIS` | demande de note sur le store (fenêtre de Google Play), bouton « Noter le jeu » ; si `jeu.json › avis` vaut `true` |
 | `reglages.js` | `ouvrirReglages`, `appliquerReglages`, `proposerRappels` | réglages communs, proposition des rappels |
 | `tutoriel.js` | `Tutoriel` | projecteur, main animée, bulle |
 | `icones.js` | `ICONS`, `svg` | icônes SVG |

@@ -6,7 +6,7 @@ import JEU from "../kit/jeu.js";
 import {
   configurer, Ads, Store, Stats, Notify, rappelsStandard, ICONS,
   creerSauvegarde, creerVies, creerInventaire, creerCadeau, aujourdhui,
-  fenetre, Ecrans, Boutique, ouvrirReglages, appliquerReglages, proposerRappels, Tutoriel,
+  fenetre, Ecrans, Boutique, Avis, ouvrirReglages, appliquerReglages, proposerRappels, Tutoriel,
 } from "../kit/index.js";
 
 configurer(JEU);
@@ -1582,6 +1582,12 @@ function onWin() {
     if (level !== fini || issue !== "gagne") return;
     if (level.number >= 2 && save.notif === null && Notify.supported) await askNotifications();
     if (act === "next") levelCard(level.number); else openMap();
+  }, {
+    // « Suivant » après une belle victoire : la fenêtre de notation du store passe par-dessus, puis le jeu continue
+    avantFermer: (act) => {
+      if (act !== "next" || (save.notif === null && Notify.supported)) return null; // les rappels vont être proposés
+      return Avis.doitDemander({ niveau: level.number, etoiles: stars, premiere: prevStars === 0 }) ? Avis.demander(level.number) : null;
+    },
   });
   // Les étoiles s'allument une à une, puis le score défile.
   document.querySelectorAll("#kit-fenetre-boite .star").forEach((el, k) => {
@@ -1939,6 +1945,7 @@ async function boot() {
   Stats.track("session_start", { unlocked: save.unlocked, stars: Object.values(save.stars).reduce((a, b) => a + b, 0),
     lives: save.lives, noAds: save.noAds, returning: save.unlocked > 1 || save.tutorialDone });
   $("#home-version").textContent = "Version " + JEU.version;
+  Avis.noterJour();
   appliquerReglages(save);
   refreshLives();
   fillIcons();

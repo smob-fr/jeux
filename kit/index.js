@@ -15,6 +15,7 @@ export { creerInventaire } from "./bonus.js";
 export { creerCadeau, aujourdhui } from "./cadeau.js";
 export { fenetre, demander, informer, Ecrans } from "./fenetres.js";
 export { Boutique } from "./boutique.js";
+export { Avis, REGLES_AVIS } from "./avis.js";
 export { ouvrirReglages, appliquerReglages, proposerRappels } from "./reglages.js";
 export { Tutoriel } from "./tutoriel.js";
 export { ICONS, svg } from "./icones.js";

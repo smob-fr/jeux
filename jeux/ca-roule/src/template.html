@@ -1837,6 +1837,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
       <button class="btn secondary" id="pause-levels" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Niveaux</button>
       <button class="btn secondary" id="pause-garage" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3.5 16h17v3h-17z" fill="currentColor"/><circle cx="7.5" cy="13" r="1" fill="currentColor"/><circle cx="16.5" cy="13" r="1" fill="currentColor"/></svg>Garage</button>
       <button class="btn secondary" id="pause-shop" type="button"><span class="ico" aria-hidden="true">🛒</span><span>Boutique</span></button>
+      <button class="btn secondary" id="pause-noter" type="button" hidden><span class="ico" aria-hidden="true">⭐</span><span>Noter le jeu</span></button>
     </div>
     <button class="btn secondary" id="pause-privacy" type="button" hidden>Confidentialité et publicité</button>
     <div class="notif-row stats-row"><span>Statistiques anonymes<small>Aident à régler la difficulté. Aucune donnée personnelle.</small></span><button class="switch" id="stats-switch" type="button" role="switch" aria-checked="true" aria-label="Statistiques anonymes"></button></div>
@@ -3509,6 +3510,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
     hide($('win-boost'));
     hide($('win-notif'));
     const before = totalStars(), stars = crStars(S.moves);
+    S.victoire = { niveau: S.level, etoiles: stars, premiere: !S.rs[S.level] }; // pour la demande de note (Kit.Avis)
     S.rs[S.level] = Math.max(S.rs[S.level] || 0, stars);
     Stats.win({ stars, moves: S.moves, opt: S.opt });
     mission('win3');
@@ -4786,9 +4788,11 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
     tutoClear();
     // RGPD : bouton pour revenir sur son choix de consentement, seulement quand la loi l'exige
     $('pause-privacy').hidden = !Kit.Ads.privacyOptionsRequired;
+    $('pause-noter').hidden = !Kit.Avis.lien;
     show($('pause'));
     $('pause-resume').focus();
   }
+  $('pause-noter').addEventListener('click', () => Kit.Avis.ouvrirStore());
   $('pause-privacy').addEventListener('click', () => Kit.Ads.showPrivacyOptions());
   function closePause() { hide($('pause')); tutoLater(150); }
   $('btn-menu').addEventListener('click', openPause);
@@ -4864,9 +4868,17 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
       hud();
     });
   });
-  $('win-next').addEventListener('click', () => {
-    hide($('win'));
+  let demandeNote = false;
+  $('win-next').addEventListener('click', async () => {
+    if (demandeNote) return;
     const pz = S.mode === 'puzzle';
+    // belle victoire en Course : la fenêtre de notation du store passe par-dessus, puis le jeu continue
+    if (!pz && S.victoire && Kit.Avis.doitDemander(S.victoire)) {
+      demandeNote = true;
+      try { await Kit.Avis.demander(S.level); } catch (e) { /* jamais bloquant */ }
+      demandeNote = false;
+    }
+    hide($('win'));
     // une interstitielle est possible après chaque partie terminée (règles du kit : niveau 4, 1 sur 3, 2 min)
     const n = pz ? P.n : S.level;
     if (pz && P.daily) { interstitial(n, openHome); return; }
@@ -4896,6 +4908,7 @@ body.reversing .car { animation: revpulse 1s ease-in-out infinite; }
   /* objet de débogage pour les tests automatiques */
   window.__caroule = { S, Kit, save, start, pzStart, openShop };
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ level: S.level })); } catch (e) { /* ignoré */ }
+  Kit.Avis.noterJour();
   Kit.Ads.init();
   Kit.Store.init(Kit.Boutique.surSansPub);
   const boot = () => {
