@@ -195,9 +195,9 @@ b { font-weight: 700; }
 .tile.sortie .wrap { animation: sortie .6s ease-in forwards; }
 @keyframes sortie { to { transform: translateY(70%) scale(.4); opacity: 0; } }
 .sortie-cle {
-  position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 1;
-  background: linear-gradient(0deg, rgba(255, 210, 63, .35), transparent 45%);
-  border-bottom: 3px solid var(--gold);
+  position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 3;
+  background: linear-gradient(0deg, rgba(255, 210, 63, .45), transparent 30%);
+  border-bottom: 4px solid var(--gold); box-shadow: 0 2px 8px rgba(255, 210, 63, .8);
 }
 /* Fausse note : bulle grise */
 .couac {
