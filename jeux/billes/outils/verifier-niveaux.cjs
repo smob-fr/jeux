@@ -3,7 +3,9 @@ const B = require("../moteur.js");
 const NIVEAUX = require("../niveaux.js");
 const { estDefi, CHRONO } = require("./generer-niveaux.cjs");
 const R = require("./recherche.cjs"), M = require("./melanges.cjs"), S = require("./suite.cjs");
-const TOTAL = 400;
+const { controler, rencontres } = require("./traversees.cjs");
+const { spawn } = require("child_process"), CŒURS = Math.min(4, require("os").cpus().length);
+const TOTAL = 1000;
 const TOUT = process.argv.includes("--tout");     // recherche de toutes les solutions (lent : plusieurs minutes)
 let echecs = 0;
 /** Existe-t-il une solution (avec au plus `max` pièces) ? */
@@ -99,8 +101,25 @@ const verifier = (n, i) => {
   echecs += pb.length;
 };
 const t0 = Date.now();
-NIVEAUX.forEach(verifier);
-console.log(`${NIVEAUX.length === TOTAL ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+// chaque niveau se contrôle seul : une tranche par cœur (TRANCHE=0, 1…), dans un autre processus
+const mienne = (i) => i % CŒURS === +process.env.TRANCHE;
+if (process.env.TRANCHE) {
+  NIVEAUX.forEach((n, i) => { if (mienne(i)) verifier(n, i); });
+  // le dessin : aucune bille ne traverse une pièce pleine, avec la solution et des poses au hasard (Sébastien, 28/12)
+  NIVEAUX.forEach((n, i) => {
+    const l = mienne(i) ? controler(n, i + 1) : [];
+    if (!l.length) return;
+    const x = l.sort((a, b) => b.de - a.de)[0]; echecs++;
+    console.log(`✗ niveau ${i + 1} : la bille traverse « ${x.piece} » en ${x.case} à ${x.t} s (${x.de} case), pose ${JSON.stringify(x.pose)}`);
+  });
+  process.exitCode = echecs ? 1 : 0;
+} else Promise.all(Array.from({ length: CŒURS }, (_, k) => new Promise((fin) => {
+  spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, TRANCHE: String(k) }, stdio: "inherit" }).on("close", (code) => { if (code !== 0) echecs++; fin(); });
+}))).then(ensemble);
+
+/** Ce qui se contrôle sur tous les niveaux à la fois, et les règles du moteur. */
+function ensemble() {
+console.log(`${NIVEAUX.length === TOTAL ? "✓" : "✗"} ${NIVEAUX.length} niveaux vérifiés, dessin des trajets compris (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 if (NIVEAUX.length !== TOTAL) echecs++;
 // contre la montre : aux numéros prévus, un temps tenable, jamais à côté d'un défi
 {
@@ -110,16 +129,9 @@ if (NIVEAUX.length !== TOTAL) echecs++;
   console.log(mal.length ? `✗ contre la montre : niveaux ${mal.join(", ")}` : `✓ contre la montre : ${NIVEAUX.filter((n) => n.chrono).length} niveaux`);
   if (mal.length) echecs++;
 }
-// le dessin : aucune bille ne traverse une pièce pleine, avec la solution et des poses au hasard (Sébastien, 28/12)
-{
-  const { controler } = require("./traversees.cjs"), vus = NIVEAUX.map((n, i) => [i + 1, controler(n, i + 1)]).filter(([, l]) => l.length);
-  for (const [i, l] of vus) { const x = l.sort((a, b) => b.de - a.de)[0]; console.log(`✗ niveau ${i} : la bille traverse « ${x.piece} » en ${x.case} à ${x.t} s (${x.de} case), pose ${JSON.stringify(x.pose)}`); }
-  if (!vus.length) console.log("✓ aucune bille ne traverse une pièce fermée (solution et 25 poses au hasard par niveau)");
-  echecs += vus.length;
-}
 // chaque nouvelle pièce à côté de chaque autre, dans toutes les cases voisines (Sébastien, 28/12)
 {
-  const { essais, problemes } = require("./traversees.cjs").rencontres(50);
+  const { essais, problemes } = rencontres(50);
   for (const x of problemes) console.log(`✗ ${x.paire} : ${x.de} case en ${x.case} à ${x.t} s, ${JSON.stringify({ niveau: x.niveau, pieces: x.pieces })}`);
   if (!problemes.length) console.log(`✓ rencontres entre les nouvelles pièces, le tremplin et les autres : ${essais} plateaux, aucune bille dans une case prise`);
   echecs += problemes.length;
@@ -162,12 +174,34 @@ if (!varie) echecs++;
 // 201 à 400 : tout se mélange (Sébastien, 28/12 : « il faut que tu mixes vraiment tout ce que tu as en stock »), et on passe de
 // niveau en niveau : jamais deux niveaux durs de suite, un niveau simple juste après
 {
-  const suite = NIVEAUX.slice(200), sortes = (n) => new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), n.choix && "choix", n.repare && "reparer"].filter(Boolean));
+  const suite = NIVEAUX.slice(200, 400), sortes = (n) => new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), n.choix && "choix", n.repare && "reparer"].filter(Boolean));
   const neufs = suite.filter((n) => ["levier", "canon", "coulisse", "plomb", "choix", "reparer"].some((e) => sortes(n).has(e))).length, deux = suite.filter((n) => sortes(n).size >= 2).length;
   const absents = [...new Set(Object.values(ELEMENTS))].filter((e) => suite.filter((n) => sortes(n).has(e)).length < 8);
   const durs = suite.map((n, i) => ["d", "defi"].includes(n.classe) && i + 201).filter(Boolean), bien = neufs >= 90 && deux >= 100 && !absents.length && durs.every((n) => n % 10 === 0) && !suite.some((n, i) => i % 10 === 0 && n.classe !== "f");
   console.log(`${bien ? "✓" : "✗"} niveaux 201 à 400 : ${neufs} avec une nouveauté, ${deux} avec au moins deux éléments, ${durs.length} durs${absents.length ? ", trop rares : " + absents.join(", ") : ""}`);
   if (!bien) echecs++;
+}
+// 401 à 1000 : toutes les pièces mélangées (Sébastien, 30/12) : au moins deux éléments (sauf contre la montre et « tout est posé »),
+// chaque paire d'éléments qui va ensemble présente, jamais deux tapis face à face (dessinés comme un seul), jamais deux fois le même niveau
+{
+  const suite = NIVEAUX.slice(400), pb = [];
+  const sortes = (n) => [...new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), n.verte && "verte", ...Object.keys(n.stock).filter((t) => t !== "rampe"), ...(n.poses || []).map((p) => p.type).filter((t) => t !== "rampe")].filter(Boolean))].sort();
+  const paires = {}, nb = {};
+  suite.forEach((n, i) => {
+    const l = sortes(n), num = i + 401;
+    if (l.length < (n.chrono || n.nom === "Tout est posé" ? 1 : 2)) pb.push(`${num} : trop peu d'éléments (${l})`);
+    l.forEach((a, j) => { nb[a] = (nb[a] || 0) + 1; l.slice(j + 1).forEach((b) => (paires[a + "+" + b] = (paires[a + "+" + b] || 0) + 1)); });
+    for (const [c, v] of Object.entries(n.fixes)) { const [x, y] = c.split(",").map(Number); if (v === ">" && n.fixes[B.cle(x + 1, y)] === "<") pb.push(`${num} : deux tapis face à face`); }
+    if (["d", "defi"].includes(n.classe) !== (num % 10 === 0)) pb.push(`${num} : niveau dur mal placé`);
+    if (num % 10 === 1 && n.classe !== "f") pb.push(`${num} : pas de niveau simple après le dur`);
+  });
+  const rares = [...new Set(Object.values(ELEMENTS))].filter((e) => (nb[e] || 0) < 25);
+  if (rares.length) pb.push("trop rares : " + rares.join(", "));
+  const forme = (n) => JSON.stringify([n.l, n.h, Object.entries(n.fixes).sort(), n.rouge, n.bleue, n.verte]), vus = new Map();
+  NIVEAUX.forEach((n, i) => { const f = forme(n); if (vus.has(f)) pb.push(`${i + 1} : le même que le ${vus.get(f)}`); vus.set(f, i + 1); });
+  for (const x of pb) console.log("✗ " + x);
+  if (!pb.length) console.log(`✓ niveaux 401 à 1000 : ${Object.keys(paires).length} paires d'éléments différentes, aucun doublon`);
+  echecs += pb.length;
 }
 // nouveaux éléments
 const trajetDe = (n, p = []) => B.simuler({ l: 5, h: 5, fixes: {}, ...n }, p).etapes.map((e) => e.billes.map((b) => b.x + "," + b.y + (b.arret ? "!" + b.arret : "")).join("|")).join(" ");
@@ -227,3 +261,4 @@ const escalier = pas === "0,-1 0,0 0,1 1,2 1,3";
 console.log(`${escalier ? "✓" : "✗"} la rampe envoie la bille en diagonale`);
 if (!escalier) echecs++;
 process.exit(echecs ? 1 : 0);
+}

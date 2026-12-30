@@ -34,7 +34,7 @@ function sorte(n) {
   if (ARRIVEES[n]) return "arrivee";
   if (n % 20 === 0) return "defi";
   if (n % 10 === 0) return "dur";
-  if (CHRONO[n]) return "chrono";
+  if (CHRONO[n] || (n > A && n % 10 === 3)) return "chrono";
   if (n > 261 && n % 10 === 7) return "choix";
   if (n > 326 && (n % 10 === 4 || n === 329 || n === 359)) return "reparer";
   if (n % 20 === 8) return "pose";
@@ -125,7 +125,7 @@ function construire(spec, r) {
   if (spec.sorte === "choix" || spec.fiches.includes("choix")) { n.choix = true; n.ordre = r.choix(PERMUTATIONS.slice(1)); }
   const types = Array(k).fill("rampe");
   if (r() < .45) types[0] = "tremplin";
-  if (r() < .3) types[1] = r.choix(["verre", "bascule"]);
+  if (r() < (spec.varie ? .5 : .3)) types[1] = r.choix(["verre", "bascule"]);
   if (spec.sorte === "pose") types[2] = "bascule";
   const reste = spec.fiches.length ? types.fill("rampe") : r.melange(types), pieces = [], vides = [], part = k / (nb * h * .75);
   let mur = !!spec.mur;                                  // il se pose dans la ligne de tir, à la place d'une rampe
@@ -296,6 +296,16 @@ function essai(spec, num, r) {
   return Object.assign(n, { mesure: { chance: +c.chance.toFixed(3), maillons: maillons(n, pieces) } });
 }
 
+/** Le niveau tel qu'il est écrit dans gen/. */
+function sortie(n, spec) {
+  const v = { nom: n.repare === 2 ? "Deux réparations" : spec.nom || "", l: n.l, h: n.h, fixes: n.fixes };
+  for (const c of B.COULEURS) if (n[c]) v[c] = n[c];
+  for (const c of ["plomb", "choix", "ordre"]) if (n[c]) v[c] = n[c];
+  v.stock = n.stock;
+  for (const c of ["poses", "repare"]) if (n[c]) v[c] = n[c];
+  return { ...v, solution: n.solution, fiches: spec.fiches, classe: spec.classe, ...(spec.chrono && { chrono: spec.chrono }), mesure: { ...n.mesure, mecanismes: spec.mecanismes } };
+}
+
 /** Cherche le niveau num. Graine par numéro : reproductible. Un mélange qui ne donne rien après PATIENCE essais perd son dernier mécanisme. */
 const PATIENCE = 300000;
 /** Les niveaux de la maquette validée, à leur numéro (faciles aux arrivées, durs un peu plus loin), et le 242, ajusté le 30/12
@@ -306,14 +316,8 @@ function trouver(num, spec) {
   for (let t = 0; ; t++) {
     const garder = Math.max(1, spec.mecanismes.length - Math.floor(t / PATIENCE));
     const s = { ...spec, mecanismes: spec.mecanismes.slice(0, garder) }, n = essai(s, num, G.hasard(num * 1000003 + t));
-    if (!n) continue;
-    const v = { nom: n.repare === 2 ? "Deux réparations" : spec.nom || "", l: n.l, h: n.h, fixes: n.fixes };
-    for (const c of B.COULEURS) if (n[c]) v[c] = n[c];
-    for (const c of ["plomb", "choix", "ordre"]) if (n[c]) v[c] = n[c];
-    v.stock = n.stock;
-    for (const c of ["poses", "repare"]) if (n[c]) v[c] = n[c];
-    return { niveau: { ...v, solution: n.solution, fiches: spec.fiches, classe: spec.classe, ...(spec.chrono && { chrono: spec.chrono }), mesure: { ...n.mesure, mecanismes: s.mecanismes } }, essais: t + 1 };
+    if (n) return { niveau: sortie(n, s), essais: t + 1 };
   }
 }
 
-module.exports = { DE, A, ARRIVEES, CHRONO, PERMUTATIONS, SORTES, sorte, plan, trouver, variantes, changements };
+module.exports = { DE, A, ARRIVEES, CHRONO, PERMUTATIONS, SORTES, sorte, plan, essai, sortie, trouver, variantes, changements };
