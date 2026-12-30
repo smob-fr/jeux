@@ -167,6 +167,77 @@ b { font-weight: 700; }
 .tile.thaw .wrap { animation: born .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes crack { 0% { transform: scale(1.12); filter: brightness(1.8); } 40% { transform: rotate(-4deg); } 100% { transform: none; } }
 
+/* ---------- Pièces des niveaux 61 et plus ---------- */
+/* Plateau en forme : case vide */
+.cellbg.trou { background: rgba(8, 3, 16, .85); box-shadow: inset 0 0 10px rgba(0, 0, 0, .8); }
+/* Boîte à musique : caisse en bois, plus sombre avec plus de couches */
+.boite {
+  position: relative; width: 100%; height: 100%; border-radius: 14%; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(0deg, #c4834a 0 23%, #94592a 23% 26%);
+  box-shadow: inset 0 0 0 calc(var(--cell, 40px) * .06) #6b3d15, inset 0 0 0 calc(var(--cell, 40px) * .1) #e0a467, 0 3px 4px rgba(0, 0, 0, .4);
+}
+.boite.n2 { background: repeating-linear-gradient(0deg, #a8652a 0 23%, #7a4417 23% 26%); }
+.boite.n3 { background: repeating-linear-gradient(0deg, #8a4d1c 0 23%, #5e310d 23% 26%); }
+.boite i { font-style: normal; font-weight: 700; font-size: calc(var(--cell, 40px) * .38); color: #ffe4bd; text-shadow: 0 2px 0 #4a2708; }
+.boite em {
+  position: absolute; right: -6%; top: -8%; width: 40%; height: 40%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #fff; color: #6b3d15; font-style: normal; font-weight: 700; font-size: calc(var(--cell, 40px) * .22); box-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+}
+/* Clé de sol : pastille claire cerclée d'or */
+.cle {
+  width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 38% 30%, #fff 0 15%, #f1e9ff 50%, #b9a5d8);
+  box-shadow: 0 0 0 calc(var(--cell, 40px) * .05) var(--gold), 0 0 12px 2px rgba(255, 210, 63, .6), 0 3px 4px rgba(0, 0, 0, .35);
+}
+.cle svg { height: 82%; width: auto; }
+.cle path { fill: none; stroke: #3a1d5c; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.cle circle { fill: #3a1d5c; }
+.tile.sortie .wrap { animation: sortie .6s ease-in forwards; }
+@keyframes sortie { to { transform: translateY(70%) scale(.4); opacity: 0; } }
+.sortie-cle {
+  position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 3;
+  background: linear-gradient(0deg, rgba(255, 210, 63, .45), transparent 30%);
+  border-bottom: 4px solid var(--gold); box-shadow: 0 2px 8px rgba(255, 210, 63, .8);
+}
+/* Fausse note : bulle grise */
+.couac {
+  width: 100%; height: 100%; border-radius: 42% 48% 38% 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 36% 30%, #d4cdd9 0 12%, #8b8196 52%, #574f60);
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .3), 0 3px 4px rgba(0, 0, 0, .35);
+}
+.couac i { font-style: normal; font-weight: 700; font-size: calc(var(--cell, 40px) * .3); color: #f3eef7; text-shadow: 0 2px 0 #4a4352; }
+/* Réveil : note qui tremble, avec son compte à rebours */
+.tile.reveil .gem { animation: secoue 1.3s ease-in-out infinite; }
+@keyframes secoue { 0%, 78%, 100% { transform: rotate(0); } 84% { transform: rotate(-9deg); } 90% { transform: rotate(9deg); } 96% { transform: rotate(-5deg); } }
+.reveil-badge {
+  position: absolute; right: -4%; top: -6%; min-width: 44%; height: 44%; border-radius: 50%; padding: 0 2px;
+  display: flex; align-items: center; justify-content: center; z-index: 1;
+  background: #fff; color: #c2306f; border: 2px solid #c2306f; font-weight: 700; font-size: calc(var(--cell, 40px) * .24); line-height: 1;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+}
+.reveil-badge.urgent { background: #ff4d6d; color: #fff; border-color: #fff; animation: tic .5s ease-in-out infinite alternate; }
+@keyframes tic { to { transform: scale(1.2) rotate(8deg); } }
+.mini.reveil, .mini.piece-mini { position: relative; }
+.mini .reveil-badge { font-size: 11px; border-width: 1.5px; }
+/* Tapis roulant : bande à flèches sur toute la rangée */
+.tapis {
+  position: absolute; left: 0; right: 0; height: 12.5%; z-index: 3; pointer-events: none;
+  border-block: 2px dashed rgba(255, 210, 63, .8);
+  background: linear-gradient(90deg, rgba(255, 210, 63, .22), transparent 10%, transparent 90%, rgba(255, 210, 63, .22));
+}
+.tapis::before, .tapis::after { content: "›"; position: absolute; top: 50%; transform: translateY(-55%); color: var(--gold); font-weight: 700; font-size: calc(var(--cell, 40px) * .5); text-shadow: 0 0 4px #000; }
+.tapis::before { left: 1px; } .tapis::after { right: 1px; }
+.tapis.gauche::before, .tapis.gauche::after { content: "‹"; }
+.tile.revient .wrap { animation: revient .32s ease-out; }
+@keyframes revient { from { opacity: 0; transform: scale(.4); } }
+/* Fiches « Nouveau ! » et aide */
+.demo .piece, .demo > .boite, .demo > .cle, .demo > .couac { width: 34px; height: 34px; flex: none; --cell: 40px; }
+.intro-art .demo > .boite, .intro-art .demo > .cle, .intro-art .demo > .couac { width: 42px; height: 42px; }
+.demo .reveil-wrap { position: relative; }
+.demo .trou-demo { background: rgba(8, 3, 16, .85); border-radius: 8px; box-shadow: inset 0 0 8px #000; }
+.demo .tapis-demo { position: relative; display: flex; gap: 4px; padding: 4px 14px; border-block: 2px dashed rgba(255, 210, 63, .8); }
+.demo .tapis-demo::after { content: "›"; position: absolute; right: 0; top: 50%; transform: translateY(-55%); color: var(--gold); font-size: 24px; font-weight: 700; }
+
 .beam { position: absolute; z-index: 4; pointer-events: none; animation: beam .7s ease-out forwards; }
 .beam-h { left: 0; right: 0; height: var(--cell); background: linear-gradient(180deg, transparent, var(--beam) 35%, #fff 50%, var(--beam) 65%, transparent); }
 .beam-v { top: 0; bottom: 0; width: var(--cell); background: linear-gradient(90deg, transparent, var(--beam) 35%, #fff 50%, var(--beam) 65%, transparent); animation-name: beamv; }

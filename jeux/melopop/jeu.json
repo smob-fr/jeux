@@ -1,9 +1,9 @@
 {
   "id": "melopop",
   "nom": "Mélo Pop",
-  "version": "2.2.7",
+  "version": "2.3.0",
   "statut": "production",
-  "description": "Aligne les notes, compose ta mélodie : 60 niveaux de match-3 musical.",
+  "description": "Aligne les notes, compose ta mélodie : 500 niveaux de match-3 musical.",
   "statistiques": {
     "posthog": "phc_tYQQxGun3aD3jRuJY8dvLmE2STkP62vTh5jNDJuQ4kXr",
     "hote": "https://eu.i.posthog.com"
@@ -104,7 +104,7 @@
     }
   ],
   "autopromo": {
-    "accroche": "Aligne les notes de couleur et compose ta mélodie : 60 niveaux de match-3 musical.",
+    "accroche": "Aligne les notes de couleur et compose ta mélodie : 500 niveaux de match-3 musical.",
     "icone": "www/icons/icon-192.png",
     "android": true,
     "ios": ""

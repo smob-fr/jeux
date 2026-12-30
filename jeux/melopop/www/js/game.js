@@ -19,7 +19,8 @@ const T_SWAP = 270, T_POP = 380, T_FALL_BASE = 200, T_FALL_ROW = 60, T_PAUSE = 1
 
 const $ = (s, root = document) => root.querySelector(s);
 let vitesse = 1; // < 1 : parties accélérées (tests automatiques)
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms * vitesse));
+// vitesse 0 : aucune attente (réglage des niveaux par le robot, outils/calibrer.mjs)
+const sleep = (ms) => (vitesse === 0 ? Promise.resolve() : new Promise((r) => setTimeout(r, ms * vitesse)));
 const key = (r, c) => r * N + c;
 const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
 const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
@@ -67,6 +68,12 @@ let issue = null;
 let hintTimer = 0, nextId = 1, cell = 40;
 let booster = null; // "hammer" quand le marteau est armé
 let tut = null;     // état du tutoriel en cours
+// Mécaniques des niveaux 61 et plus (voir levels.js)
+let trous = new Set();         // cases vides du plateau en forme (clés r * N + c)
+let clesSorties = 0, reveilsArretes = 0, reveilsCrees = 0;
+let couacTouche = false;       // une fausse note a-t-elle été effacée pendant ce coup ?
+let reveilSauve = false;       // vidéo « réveil » déjà utilisée dans cette partie
+let coupsJoues = 0;            // pour le robot de réglage des niveaux
 
 const boardEl = () => $("#board");
 
@@ -74,20 +81,38 @@ function gemHtml(color, special) {
   const cls = color === RAINBOW ? "rainbow" : "c" + color;
   return `<div class="gem ${cls}${special ? " sp-" + special : ""}"><i>${color === RAINBOW ? "★" : GLYPHS[color]}</i></div>`;
 }
-function makeTile(color, special = null) {
-  const t = { id: nextId++, color, special, el: document.createElement("div") };
-  t.el.className = "tile";
+const CLE_SVG = `<svg viewBox="0 0 40 80" aria-hidden="true"><path d="M20 77C13 78 12 71 17 70C21 69 22 74 19 75M21 76L19 10C19 3 26 2 26 9C26 17 13 24 11 35C9 46 16 54 24 53C31 52 32 42 26 40C19 38 15 44 18 49"/><circle cx="17.5" cy="72.5" r="3.2"/></svg>`;
+/** Dessin des pièces qui ne sont pas des notes : boîte à musique, clé de sol, fausse note. */
+function pieceHtml(kind, n = 1) {
+  if (kind === "boite") return `<div class="boite n${n}"><i>♪&#xFE0E;</i>${n > 1 ? `<em>${n}</em>` : ""}</div>`;
+  if (kind === "cle") return `<div class="cle">${CLE_SVG}</div>`;
+  if (kind === "couac") return `<div class="couac"><i>?!</i></div>`;
+  return "";
+}
+/** kind : undefined pour une note ; "boite", "cle" ou "couac" pour les autres pièces (sans couleur). */
+function makeTile(color, special = null, kind = undefined) {
+  const t = { id: nextId++, color: kind ? null : color, special, kind, el: document.createElement("div") };
+  if (kind === "boite") t.n = 1;
+  t.el.className = "tile" + (kind ? " piece piece-" + kind : "");
   t.el.innerHTML = `<div class="wrap"></div>`;
   renderTile(t);
   boardEl().appendChild(t.el);
   return t;
 }
 function renderTile(t) {
-  t.el.firstChild.innerHTML = gemHtml(t.color, t.special);
+  t.el.firstChild.innerHTML = t.kind ? pieceHtml(t.kind, t.n)
+    : gemHtml(t.color, t.special) + (t.reveil || t.sonne ? `<span class="reveil-badge${t.reveil <= 2 ? " urgent" : ""}">${t.sonne ? "!" : t.reveil}</span>` : "");
+  t.el.classList.toggle("reveil", !!(t.reveil || t.sonne) && !t.kind);
   renderGel(t);
 }
 /** Note gelée : t.gel = couches de glace restantes (2 = glace épaisse). Elle ne s'échange pas. */
 const gelee = (t) => !!(t && t.gel > 0);
+/** Boîte à musique ou fausse note : ne s'échange pas, ne tombe pas, s'efface par un alignement voisin. */
+const bloqueur = (t) => !!(t && (t.kind === "boite" || t.kind === "couac"));
+/** Pièce qui reste à sa place quand le plateau tombe (les notes au-dessus passent à travers). */
+const fixe = (t) => gelee(t) || bloqueur(t);
+const echangeable = (t) => !!t && !fixe(t);
+const jouable = (r, c) => inside(r, c) && !trous.has(key(r, c));
 function renderGel(t) {
   t.el.classList.toggle("gel", gelee(t));
   t.el.classList.toggle("gel2", t.gel >= 2);
@@ -213,7 +238,7 @@ function forEachTile(fn) {
 }
 function mostCommonColor() {
   const n = {};
-  forEachTile((t) => { if (t.color !== RAINBOW) n[t.color] = (n[t.color] || 0) + 1; });
+  forEachTile((t) => { if (t.color !== RAINBOW && t.color !== null) n[t.color] = (n[t.color] || 0) + 1; });
   const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
   return best === undefined ? 0 : +best;
 }
@@ -304,14 +329,40 @@ function banner(text, cls = "") {
 async function clearCells(set, creations = []) {
   expand(set);
   let gained = 0, sumR = 0, sumC = 0, n = 0;
+  // Boîtes et fausses notes : touchées par une tuile spéciale, ou par un alignement juste à côté.
+  const touches = new Set();
+  for (const k of set) {
+    const r = Math.floor(k / N), c = k % N, t = grid[r][c];
+    if (!t) continue;
+    if (bloqueur(t)) { touches.add(k); continue; }
+    if (t.kind) continue;
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (bloqueur(inside(r + dr, c + dc) && grid[r + dr][c + dc])) touches.add(key(r + dr, c + dc));
+  }
+  for (const k of touches) {
+    set.delete(k);
+    const r = Math.floor(k / N), c = k % N, t = grid[r][c];
+    const [x, y] = cellCenter(r, c);
+    if (t.kind === "boite") {
+      t.n--;
+      gained += 40;
+      if (t.n > 0) { renderTile(t); flash(t, "crack", 500); FX.burst(x, y, "#d9a066", { count: 7, power: 0.7 }); continue; }
+      FX.burst(x, y, "#e7b77c", { count: 14, power: 1.1 });
+      Sound.match(2);
+    } else { couacTouche = true; gained += 60; FX.burst(x, y, "#b9b0c4", { count: 12, power: 1 }); }
+    t.el.classList.add("pop");
+    const el = t.el;
+    setTimeout(() => el.remove(), T_POP + 120);
+    grid[r][c] = null;
+  }
   // Les notes qui forment une tuile spéciale glissent vers sa case avant de disparaître.
   const target = {};
   for (const cr of creations) for (const k of cr.from) target[k] = [cr.r, cr.c];
   for (const k of set) {
     const r = Math.floor(k / N), c = k % N;
     const t = grid[r][c];
-    if (!t) continue;
+    if (!t || t.kind === "cle") continue; // une clé de sol ne s'efface pas : elle sort par le bas
     if (gelee(t)) { degeler(t, r, c); gained += 40; continue; }
+    if (t.reveil) { reveilsArretes++; t.reveil = 0; floatText("Réveil arrêté !", r, c); }
     if (t.color !== RAINBOW && level.collect[t.color] !== undefined) {
       collected[t.color] = (collected[t.color] || 0) + 1;
       flyToGoal(t.color, r, c);
@@ -351,36 +402,41 @@ async function clearCells(set, creations = []) {
   await sleep(T_POP);
 }
 
+/** Gravité. Dans chaque colonne, les pièces fixes (notes gelées, boîtes, fausses notes) et les cases
+ *  vides restent en place : les notes au-dessus passent « à travers » pour combler les trous en dessous. */
 async function gravity() {
   let longest = 0;
   const landed = [];
   for (let c = 0; c < N; c++) {
-    let write = N - 1;
-    for (let r = N - 1; r >= 0; r--) {
-      const t = grid[r][c];
-      if (!t) continue;
-      if (r !== write) {
-        grid[write][c] = t; grid[r][c] = null;
-        const d = T_FALL_BASE + T_FALL_ROW * (write - r);
-        place(t, write, c, d);
+    const fentes = [];   // cases où une note peut se poser, de bas en haut
+    for (let r = N - 1; r >= 0; r--) if (jouable(r, c) && !fixe(grid[r][c])) fentes.push(r);
+    const mobiles = fentes.filter((r) => grid[r][c]).map((r) => [grid[r][c], r]);
+    fentes.forEach((r) => (grid[r][c] = null));
+    let k = 0;
+    for (; k < mobiles.length; k++) {
+      const [t, de] = mobiles[k], r = fentes[k];
+      grid[r][c] = t;
+      if (de !== r) {
+        const d = T_FALL_BASE + T_FALL_ROW * (r - de);
+        place(t, r, c, d);
         landed.push([t, d]);
         longest = Math.max(longest, d);
       }
-      write--;
     }
-    const missing = write + 1;
     const spawned = [];
-    for (let r = write; r >= 0; r--) {
+    for (let j = 0; k < fentes.length; k++, j++) {
+      const r = fentes[k];
       const col = tut ? safeColor(r, c) : randColor();
       const t = makeTile(col);
-      place(t, r - missing - 0.3, c, 0); // part au-dessus du plateau
+      nouveauReveil(t);
+      place(t, -1 - j - 0.3, c, 0); // part au-dessus du plateau
       grid[r][c] = t;
-      spawned.push([t, r]);
+      spawned.push([t, r, j]);
     }
     if (spawned.length) {
       boardEl().getBoundingClientRect();
-      for (const [t, r] of spawned) {
-        const d = T_FALL_BASE + T_FALL_ROW * (missing + 0.3);
+      for (const [t, r, j] of spawned) {
+        const d = T_FALL_BASE + T_FALL_ROW * (r + 1.3 + j);
         place(t, r, c, d);
         landed.push([t, d]);
         longest = Math.max(longest, d);
@@ -389,6 +445,46 @@ async function gravity() {
   }
   for (const [t, d] of landed) setTimeout(() => flash(t, "land", 320), d);
   await sleep(longest + 60);
+}
+/** Gravité, puis sortie des clés de sol arrivées en bas (et de nouveau la gravité). */
+async function tomber() {
+  await gravity();
+  while (sortieCles()) await gravity();
+}
+/** Case de sortie des clés de sol dans chaque colonne : la plus basse où une note peut se poser. */
+function caseSortie(c) {
+  for (let r = N - 1; r >= 0; r--) if (jouable(r, c) && !fixe(grid[r][c])) return r;
+  return -1;
+}
+function sortieCles() {
+  let n = 0;
+  for (let c = 0; c < N; c++) {
+    const r = caseSortie(c), t = r >= 0 && grid[r][c];
+    if (!t || t.kind !== "cle") continue;
+    clesSorties++; n++;
+    score += 500;
+    floatText("+500", r, c, true);
+    const [x, y] = cellCenter(r, c);
+    FX.sparkle(x, y, 18);
+    Sound.star();
+    t.el.classList.add("sortie");
+    const el = t.el;
+    setTimeout(() => el.remove(), 600);
+    grid[r][c] = null;
+  }
+  if (n) updateHud();
+  return n;
+}
+/** Réveils : une note qui arrive en haut peut être un réveil, tant que le niveau en prévoit. */
+function nouveauReveil(t) {
+  const R = level && level.reveils;
+  if (!R || tut || reveilsCrees >= R.total) return;
+  let presents = 0;
+  forEachTile((u) => { if (u.reveil) presents++; });
+  if (presents >= R.max || (presents > 0 && Math.random() > 0.12)) return;
+  reveilsCrees++;
+  t.reveil = R.temps;
+  renderTile(t);
 }
 
 async function cascade(swapCells, maxVagues = Infinity) {
@@ -400,7 +496,7 @@ async function cascade(swapCells, maxVagues = Infinity) {
     Sound.match(combo);
     if (combo >= 3) cheer(combo);
     await clearCells(res.clear, res.creations);
-    await gravity();
+    await tomber();
     await sleep(T_PAUSE);
     swapCells = null;
   }
@@ -427,7 +523,7 @@ function findMove() {
         const a = [r, c], b = [r + dr, c + dc];
         if (!inside(b[0], b[1])) continue;
         const ta = grid[r][c], tb = grid[b[0]][b[1]];
-        if (!ta || !tb || gelee(ta) || gelee(tb)) continue;
+        if (!echangeable(ta) || !echangeable(tb)) continue;
         if (ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special)) return [a, b];
         swapInGrid(a, b);
         const ok = findRuns().length > 0;
@@ -441,7 +537,7 @@ async function shuffle(manual) {
   banner(manual ? "Mélange !" : "Plus de coup possible : mélange !", manual ? "" : "small");
   for (let tries = 0; tries < 60; tries++) {
     const normals = [];
-    forEachTile((t) => { if (!t.special && !gelee(t)) normals.push(t); });
+    forEachTile((t) => { if (!t.special && !t.kind && !gelee(t)) normals.push(t); });
     const colors = normals.map((t) => t.color);
     for (let i = colors.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -452,9 +548,9 @@ async function shuffle(manual) {
     if (tries === 59) normals.forEach((t) => (t.color = randColor()));
   }
   // Les notes s'envolent vers le centre puis reviennent à leur place.
-  forEachTile((t) => place(t, 3.5, 3.5, 320));
+  forEachTile((t) => { if (!fixe(t) && !t.kind) place(t, 3.5, 3.5, 320); });
   await sleep(360);
-  forEachTile((t, r, c) => { renderTile(t); place(t, r, c, 420); });
+  forEachTile((t, r, c) => { if (!fixe(t) && !t.kind) { renderTile(t); place(t, r, c, 420); } });
   await sleep(480);
   if (findRuns().length) await cascade(null);
 }
@@ -480,8 +576,8 @@ async function trySwap(a, b) {
   if (busy || ended || !inside(b[0], b[1])) return;
   const ta = grid[a[0]][a[1]], tb = grid[b[0]][b[1]];
   if (!ta || !tb) return;
-  if (gelee(ta) || gelee(tb)) {
-    for (const t of [ta, tb]) if (gelee(t)) flash(t, "nope", 400);
+  if (fixe(ta) || fixe(tb)) {
+    for (const t of [ta, tb]) if (fixe(t)) flash(t, "nope", 400);
     Sound.bad();
     return;
   }
@@ -489,6 +585,7 @@ async function trySwap(a, b) {
   if (btut) { flash(ta, "nope", 400); return; }
   busy = true;
   clearHint();
+  couacTouche = false;
   Sound.swap();
   swapInGrid(a, b);
   place(ta, b[0], b[1]); place(tb, a[0], a[1]);
@@ -496,13 +593,15 @@ async function trySwap(a, b) {
 
   const both = ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special);
   if (both) {
-    moves--; updateHud();
+    moves--; coupsJoues++; updateHud();
     await specialCombo(ta, tb, b);
-    await gravity();
+    await tomber();
     await cascade(null);
+    await apresCoup();
   } else if (findRuns().length) {
-    moves--; updateHud();
+    moves--; coupsJoues++; updateHud();
     await cascade([a, b]);
+    await apresCoup();
   } else {
     Sound.bad();
     swapInGrid(a, b);
@@ -515,8 +614,100 @@ async function trySwap(a, b) {
   }
   busy = false;
   if (tut) await tut.done();
-  checkEnd();
+  if (!reveilQuiSonne()) checkEnd();
   scheduleHint();
+}
+
+/* ---------------------------------------------------------------------- */
+/* Après chaque coup : réveils, fausses notes, tapis roulants             */
+/* ---------------------------------------------------------------------- */
+async function apresCoup() {
+  if (tut) return;
+  forEachTile((t) => {
+    if (!t.reveil) return;
+    t.reveil--;
+    if (t.reveil <= 0) { t.reveil = 0; t.sonne = true; }
+    renderTile(t);
+    if (t.reveil <= 2) flash(t, "nope", 400);
+  });
+  if (level.couacs && !couacTouche) await etendreCouac();
+  if (level.tapis) {
+    await sleep(120);
+    for (const [ligne, sens] of Object.entries(level.tapis)) decaler(+ligne, sens);
+    await sleep(T_SWAP + 60);
+    await cascade(null);
+  }
+}
+/** Une fausse note gagne une case voisine (une note ordinaire) quand aucune n'a été effacée pendant le coup. */
+async function etendreCouac() {
+  const options = [];
+  forEachTile((t, r, c) => {
+    if (t.kind !== "couac") return;
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const u = inside(r + dr, c + dc) && grid[r + dr][c + dc];
+      if (u && !u.kind && !u.special && !u.reveil && !gelee(u) && u.color !== RAINBOW) options.push([r + dr, c + dc]);
+    }
+  });
+  if (!options.length) return;
+  const [r, c] = options[Math.floor(Math.random() * options.length)];
+  const ancienne = grid[r][c];
+  ancienne.el.remove();
+  const t = makeTile(null, null, "couac");
+  place(t, r, c, 0);
+  grid[r][c] = t;
+  flash(t, "born", 600);
+  Sound.bad();
+  floatText("Couac !", r, c);
+  updateHud();
+  await sleep(450);
+  if (!findMove()) await shuffle(false);
+}
+/** Tapis roulant : la rangée avance d'une case ; la note qui sort d'un côté revient de l'autre. */
+function decaler(r, sens) {
+  const ligne = grid[r].slice();
+  if (ligne.some((t) => !t || fixe(t))) return; // jamais de pièce fixe sur un tapis (levels.js l'évite)
+  for (let c = 0; c < N; c++) {
+    const d = (c + sens + N) % N, t = ligne[c];
+    grid[r][d] = t;
+    const saute = (sens > 0 && c === N - 1) || (sens < 0 && c === 0);
+    if (saute) {
+      place(t, r, d, 0);
+      t.el.classList.remove("revient"); void t.el.offsetWidth; t.el.classList.add("revient");
+    } else place(t, r, d, T_SWAP);
+  }
+}
+/** Un réveil arrivé à 0 sonne : la partie s'arrête (une vidéo peut le relancer une fois). */
+function reveilQuiSonne() {
+  if (ended || tut || !level.reveils) return false;
+  let sonne = null;
+  forEachTile((t, r, c) => { if (t.sonne && !sonne) sonne = [t, r, c]; });
+  if (!sonne) return false;
+  ended = true;
+  clearHint();
+  issue = "plusDeCoups";
+  Stats.echec({ score, reason: "reveil" });
+  Sound.lose();
+  shake();
+  modal(`<h2>Le réveil a sonné !</h2>
+    <div class="intro-art"><div class="demo">${gemHtml(sonne[0].color)}</div></div>
+    <p>Aligne les réveils avant que leur compte arrive à 0.</p>
+    ${!reveilSauve ? `<p>Regarde une courte vidéo pour <b>remonter tous les réveils de 5</b> et continuer.</p>
+      <button class="kit-btn big reward" data-act="reward">${ICONS.video} Continuer</button>` : ""}
+    <button class="kit-btn ghost" data-act="giveup">Abandonner</button>`, async (act) => {
+    if (act === "reward" && (await Ads.rewarded("reveil"))) {
+      reveilSauve = true;
+      forEachTile((t) => { if (t.sonne || t.reveil) { t.sonne = false; t.reveil = (t.reveil || 0) + 5; renderTile(t); } });
+      ended = false; issue = null; updateHud(); scheduleHint();
+      banner("+5 au réveil !");
+      return;
+    }
+    if (act === "reward") { ended = false; reveilQuiSonne(); return; }
+    Stats.quitter("giveup");
+    loseLife();
+    issue = "perdu";
+    onLose();
+  });
+  return true;
 }
 
 /** Deux tuiles spéciales échangées l'une avec l'autre (ou une étoile avec une note). */
@@ -535,7 +726,7 @@ async function specialCombo(ta, tb, at) {
     forEachTile((t, rr, cc) => set.add(key(rr, cc)));
     blast(3.5, 3.5, 4); shake(); Sound.boom();
   } else if (rainbow) {
-    const col = other.color;
+    const col = other.color ?? mostCommonColor(); // étoile échangée avec une clé de sol
     forEachTile((t, rr, cc) => {
       if (t.color !== col || t === other) return;
       if (other.special && !gelee(t)) { t.special = other.special === "bomb" ? "bomb" : Math.random() < 0.5 ? "h" : "v"; renderTile(t); }
@@ -600,7 +791,7 @@ async function useTargeted(kind, r, c) {
     Sound.boom(); shake();
     set.add(key(r, c));
   } else if (kind === "bomb") {
-    if (t && !gelee(t)) { t.special = "bomb"; renderTile(t); flash(t, "born", 500); }
+    if (t && !gelee(t) && !t.kind) { t.special = "bomb"; renderTile(t); flash(t, "born", 500); }
     Sound.star();
     await sleep(550);
     const out = []; area(r, c, 1, out);
@@ -608,7 +799,7 @@ async function useTargeted(kind, r, c) {
     if (t && t.special) t.triggered = true;
     blast(r, c, 1); Sound.boom(); shake();
   } else if (kind === "star") {
-    const col = t && t.color !== RAINBOW ? t.color : mostCommonColor();
+    const col = t && !t.kind && t.color !== RAINBOW ? t.color : mostCommonColor();
     Sound.special();
     forEachTile((u, rr, cc) => {
       if (u.color !== col) return;
@@ -619,7 +810,7 @@ async function useTargeted(kind, r, c) {
     await sleep(450);
   }
   await clearCells(set);
-  await gravity();
+  await tomber();
   await cascade(null);
   busy = false;
   if (btut) btut.signal("used");
@@ -782,7 +973,7 @@ function bindInput() {
     if (busy || ended) return;
     const p = cellFromEvent(e);
     if (!p) return;
-    if (booster) { useTargeted(booster, p[0], p[1]); return; }
+    if (booster) { if (jouable(p[0], p[1])) useTargeted(booster, p[0], p[1]); return; }
     drag = { p, x: e.clientX, y: e.clientY, done: false };
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   });
@@ -990,12 +1181,11 @@ const STAR_STEPS = [1, 1.5, 2.2];
 function starsFor(s) { return STAR_STEPS.filter((m) => s >= level.target * m).length; }
 
 function goalsDone() {
-  const collectOk = Object.entries(level.collect).every(([col, n]) => (collected[col] || 0) >= n);
-  const iceOk = notesGelees() === 0;
-  return collectOk && iceOk;
+  return goalList(level, true).every((g) => g.score || g.left === 0);
 }
-function notesGelees() { let n = 0; if (grid.length) forEachTile((t) => { if (gelee(t)) n++; }); return n; }
-const hasSideGoals = () => Object.keys(level.collect).length > 0 || level.ice.length > 0;
+function compter(test) { let n = 0; if (grid.length) forEachTile((t) => { if (test(t)) n++; }); return n; }
+function notesGelees() { return compter(gelee); }
+const hasSideGoals = () => goalList(level, false).some((g) => !g.score);
 
 /** Liste des objectifs d'un niveau : { id, icon, total, left, label } */
 function goalList(lv, withProgress) {
@@ -1007,6 +1197,22 @@ function goalList(lv, withProgress) {
   if (lv.ice.length) {
     out.push({ id: "ice", icon: `<span class="mini ice-mini">❄&#xFE0E;</span>`, total: lv.ice.length,
       left: withProgress ? notesGelees() : lv.ice.length, verb: "Dégèle", what: "notes" });
+  }
+  if (lv.boites) {
+    out.push({ id: "boites", icon: `<span class="mini piece-mini">${pieceHtml("boite")}</span>`, total: lv.boites.length,
+      left: withProgress ? compter((t) => t.kind === "boite") : lv.boites.length, verb: "Ouvre", what: "boîtes à musique" });
+  }
+  if (lv.cles) {
+    out.push({ id: "cles", icon: `<span class="mini piece-mini">${pieceHtml("cle")}</span>`, total: lv.cles.length,
+      left: withProgress ? Math.max(0, lv.cles.length - clesSorties) : lv.cles.length, verb: "Fais descendre", what: "clés de sol" });
+  }
+  if (lv.couacs) {
+    out.push({ id: "couacs", icon: `<span class="mini piece-mini">${pieceHtml("couac")}</span>`, total: lv.couacs.length,
+      left: withProgress ? compter((t) => t.kind === "couac") : lv.couacs.length, verb: "Fais taire", what: "fausses notes" });
+  }
+  if (lv.reveils) {
+    out.push({ id: "reveils", icon: `<span class="mini piece-mini reveil">${gemHtml(0)}<span class="reveil-badge">${lv.reveils.temps}</span></span>`, total: lv.reveils.total,
+      left: withProgress ? Math.max(0, lv.reveils.total - reveilsArretes) : lv.reveils.total, verb: "Arrête", what: "réveils", m: true });
   }
   if (!out.length) {
     out.push({ id: "score", score: true, icon: `<span class="mini star-mini">${ICONS.star}</span>`, total: lv.target,
@@ -1029,7 +1235,7 @@ function goalChips(lv, withProgress) {
     const pctDone = Math.round(((gl.total - gl.left) / gl.total) * 100);
     const value = gl.score
       ? (withProgress ? `<b>${fmt(Math.min(score, gl.total))}</b><small>/ ${fmt(gl.total)}</small>` : `<b>${fmt(gl.total)}</b><small>points</small>`)
-      : `<b>${done ? "✓" : gl.left}</b>${withProgress && !done ? `<small>${gl.left > 1 ? "restantes" : "restante"}</small>` : ""}`;
+      : `<b>${done ? "✓" : gl.left}</b>${withProgress && !done ? `<small>${gl.m ? "restant" : "restante"}${gl.left > 1 ? "s" : ""}</small>` : ""}`;
     return `<div class="goal ${done ? "done" : ""} ${bump ? "bump" : ""}" ${gl.color !== undefined ? `data-goal="${gl.color}"` : ""}>
       ${gl.icon}<span class="goal-val">${value}</span>
       ${withProgress ? `<span class="goal-bar"><i style="width:${pctDone}%"></i></span>` : ""}</div>`;
@@ -1135,9 +1341,13 @@ async function startLevel(index, { replayTutorial = false } = {}) {
   if (save.lives <= 0) { showNoLives(index); return; }
   level = getLevel(index);
   Stats.debut("level", level.number, { moves: level.moves, colors: level.colors, boosters: 0,
-    goal: level.ice.length ? "ice" : Object.keys(level.collect).length ? "collect" : "score",
+    goal: level.boites ? "boites" : level.cles ? "cles" : level.couacs ? "couacs" : level.reveils ? "reveils"
+      : level.ice.length ? "ice" : Object.keys(level.collect).length ? "collect" : "score",
+    forme: !!level.holes, tapis: !!level.tapis,
     tutorial: !!(level.tutorial && (!save.tutorialDone || replayTutorial)) });
   score = 0; shownScore = 0; moves = level.moves; collected = {}; ended = false; busy = true; extraMovesUsed = false; issue = null;
+  trous = new Set((level.holes || []).map(([r, c]) => key(r, c)));
+  clesSorties = 0; reveilsArretes = 0; reveilsCrees = 0; reveilSauve = false; coupsJoues = 0;
   booster = null;
   btut = null;
   FX.setHue(worldOf(index).hue);
@@ -1150,27 +1360,52 @@ async function startLevel(index, { replayTutorial = false } = {}) {
   for (let r = 0; r < N; r++)
     for (let c = 0; c < N; c++) {
       const bg = document.createElement("div");
-      bg.className = "cellbg" + ((r + c) % 2 ? " alt" : "");
+      bg.className = "cellbg" + (trous.has(key(r, c)) ? " trou" : (r + c) % 2 ? " alt" : "");
       bg.style.left = pct(c); bg.style.top = pct(r);
       b.appendChild(bg);
     }
+  // Tapis roulants : une bande à flèches sur chaque rangée qui avance.
+  for (const [r, sens] of Object.entries(level.tapis || {})) {
+    const bande = document.createElement("div");
+    bande.className = "tapis" + (sens < 0 ? " gauche" : "");
+    bande.style.top = pct(+r);
+    b.appendChild(bande);
+  }
   const withTutorial = level.tutorial && (!save.tutorialDone || replayTutorial);
   const preset = withTutorial ? tutorialColors() : null;
   // Plateau de départ sans alignement, avec au moins un coup possible.
   do {
     b.querySelectorAll(".tile").forEach((e) => e.remove());
     grid = Array.from({ length: N }, () => Array(N).fill(null));
+    reveilsCrees = 0;
+    // Pièces posées d'abord (boîtes, clés, fausses notes), puis les notes autour.
+    for (const [r, c, n] of level.boites || []) { const t = makeTile(null, null, "boite"); t.n = n; renderTile(t); grid[r][c] = t; }
+    for (const [r, c] of level.cles || []) grid[r][c] = makeTile(null, null, "cle");
+    for (const [r, c] of level.couacs || []) grid[r][c] = makeTile(null, null, "couac");
     for (let r = 0; r < N; r++)
       for (let c = 0; c < N; c++) {
+        if (grid[r][c] || trous.has(key(r, c))) continue;
         let col;
         if (preset) col = preset[r][c];
         else do col = randColor(); while (wouldMatch(colorAt, r, c, col));
-        const t = makeTile(col);
-        place(t, r - N - 1, c, 0);
-        grid[r][c] = t;
+        grid[r][c] = makeTile(col);
       }
+    forEachTile((t, r, c) => place(t, r - N - 1, c, 0));
     for (const [r, c, l] of level.ice) { grid[r][c].gel = l; renderGel(grid[r][c]); }
+    if (level.reveils) for (const [r, c] of level.reveils.depart) {
+      const t = grid[r][c];
+      if (t && !t.kind && !gelee(t)) { t.reveil = level.reveils.temps; reveilsCrees++; renderTile(t); }
+    }
   } while (!findMove());
+  // Clés de sol : une marque dorée sous la case de sortie de chaque colonne.
+  if (level.cles) for (let c = 0; c < N; c++) {
+    const r = caseSortie(c);
+    if (r < 0) continue;
+    const m = document.createElement("div");
+    m.className = "sortie-cle";
+    m.style.left = pct(c); m.style.top = pct(r);
+    b.appendChild(m);
+  }
   updateBoosters();
   updateHud();
   b.getBoundingClientRect();
@@ -1210,7 +1445,7 @@ const INTROS = {
   ice: {
     title: "Les notes gelées",
     art: () => `<div class="demo"><span class="ice-demo">${gemHtml(3)}</span><span class="ice-demo">${gemHtml(4)}</span></div>`,
-    text: "Une note gelée est <b>bloquée</b> : on ne peut pas la déplacer. Aligne-la avec deux notes de sa couleur, ou fais-la toucher par une tuile spéciale, pour la libérer. Libère-les toutes pour gagner !",
+    text: "Une note gelée est <b>bloquée</b> : on ne peut pas la déplacer, et elle reste à sa place quand les notes tombent. Aligne-la avec deux notes de sa couleur, ou fais-la toucher par une tuile spéciale, pour la libérer. Libère-les toutes pour gagner !",
   },
   star: {
     title: "L'étoile",
@@ -1226,6 +1461,36 @@ const INTROS = {
     title: "Glace épaisse",
     art: () => `<div class="demo"><span class="ice-demo thick">${gemHtml(4)}</span><b>→</b><span class="ice-demo">${gemHtml(4)}</span><b>→</b><span class="mini">${gemHtml(4)}</span></div>`,
     text: "La glace épaisse résiste : le premier alignement la <b>fissure</b>, le deuxième libère la note.",
+  },
+  boites: {
+    title: "Boîtes à musique",
+    art: () => `<div class="demo">${pieceHtml("boite")}${pieceHtml("boite", 2)}${pieceHtml("boite", 3)}</div>`,
+    text: "Des boîtes en bois bloquent des cases. Fais un alignement <b>juste à côté</b> d'une boîte pour lui retirer une couche. Les plus sombres en ont plusieurs. Ouvre-les toutes !",
+  },
+  formes: {
+    title: "Plateaux en forme",
+    art: () => `<div class="demo"><span class="trou-demo"></span>${gemHtml(0)}${gemHtml(0)}<span class="trou-demo"></span></div>`,
+    text: "Le plateau n'est plus toujours carré : les <b>cases vides</b> changent les alignements possibles. Les notes passent par-dessus en tombant.",
+  },
+  cles: {
+    title: "Clés de sol",
+    art: () => `<div class="demo">${pieceHtml("cle")}<b>↓</b>${gemHtml(2)}</div>`,
+    text: "Fais descendre les clés de sol <b>tout en bas</b> du plateau (la ligne dorée) : elles sortent. Casse les notes en dessous d'elles pour leur faire de la place.",
+  },
+  couacs: {
+    title: "Fausses notes",
+    art: () => `<div class="demo">${pieceHtml("couac")}${pieceHtml("couac")}<b>←</b>${gemHtml(4)}</div>`,
+    text: "Les fausses notes grises gagnent <b>une case à chaque coup</b> où tu n'en effaces aucune. Un alignement juste à côté en fait taire une. Ne les laisse pas s'étendre !",
+  },
+  reveils: {
+    title: "Réveils",
+    art: () => `<div class="demo"><span class="reveil-wrap">${gemHtml(0)}<span class="reveil-badge">7</span></span><span class="reveil-wrap">${gemHtml(3)}<span class="reveil-badge urgent">2</span></span></div>`,
+    text: "Une note-réveil a un compte à rebours qui baisse à chaque coup. <b>Aligne-la avant 0</b>, sinon le réveil sonne et la partie s'arrête.",
+  },
+  tapis: {
+    title: "Tapis roulants",
+    art: () => `<div class="demo"><span class="tapis-demo">${gemHtml(1)}${gemHtml(5)}${gemHtml(3)}</span></div>`,
+    text: "Les rangées à flèches <b>avancent d'une case</b> après chaque coup et emportent leurs notes. La note qui sort d'un côté revient de l'autre.",
   },
 };
 function introCard(id) {
@@ -1260,7 +1525,7 @@ async function finale() {
   if (n > 0) {
     banner("Coups restants en bonus !", "small");
     const cand = [];
-    forEachTile((t, r, c) => { if (!t.special && !gelee(t) && t.color !== RAINBOW) cand.push([t, r, c]); });
+    forEachTile((t, r, c) => { if (!t.special && !t.kind && !t.reveil && !gelee(t) && t.color !== RAINBOW) cand.push([t, r, c]); });
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
     const choix = cand.slice(0, n), cases = new Set();
     for (const [t, r, c] of choix) {
@@ -1277,7 +1542,7 @@ async function finale() {
     await clearCells(cases);
     const manque = choix.length * POINTS_PAR_COUP_FINAL - (score - avant);
     if (manque > 0) score += manque;
-    await gravity();
+    await tomber();
   }
   moves = 0;
   // Pas de réaction en chaîne sans fin : la partie est finie, 2 vagues suffisent.
@@ -1433,55 +1698,68 @@ const STEP_Y = 104, BANNER_H = 120, PAD_Y = 90;
 function openMap() {
   showScreen("map", renderMap);
 }
+// 500 niveaux : la carte garde toute sa hauteur, mais ne dessine que les mondes proches de l'écran
+// (le monde visible et un de chaque côté), redessinés quand on change de monde en faisant défiler.
+const WORLD_H = 10 * STEP_Y + BANNER_H;
+let carte = null; // { width, total, de, a }
 function renderMap() {
   const wrap = $("#level-list");
   const width = Math.min(wrap.clientWidth || innerWidth, 520);
-  const worldH = 10 * STEP_Y + BANNER_H;
-  const total = PAD_Y * 2 + WORLDS.length * worldH;
-  const yOf = (i) => total - (PAD_Y + Math.floor(i / 10) * worldH + BANNER_H + (i % 10) * STEP_Y + 40);
-  const xOf = (i) => width / 2 + Math.sin(i * 0.85) * width * 0.3;
-  let html = `<div class="map-inner" style="height:${total}px;width:${width}px">`;
-  // Chemin pointillé reliant les niveaux.
+  const total = PAD_Y * 2 + WORLDS.length * WORLD_H;
+  carte = { width, total, de: -1, a: -1 };
+  wrap.innerHTML = `<div class="map-inner" style="height:${total}px;width:${width}px"></div>`;
+  wrap.onclick = (e) => {
+    const n = e.target.closest(".node:not(.locked)");
+    if (n) { Sound.tap(); levelCard(+n.dataset.level); }
+  };
+  const cur = Math.min(LEVEL_COUNT - 1, Math.max(0, save.unlocked - 1));
+  wrap.scrollTop = mapY(cur) - wrap.clientHeight / 2;
+  onMapScroll();
+  updateLivesUi();
+}
+const mapY = (i) => carte.total - (PAD_Y + Math.floor(i / 10) * WORLD_H + BANNER_H + (i % 10) * STEP_Y + 40);
+const mapX = (i) => carte.width / 2 + Math.sin(i * 0.85) * carte.width * 0.3;
+function dessinerMondes(de, a) {
+  const inner = $("#level-list .map-inner");
+  if (!inner) return;
+  carte.de = de; carte.a = a;
+  const { width, total } = carte;
+  const premier = Math.max(0, de * 10), dernier = Math.min(LEVEL_COUNT - 1, a * 10 + 9);
+  // Chemin pointillé reliant les niveaux (avec le bout qui mène aux mondes voisins).
   let d = "";
-  for (let i = 0; i < LEVEL_COUNT; i++) {
-    const x = xOf(i), y = yOf(i);
-    if (!i) d += `M${x},${y}`;
+  for (let i = Math.max(0, premier - 1); i <= Math.min(LEVEL_COUNT - 1, dernier + 1); i++) {
+    const x = mapX(i), y = mapY(i);
+    if (!d) d += `M${x},${y}`;
     else {
-      const px = xOf(i - 1), py = yOf(i - 1);
+      const px = mapX(i - 1), py = mapY(i - 1);
       d += ` C${px},${(py + y) / 2} ${x},${(py + y) / 2} ${x},${y}`;
     }
   }
-  const doneUpTo = Math.max(0, save.unlocked - 1);
-  html += `<svg class="path" width="${width}" height="${total}"><path d="${d}" class="road"/><path d="${d}" class="road-dash"/></svg>`;
-  WORLDS.forEach((w, wi) => {
-    const top = total - (PAD_Y + wi * worldH + BANNER_H);
+  let html = `<svg class="path" width="${width}" height="${total}"><path d="${d}" class="road"/><path d="${d}" class="road-dash"/></svg>`;
+  for (let wi = de; wi <= a; wi++) {
+    const w = WORLDS[wi];
+    const top = total - (PAD_Y + wi * WORLD_H + BANNER_H);
     html += `<div class="world-banner" style="top:${top}px;--h:${w.hue}"><small>Monde ${wi + 1}</small><b>${w.name}</b></div>`;
-    html += `<div class="world-deco" style="top:${top - worldH / 2}px;--h:${w.hue}">${GLYPHS[wi % GLYPHS.length]}</div>`;
-  });
-  for (let i = 0; i < LEVEL_COUNT; i++) {
+    html += `<div class="world-deco" style="top:${top - WORLD_H / 2}px;--h:${w.hue}">${GLYPHS[wi % GLYPHS.length]}</div>`;
+  }
+  for (let i = premier; i <= dernier; i++) {
     const locked = i + 1 > save.unlocked, st = save.stars[i] || 0, current = i + 1 === save.unlocked;
     const cls = locked ? "locked" : st ? "done" : "open";
-    html += `<button class="node ${cls}${current ? " current" : ""}" data-level="${i}" style="left:${xOf(i)}px;top:${yOf(i)}px;--h:${worldOf(i).hue}" ${locked ? "disabled" : ""}>
+    html += `<button class="node ${cls}${current ? " current" : ""}" data-level="${i}" style="left:${mapX(i)}px;top:${mapY(i)}px;--h:${worldOf(i).hue}" ${locked ? "disabled" : ""}>
       ${current ? `<span class="marker">${GLYPHS[1]}</span>` : ""}
       <b>${locked ? ICONS.lock : i + 1}</b>
       <span class="nstars">${[1, 2, 3].map((n) => `<i class="${n <= st ? "on" : ""}">${ICONS.star}</i>`).join("")}</span></button>`;
   }
-  html += "</div>";
-  wrap.innerHTML = html;
-  wrap.querySelectorAll(".node:not(.locked)").forEach((n) => (n.onclick = () => { Sound.tap(); levelCard(+n.dataset.level); }));
-  const cur = wrap.querySelector(".node.current") || wrap.querySelector(`[data-level="${doneUpTo}"]`);
-  wrap.scrollTop = parseFloat(cur.style.top) - wrap.clientHeight / 2;
-  onMapScroll();
-  updateLivesUi();
+  inner.innerHTML = html;
 }
 function onMapScroll() {
   const wrap = $("#level-list");
-  const inner = wrap.querySelector(".map-inner");
-  if (!inner) return;
-  const total = inner.offsetHeight, worldH = 10 * STEP_Y + BANNER_H;
-  const fromBottom = total - (wrap.scrollTop + wrap.clientHeight / 2) - PAD_Y;
-  const wi = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(fromBottom / worldH)));
+  if (!carte || !wrap.querySelector(".map-inner")) return;
+  const fromBottom = carte.total - (wrap.scrollTop + wrap.clientHeight / 2) - PAD_Y;
+  const wi = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(fromBottom / WORLD_H)));
   FX.setHue(WORLDS[wi].hue);
+  const de = Math.max(0, wi - 1), a = Math.min(WORLDS.length - 1, wi + 1);
+  if (de !== carte.de || a !== carte.a) dessinerMondes(de, a);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1640,7 +1918,8 @@ function renderHelp() {
     [`<div class="demo">${gemHtml(RAINBOW)}</div>`, "Étoile", "Aligne 5 notes en ligne. Échange-la avec une note pour effacer toutes celles de la même couleur."],
     [`<div class="demo">${gemHtml(0, "h")}<b>+</b>${gemHtml(RAINBOW)}</div>`, "Combinaisons", "Échange deux notes spéciales entre elles pour un effet encore plus puissant."],
     [`<div class="demo"><span class="ice-demo">${gemHtml(4)}</span><span class="ice-demo thick">${gemHtml(2)}</span></div>`,
-      "Notes gelées", "Une note gelée ne se déplace pas. Aligne-la avec deux notes de sa couleur, ou touche-la avec une tuile spéciale, pour la libérer. La glace épaisse demande deux fois."],
+      "Notes gelées", "Une note gelée ne se déplace pas et ne tombe pas. Aligne-la avec deux notes de sa couleur, ou touche-la avec une tuile spéciale, pour la libérer. La glace épaisse demande deux fois."],
+    ...["boites", "cles", "couacs", "reveils", "tapis", "formes"].map((id) => [INTROS[id].art(), INTROS[id].title, INTROS[id].text]),
     [`<div class="demo"><span class="mini">${gemHtml(2)}</span><b>12</b></div>`, "Objectifs", "Chaque niveau a un objectif : un score, des notes à récolter ou des notes gelées à libérer, avec un nombre de coups limité."],
     [`<div class="demo icon-demo">${ICONS.star}${ICONS.star}${ICONS.star}</div>`, "Étoiles", "Plus ton score est élevé, plus tu gagnes d'étoiles (jusqu'à 3). Les coups restants rapportent des points bonus."],
     [`<div class="demo icon-demo heart">${ICONS.heart}</div>`, "Vies", "Un niveau perdu coûte une vie. Elles se rechargent toutes seules : une vie toutes les 20 minutes, jusqu'à 5."],
@@ -1707,7 +1986,37 @@ async function boot() {
 boot();
 
 // Accès de débogage depuis la console.
-/** Robot de test : joue le coup qui touche le plus de notes gelées (puis le plus long alignement). */
+/** Robot de test (et de réglage des niveaux, outils/calibrer.mjs) : joue le coup qui sert le plus
+ *  l'objectif (notes gelées, boîtes, clés, fausses notes, réveils, couleurs à récolter), puis le plus long alignement. */
+function valeurCoup(a, b) {
+  const ta = grid[a[0]][a[1]], tb = grid[b[0]][b[1]];
+  if (ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special)) return 30;
+  swapInGrid(a, b);
+  const runs = findRuns();
+  let v = 0;
+  if (runs.length) {
+    const vus = new Set();
+    for (const run of runs) {
+      v += run.cells.length + (run.cells.length >= 4 ? 6 : 0);
+      for (const [rr, cc] of run.cells) {
+        const t = grid[rr][cc];
+        if (gelee(t)) v += 10;
+        if (t.reveil) v += 25 + Math.max(0, 8 - t.reveil) * 6;
+        if (level.collect[t.color] !== undefined && (collected[t.color] || 0) < level.collect[t.color]) v += 2;
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const u = inside(rr + dr, cc + dc) && grid[rr + dr][cc + dc];
+          if (bloqueur(u) && !vus.has(u.id)) { vus.add(u.id); v += 8; }
+        }
+        // une note effacée sous une clé de sol la fait descendre
+        for (let y = rr - 1; y >= 0; y--) if (grid[y][cc] && grid[y][cc].kind === "cle") { v += 12; break; }
+      }
+    }
+    // une clé échangée vers le bas
+    if ((ta.kind === "cle" && b[0] > a[0]) || (tb.kind === "cle" && a[0] > b[0])) v += 15;
+  }
+  swapInGrid(a, b);
+  return runs.length ? v : -1;
+}
 async function coupRobot() {
   let best = null, bestScore = -1;
   for (let r = 0; r < N; r++)
@@ -1715,21 +2024,9 @@ async function coupRobot() {
       for (const [dr, dc] of [[0, 1], [1, 0]]) {
         const a = [r, c], b = [r + dr, c + dc];
         if (!inside(b[0], b[1])) continue;
-        const ta = grid[r][c], tb = grid[b[0]][b[1]];
-        if (!ta || !tb || gelee(ta) || gelee(tb)) continue;
-        let v;
-        if (ta.color === RAINBOW || tb.color === RAINBOW || (ta.special && tb.special)) v = 30;
-        else {
-          swapInGrid(a, b);
-          const runs = findRuns();
-          swapInGrid(a, b);
-          if (!runs.length) continue;
-          v = 0;
-          for (const run of runs) {
-            v += run.cells.length;
-            for (const [rr, cc] of run.cells) if (gelee(grid[rr][cc])) v += 10;
-          }
-        }
+        if (!echangeable(grid[r][c]) || !echangeable(grid[b[0]][b[1]])) continue;
+        let v = valeurCoup(a, b);
+        if (v < 0) continue;
         v += Math.random();
         if (v > bestScore) { bestScore = v; best = [a, b]; }
       }
@@ -1737,8 +2034,11 @@ async function coupRobot() {
   return !!best;
 }
 
-window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended, gelees: notesGelees() }; },
+window.__melopop = { get state() { return { level, score, moves, collected, grid, busy, ended, gelees: notesGelees(), coupsJoues,
+  objectifs: level && goalList(level, true).map((g) => ({ id: g.id, reste: g.left })) }; },
   startLevel, save, levelCard, Stats, coupRobot, rapide: (v) => (vitesse = v), get issue() { return issue; },
   /** Tests : niveau terminé dont la fenêtre de fin a disparu (écran figé après une pub). */
+  /** Réglage des niveaux : donne n coups au niveau en cours. */
+  donnerCoups: (n) => { moves = n; updateHud(); },
   finirSansFenetre: (i) => { ended = true; issue = i; clearHint(); },
   finaleAvec: (n) => { moves = n; ended = true; return finale(); } };
