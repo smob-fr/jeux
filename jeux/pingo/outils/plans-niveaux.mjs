@@ -191,6 +191,26 @@ for (let i = 1; i <= 10; i++) {
       descente: [5, 6, r2(-0.32), r2(-0.27)], replat: [2, 2, -0.02, 0.02], remontee: [2, 2, 0.08, 0.1],
       altitude: [-8000, 500] }, indulgence: IND, flaque: { garde: 0.3, duree: 1.5 }, flaqueLarge: true, parcoursPropre: true, ...IDENTITES5[id] };
 }
+// Monde 6 (0.37.0, maquette validée) : « Les Hauts Sommets ». Demande du propriétaire : « pas forcément plus dur que le 5, on
+// peut garder la difficulté du 5 mais avec des variantes d'obstacles ». Même relief, même vitesse et même marge que le
+// monde 5 ; nouveautés : nappes de brouillard (6-2 : elles cachent la piste à l'écran) et boules de neige (6-5).
+const GRAINES6 = { "6-1": 7389, "6-2": 7461, "6-3": 7470, "6-4": 7395, "6-5": 7390, "6-6": 7560, "6-7": 7527, "6-8": 7389, "6-9": 7580, "6-10": 7694 };
+const IDENTITES6 = {
+  "6-1": { nom: "Le Camp de Base", decor: "base", objets: { elan: 3, pont: 1, phoque: 1 } },
+  "6-2": { nom: "La Mer de Nuages", decor: "nuages", brouillard: 2, objets: { elan: 3, pont: 2 } },
+  "6-3": { nom: "Le Refuge", decor: "refuge", brouillard: 1, objets: { elan: 4, phoque: 2, flaque: 1, tremplin: 1 } },
+  "6-4": { nom: "Les Chèvres des Neiges", decor: "chevres", brouillard: 1, objets: { elan: 4, pont: 2, phoque: 1, ventDos: 1 } },
+  "6-5": { nom: "Les Boules de Neige", decor: "boules", objets: { elan: 4, boule: 3 } },
+  "6-6": { nom: "Le Téléphérique", decor: "telepherique", brouillard: 1, objets: { elan: 5, boule: 2, pont: 2 } },
+  "6-7": { nom: "Le Col des Brumes", decor: "brumes", brouillard: 3, objets: { elan: 5, boule: 2, phoque: 1, ventFace: 1 } },
+  "6-8": { nom: "Les Lagopèdes", decor: "lagopedes", brouillard: 2, objets: { elan: 5, boule: 2, pont: 1, flaque: 1, poudre: 1 } },
+  "6-9": { nom: "L'Arête", decor: "arete", brouillard: 2, objets: { elan: 6, boule: 2, phoque: 2, ventDos: 1, ventFace: 1 } },
+  "6-10": { nom: "Le Sommet", decor: "sommet6", brouillard: 3, objets: { elan: 6, boule: 3, pont: 2, phoque: 1, glace: 1 } },
+};
+for (let i = 1; i <= 10; i++) {
+  const id = `6-${i}`, p5 = PREMIERS[`5-${i}`];
+  PREMIERS[id] = { ...JSON.parse(JSON.stringify(p5)), parcours: { ...JSON.parse(JSON.stringify(p5.parcours)), graine: GRAINES6[id] }, ...IDENTITES6[id] };
+}
 const MONDES = {
   1: {
     de: { long: 1300, vmax: 1600, marge: 9, elan: { bosses: 3, relief: [110, 780, 800] }, glisse: { relief: [130, 800, 850] },
@@ -211,12 +231,12 @@ const MONDES = {
       saut: { vitesse: 0.78, decollage: 1.35, tolerance: 0.94, eau: 1, recup: 1, vol: [1800, 2600] }, poissons: { bleu: 0.5, or: 0.2 } },
   },
 };
-const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4 };
+const CIEL = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 };
 
-/** Tous les plans : { "1-1": plan, …, "5-10": plan, test: plan }. */
+/** Tous les plans : { "1-1": plan, …, "6-10": plan, test: plan }. */
 export function plans() {
   const L = {};
-  for (const m of [1, 2, 3, 4, 5]) {
+  for (const m of [1, 2, 3, 4, 5, 6]) {
     const debut = m === 1 ? 4 : 1;
     for (let i = 1; i <= 10; i++) {
       const id = `${m}-${i}`;

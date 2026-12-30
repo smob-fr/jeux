@@ -1,7 +1,7 @@
 # Pingo Glisse : notes pour Claude Code
 
 **Prototype.** Un pingouin glisse sur des collines enneigées ; la banquise fond derrière lui et finit
-par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (5 mondes de
+par le rattraper. Deux modes : **Sans fin** (aller le plus loin possible) et **Aventure** (6 mondes de
 10 niveaux, arriver à l'igloo avant la fonte, 1 à 3 étoiles selon les poissons, puis selon le défi de Plume). Lis d'abord le
 `CLAUDE.md` de la racine (stack, kit, monétisation, conventions).
 
@@ -18,8 +18,8 @@ Depuis `jeux/pingo/` :
 npm run build      # installe le kit dans kit/, puis copie index.html, moteur.js, niveaux-construits.js et le kit dans www/
 npm run serve      # build, puis http://localhost:8080
 npm test           # build, niveaux construits à jour, vérification des niveaux, test de bout en bout (~1 min 30)
-npm run niveaux    # tableau des 50 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
-npm run construire # reconstruit les 50 niveaux et le niveau test (niveaux-construits.js, ~2 min)
+npm run niveaux    # tableau des 60 niveaux : parcours parfait, sauts, crevasses, pente max, robots simples
+npm run construire # reconstruit les 60 niveaux et le niveau test (niveaux-construits.js, ~2 min)
 npm run construire -- 1-3 2-5   # seulement ces niveaux (DEBUG=1 pour le détail)
 ```
 
@@ -433,6 +433,42 @@ Demande du propriétaire (« Maquette monde 5 », puis « Ok développe ») : en
   partout (31,7 à 37,2 s, au plus 1,4 s de retard sur le parcours parfait, pour 2 à 2,5 s de marge). Les joueurs avec 0,1 / 0,2 s
   de retard au sol tombent dans 0 à 3 ponts ou sur un phoque et sont rattrapés partout (entre 10 et 33 s).
 
+### Monde 6 : les Hauts Sommets, brouillard et boules de neige (0.37.0)
+
+Demande du propriétaire (« Maquette monde 6 », puis « Pas forcément un niveau plus dur que le 5, on peut garder la difficulté
+du 5 mais avec des variantes d'obstacles », puis « Ok développe »).
+- **Même difficulté que le monde 5** : chaque 6-i reprend le plan du 5-i (relief, vitesse, marge 2,5 → 2 s, défi de Plume),
+  avec un autre tirage (`GRAINES6`, choisi comme au monde 5 ; aux 6-1 et 6-5, le premier laissait le bon joueur 3 à 5 s
+  derrière : remplacés, 7389 et 7390). Ponts, phoques, flaques, rafales et objets reviennent, 2 à 4 obstacles par niveau.
+- **Brouillard** (`plan.brouillard` nappes → `niveau.brouillard`, `[x début, x fin]`, à partir du 6-2) : rien ne change pour
+  la physique. À l'écran (`drawBrouillard` d'`index.html`), une nappe blanche (bords fondus, nuages qui dérivent, sous le
+  bandeau du haut) cache la piste et ses obstacles ; on devine à peine la ligne de la neige (pointillés pâles). Les bosses
+  d'élan dorées, les poissons et Plume restent par-dessus. Le constructeur pose chaque nappe autour d'un obstacle (de 1 100 px
+  avant à 400 px après), réparties sur le niveau, sinon autour d'une bosse d'élan ; 85 à 103 m chacune.
+  Essai écarté : une éclaircie autour de Pingo (elle faisait une bulle bleue dans le brouillard).
+- **Boules de neige** (`r`, `BOULE` du moteur, à partir du 6-5) : quand Pingo approche de la bosse, la boule part du sommet,
+  dévale la descente (de plus en plus vite, traits de vitesse, `Sound.roule`) et s'arrête au fond du creux, là où la physique
+  la compte (de 200 px avant le point bas à 60 px après). Retomber dessus : elle éclate (tas de neige), « Boum ! », vitesse × 0,4.
+  Placées comme les phoques (là où retombent les joueurs imparfaits, jamais le bon joueur ni le parcours parfait).
+- Ciel bleu glacier (`SOMMETS` d'`index.html`), carte bleu glacier. Fiches « Nouveau ! » : brouillard au 6-2, boules au 6-5.
+
+  | Niveau | Nom | Décor (`decor`) | Objets posés | Brouillard |
+  |---|---|---|---|---|
+  | 6-1 | Le Camp de Base | `base` : tentes, fanion | élan 3, pont, phoque | — |
+  | 6-2 | La Mer de Nuages | `nuages` : sommets au-dessus d'une mer de nuages | élan 3, ponts 2 | 2 nappes |
+  | 6-3 | Le Refuge | `refuge` : cabane de bois, fumée, fenêtre allumée | élan 4, phoques 2, flaque, tremplin | 1 |
+  | 6-4 | Les Chèvres des Neiges | `chevres` : chèvres blanches sur les rochers | élan 3 (sur 4), ponts 2, phoque, vent dans le dos | 1 |
+  | 6-5 | Les Boules de Neige | `boules` : bonshommes et tas de boules | élan 2 (sur 4), boules 3 | — |
+  | 6-6 | Le Téléphérique | `telepherique` : câble, cabine rouge qui monte | élan 4 (sur 5), ponts 2, boules 2 | 1 |
+  | 6-7 | Le Col des Brumes | `brumes` : un col, nappes de brume | élan 3 (sur 5), boules 2, phoque, vent de face | 3 |
+  | 6-8 | Les Lagopèdes | `lagopedes` : oiseaux blancs qui picorent | élan 4 (sur 5), boules 2, pont, flaque, poudreuse | 2 |
+  | 6-9 | L'Arête | `arete` : arête en dents de scie | élan 5 (sur 6), boules 2, phoques 2, vents | 2 |
+  | 6-10 | Le Sommet | `sommet6` : grand sommet, fanion, manchots qui fêtent | élan 3 (sur 6), ponts 2, phoque, boule (sur 3), glace | 3 |
+
+- Mesures (Médium) : le bon joueur prend toutes les bosses d'élan posées, ne touche aucun obstacle et arrive partout (32,5 à
+  36,5 s, au plus 1 s de retard sur le parcours parfait). Les joueurs avec 0,1 / 0,2 s de retard au sol tombent dans 0 ou 1
+  obstacle et sont rattrapés partout (11 à 30 s), comme au monde 5.
+
 ### Arrivée dans l'igloo (0.29.0)
 
 Retour du propriétaire : « on a l'impression qu'il glisse à côté, pas dedans », puis, sur un premier essai (porte
@@ -601,10 +637,11 @@ du pingouin parfait. Le pingouin parfait de ces niveaux pique en l'air (`auSol: 
 | 3-1 → 3-10 | **parcours** réguliers avec de grandes descentes, un peu plus grands (voir « Monde 3 »), ~3 300 → 3 900 m, vitesse [2 050, 2 200] → [2 150, 2 300] | par-dessus 4 à 5 bosses | non (flaques d'eau, rafales) | 5 → 4 s (après Plume) |
 | 4-1 → 4-10 | **parcours** comme au monde 3, un peu plus grands (voir « Monde 4 »), ~3 500 → 4 100 m, vitesse [2 150, 2 300] → [2 250, 2 400] | par-dessus 4 à 5 bosses | non (bosses d'élan, grandes flaques, rafales) | 3 → 2,5 s (après Plume, qui prend les bosses d'élan) |
 | 5-1 → 5-10 | **parcours** comme au monde 4, un peu plus grands (voir « Monde 5 »), ~3 650 → 4 250 m, vitesse [2 250, 2 400] → [2 350, 2 500] | par-dessus 4 à 5 bosses | non (ponts de neige fragiles, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
+| 6-1 → 6-10 | **parcours** identiques au monde 5 (voir « Monde 6 »), autres tirages | par-dessus 4 à 5 bosses | non (brouillard, boules de neige, ponts, phoques, bosses d'élan) | 2,5 → 2 s (après Plume) |
 
 Aides et fiches (`EXTRAS` du moteur) : tutoriel guidé et pas de banquise au 1-1, banquise au 1-2,
 poisson bleu au 1-3 (les bulles « Appuie ! / Lâche ! » du 1-2 et « Touche : salto ! » du 1-3 sont retirées
-depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
+depuis le 12/12, à la demande du propriétaire), défi de Plume au 1-4, poisson d'or au 1-5, grandes descentes et plaque de glace au 2-1, tremplin de glace au 2-4, poudreuse au 2-6 (0.31.0 ; plus de crevasse au monde 2 depuis 0.28.0), flaques d'eau au 3-2, vent dans le dos au 3-4, vent de face au 3-6 (0.33.0), bosses d'élan au 4-1, grandes flaques au 4-2 (0.34.0), ponts de neige au 5-2, phoques au 5-5 (0.35.0), brouillard au 6-2, boules de neige au 6-5 (0.37.0). **Étoiles** : 1 à l'arrivée, 2 avec 30 % de la valeur des poissons, 3
 avec 60 % (`SEUILS`) ; à partir du 1-4, la 3ᵉ s'obtient en arrivant avant Plume (voir « Défi de Plume »). Déblocage : le niveau suivant quand le précédent est fini ; un monde quand le 10
 du précédent est fini.
 
@@ -615,7 +652,7 @@ Plume qui arrive au bout à partir du 1-4 ; aucune pente au-dessus de 1,1 ; le r
 `bon` (règles simples, ce que disent les bulles) finit les 5 premiers niveaux, sans « Boum » au 1-1 ; à
 partir du 1-2, ne rien faire ne suffit pas ; au moins 20 poissons ; sans fin : aucun « Boum » du
 débutant sur les 300 premiers mètres. Repère : le robot `bon` finit presque tout le monde 1, le début
-du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et le monde 5.
+du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relief « parcours », plus de crevasses), tout le monde 4 et les mondes 5 et 6.
 
 ### Interface (`index.html`)
 
@@ -630,7 +667,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.36.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.37.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
@@ -693,7 +730,7 @@ montrées ; `vus.tuto` : tutoriel guidé fini). Sans le kit (`index.html` ouvert
 
 ## État d'avancement
 
-- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 5 mondes, 50 niveaux avec
+- Accueil (Aventure, Sans fin, comment jouer, son, statistiques), carte des 6 mondes, 60 niveaux avec
   leur parcours parfait, tremplins, étoiles, fiches « Nouveau ! », pause, écrans de fin.
 - Kit : sauvegarde et statistiques (`session_start`, `run_*` en sans fin, `level_*` en aventure).
 - Pas encore de pubs, de boutique, de vibrations, de musique, ni de réglages complets (seulement le son).
