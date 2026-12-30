@@ -1332,11 +1332,13 @@ body.puzzle .level-chip {
 .pause-card { gap: 12px; }
 .pause-card h2 { font-size: 38px; }
 .pause-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pause-grid .btn { flex-direction: column; gap: 6px; min-height: 74px; font-size: 15px; border-radius: 20px; }
+#pause { grid-template-columns: minmax(0, 1fr); } /* la fenêtre ne s'élargit jamais au-delà de l'écran */
+.pause-grid .btn { padding-left: 6px; padding-right: 6px; flex-direction: column; gap: 6px; min-height: 74px; font-size: 15px; border-radius: 20px; }
 .pause-grid .btn svg { width: 24px; height: 24px; }
-.pause-snd { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }
-.pause-snd .icon-btn { width: auto; padding: 0 14px; border-radius: 999px; gap: 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 800; color: var(--ink); }
-.pause-snd .snd-btn.off::after { left: 10px; }
+.pause-snd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
+.pause-snd .icon-btn { box-sizing: border-box; width: 100%; height: 58px; padding: 0 4px; border-radius: 18px; gap: 4px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: var(--ink); }
+.pause-snd .icon-btn svg { flex: none; }
+.pause-snd .snd-btn.off::after { left: calc(50% - 14px); top: 17px; }
 
 /* ---------- défi du jour ---------- */
 body.daily {
