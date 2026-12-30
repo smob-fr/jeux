@@ -6,7 +6,7 @@ import JEU from "../kit/jeu.js";
 import {
   configurer, Ads, Store, Stats, Notify, rappelsStandard, ICONS,
   creerSauvegarde, creerVies, creerInventaire, creerCadeau, aujourdhui,
-  fenetre, Ecrans, Boutique, Avis, ouvrirReglages, appliquerReglages, proposerRappels, Tutoriel,
+  fenetre, Ecrans, Boutique, Avis, ouvrirReglages, appliquerReglages, proposerRappels, Tutoriel, estNatif,
 } from "../kit/index.js";
 
 configurer(JEU);
@@ -30,8 +30,12 @@ const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
 /* ====================================================================== */
 // Les noms des champs ne changent jamais : les joueurs gardent leur progression.
 const BOOSTER_START = { hammer: 3, bomb: 2, star: 1, shuffle: 2, moves: 1 };
+// Mode test (demande du propriétaire, 30/12/2026) : version web ouverte avec « ?tous » à la fin de l'adresse.
+// Tous les niveaux ouverts, vies illimitées, bouton « Niveau au hasard », pas de statistiques. Sauvegarde à
+// part (melopop.test.v1) : la vraie progression ne bouge pas. Jamais dans l'appli native.
+const MODE_TEST = !estNatif() && new URLSearchParams(location.search).has("tous");
 const sauvegarde = creerSauvegarde({
-  cle: "melopop.v1",
+  cle: MODE_TEST ? "melopop.test.v1" : "melopop.v1",
   defauts: () => ({
     unlocked: 1, stars: {}, best: {}, lives: 5, livesTs: Date.now(),
     sound: true, music: true, haptics: true, boosters: { ...BOOSTER_START },
@@ -43,6 +47,7 @@ const sauvegarde = creerSauvegarde({
   completer: (d) => { d.intros = d.intros || {}; d.bought = d.bought || {}; },
 });
 const save = sauvegarde.data;
+if (MODE_TEST) Object.assign(save, { unlocked: LEVEL_COUNT, tutorialDone: true, boosterTutoDone: true, notif: false, stats: false, lives: 5 });
 const persist = () => sauvegarde.enregistrer();
 const vies = creerVies(save, { enregistrer: persist });
 const inventaire = creerInventaire(save, { depart: BOOSTER_START, enregistrer: persist });
@@ -1640,8 +1645,8 @@ function onOutOfMoves() {
   });
 }
 
-const refreshLives = () => vies.rafraichir();
-const loseLife = () => vies.perdre();
+const refreshLives = () => (MODE_TEST ? (save.lives = 5) : vies.rafraichir());
+const loseLife = () => (MODE_TEST ? null : vies.perdre());
 const nextLifeIn = () => vies.prochaineDans();
 
 function onLose() {
@@ -1967,6 +1972,12 @@ async function boot() {
   $("#gift-btn").onclick = openGift;
   $("#map-settings").onclick = () => { Sound.tap(); openSettings(); };
   $("#map-back").onclick = () => { Sound.tap(); openHome(); };
+  if (MODE_TEST) {
+    const h = $("#map-hasard");
+    h.hidden = false;
+    h.onclick = () => { Sound.tap(); levelCard(60 + Math.floor(Math.random() * (LEVEL_COUNT - 60))); };
+    $("#home-version").textContent += " · mode test : tous les niveaux";
+  }
   $("#help-back").onclick = () => { Sound.tap(); closeHelp(); };
   $("#pause").onclick = pause;
   document.querySelectorAll(".lives-btn").forEach((b) => (b.onclick = () => { Sound.tap(); refreshLives(); showNoLives(); }));

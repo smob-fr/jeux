@@ -305,6 +305,30 @@ const TESTS = [
     },
   },
   {
+    nom: "Mode test (?tous) : tous les niveaux ouverts, niveau au hasard, vraie sauvegarde intacte",
+    save: { ...DEJA_JOUE, unlocked: 3, lives: 1 },
+    async run(page) {
+      await accueil(page);
+      await clic(page, "#play");
+      await page.waitForSelector("#map.active");
+      verifier(await page.locator("#map-hasard").isHidden(), "pas de bouton « Niveau au hasard » sans ?tous");
+      await page.goto(page.url().split("#")[0] + "?tous");
+      await accueil(page);
+      verifier((await page.textContent("#home-version")).includes("mode test"), "« mode test » attendu sous la version");
+      await clic(page, "#play");
+      await page.waitForSelector("#map.active");
+      verifier(await page.locator('.node.locked').count() === 0, "aucun niveau fermé en mode test");
+      await clic(page, "#map-hasard");
+      await fenetre(page);
+      const titre = await page.textContent("#kit-fenetre-boite h2");
+      const n = +titre.replace(/\D/g, "");
+      verifier(n >= 61 && n <= 500, `niveau 61 à 500 attendu, vu « ${titre} »`);
+      const vraie = await lireSauvegarde(page);
+      verifier(vraie.unlocked === 3 && vraie.lives === 1, `vraie sauvegarde modifiée : ${JSON.stringify({ u: vraie.unlocked, l: vraie.lives })}`);
+      return `${titre} ouvert au hasard ; vraie sauvegarde : niveau 3, 1 vie`;
+    },
+  },
+  {
     nom: "Vies : 1 vie revient toutes les 20 minutes",
     save: { ...DEJA_JOUE, lives: 2, livesTs: Date.now() - 41 * 60e3 },
     async run(page) {
