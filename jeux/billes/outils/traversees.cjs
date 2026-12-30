@@ -24,6 +24,7 @@ function traversees(niveau, pieces) {
       if (Math.abs(b.x - x) > 1.3 || Math.abs(b.y - y) > 1.3) continue;
       if (typeof f === "object") {
         if (f.type === "tremplin") noter("tremplin", k, T.pente(b, x, y, f.d, .4, -.05, .02));
+        else if (f.type === "mur") noter("mur", k, T.plaque(b, x, y));
         else if (f.type === "bascule") noter("bascule", k, T.pente(b, x, y, vue.bascule(k)));
         else if (!vue.cassee(k)) noter(f.type, k, T.pente(b, x, y, f.d));
       } else if (f === "#") noter("bloc", k, T.plaque(b, x, y));
@@ -60,7 +61,7 @@ function posesAuHasard(niveau, combien, graine) {
       if (hasard() < .5 || prises.has(k)) do k = libres[Math.floor(hasard() * libres.length)]; while (prises.has(k));
       prises.add(k);
       const [x, y] = k.split(",").map(Number);
-      return { x, y, type: s.type, d: hasard() < .5 ? 1 : -1 };
+      return { x, y, type: s.type, d: hasard() < .5 || s.type === "mur" ? 1 : -1 };
     });
   });
 }
@@ -94,7 +95,7 @@ function rencontres(parPaire = 60, graine = 20281228) {
     if (hasard() < .5) n.plomb = B.COULEURS[ent(3)];
     if (B.tuyaux(n).corps.size && [...B.tuyaux(n).corps].some((c) => f[c])) continue;
     const libres = B.casesLibres(n).sort(() => hasard() - .5).slice(0, 7);
-    for (const [a, b] of libres) pieces.push({ x: a, y: b, type: B.TYPES[ent(4)], d: hasard() < .5 ? 1 : -1 });
+    for (const [a, b] of libres) pieces.push({ x: a, y: b, type: B.TYPES[ent(5)], d: hasard() < .5 ? 1 : -1 });
     essais++;
     for (const t of traversees(n, pieces)) { const c = `${v} près de ${w} : ${t.piece}`; if (!(pires.get(c)?.de >= t.de)) pires.set(c, { paire: c, ...t, niveau: n, pieces }); }
   }

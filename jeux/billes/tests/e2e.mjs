@@ -154,7 +154,7 @@ ok(await p.isVisible("#kit-fenetre.open") && (await p.textContent("#kit-fenetre"
 await fermerFiches();
 await p.click("#retour");
 // nouveautés du 21/12, du 24/12 et d'après le 100 (aiguillage, deux cadenas, un seul passage, portillon) : mur de portes, ouvrir pour l'autre, piège, tout est posé, rampe de verre, boutons de couleur, inverseur
-const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon", "levier", "canon", "choix", "coulisse", "reparer", "plomb"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
+const nouveautes = ["mur", "ouvrir", "piege", "orienter", "verre", "boutons", "inverseur", "aiguillage", "deuxcoups", "unpassage", "portillon", "levier", "canon", "anticanon", "choix", "coulisse", "reparer", "plomb"].map((f) => NIVEAUX.findIndex((n) => n.fiches.includes(f)));
 const sortes = [27, 19, 23, 35, 47, 59, 71, 74, ...nouveautes, NIVEAUX.findIndex((n) => n.poses && !n.fiches.length && !n.chrono), NIVEAUX.findIndex((n) => n.classe === "x"), NIVEAUX.findIndex((n) => n.repare === 2), NIVEAUX.findIndex((n, i) => i > 200 && n.classe === "defi"), NIVEAUX.findIndex((n, i) => i > 40 && n.classe === "d"), NIVEAUX.length - 1].filter((i, j, t) => i >= 0 && t.indexOf(i) === j);
 for (const i of sortes) {
   const n = NIVEAUX[i];
@@ -165,6 +165,19 @@ for (const i of sortes) {
   ok((await resultat()) === "Bravo !", `niveau ${i + 1} (${n.classe}, ${n.l}×${n.h}${n.verte ? ", 3 billes" : ""}) réussi avec sa solution`);
   await p.click("#r-accueil");
   await p.waitForSelector("#accueil:not([hidden])");
+}
+// le mur : un toucher le retire ; une rampe à sa place n'arrête pas le tir
+{
+  const i = NIVEAUX.findIndex((n) => n.fiches.includes("anticanon")), n = NIVEAUX[i], m = n.solution.find((s) => s.type === "mur");
+  const nb = () => p.evaluate(() => __billes.pieces.length);
+  await p.evaluate((i) => __billes.ouvrir(i), i); await fermerFiches();
+  await p.click("#stock [data-type=mur]"); await toucher(m.x, m.y);
+  const pose = await nb(); await toucher(m.x, m.y);
+  ok(pose === 1 && (await nb()) === 0, "le mur se pose, et un toucher le retire");
+  await p.click("#stock [data-type=rampe]"); await toucher(m.x, m.y);
+  await p.click("#lacher"); await resultat();
+  ok((await p.textContent("#r-texte")).includes("arrête un tir"), "canon : une rampe n'arrête pas le tir, et le jeu le dit");
+  await p.click("#r-accueil"); await p.waitForSelector("#accueil:not([hidden])");
 }
 // à toi l'ordre : l'ordre de départ rate, l'indice donne le bon ; répare la machine : pas plus de réparations que permis
 {

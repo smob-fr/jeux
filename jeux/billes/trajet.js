@@ -83,6 +83,7 @@
       leviers: etats.leviers.filter((quand) => quand <= t).length,
       penche: etats.leviers.reduce((s, quand) => s * (1 - 2 * part(quand, .12)), 1),          // 1 : sens de départ, -1 : retourné
       tir: (c) => { const u = etats.tirs.filter((a) => a.c === c && a.t <= t).at(-1); return u ? t - u.t : 9; },
+      choc: (c) => { const u = etats.chocs.filter((a) => a.c === c && a.t <= t).at(-1); return u ? t - u.t : 9; },
       brise: (c) => (t >= etats.brises[c] ? t - etats.brises[c] : -1),
       bloc: (j, x0) => etats.glisses.filter((g) => g.j === j && g.t <= t).reduce((x, g) => {
         const im = g.siennes.filter((im) => im.t <= t).at(-1), touche = im ? g.d * (im.p.x - g.x) + .72 : 0;
@@ -122,8 +123,9 @@
       if (b.y < 0) return [b.x, -1.05];
       if (b.fini) return [b.x, n.h - .03];
       if (b.arret) {
+        if (b.arret === "tir") return [b.x + b.contre * .27, b.y];   // coincée contre la pièce, dans sa propre case
         if (b.contre) return [b.x + b.contre * .28, b.y - .22];                // sur la rampe, contre l'obstacle
-        if (b.arret === "bloc" || b.arret === "fissure" || b.arret === "canon") return [b.x, b.y + .29];                       // posée sur la plaque
+        if (b.arret === "bloc" || b.arret === "brique" || b.arret === "fissure" || b.arret === "canon") return [b.x, b.y + .29];                       // posée sur la plaque
         if (b.arret === "trappe") return [b.x, b.y + .29];
         if (b.arret === "porte") return [b.x, b.y + .65];                       // posée sur la barrière
         if (b.arret === "tuyau") return [b.x, b.y + .43];
@@ -138,7 +140,7 @@
       if ("rbv".includes(n.fixes[B.cle(b.x, b.y)] || "#") && E[k].billes.some((q) => q.arret === "porte" && q.x === b.x && q.y === b.y - 1)) return [b.x, b.y + .17];
       return d ? [b.x - .1 * d, b.y - .33] : [b.x, b.y];                       // arrivée sur le haut d'une pente
     };
-    const images = [], fins = [];
+    const images = [], fins = [], chocs = [];
     let t = 0, avant = -1;
     for (let k = 0; k < E.length - 1; k++) {
       const i = E[k].billes.findIndex((a, j) => { const z = E[k + 1].billes[j]; return a.x !== z.x || a.y !== z.y || a.arret !== z.arret || a.fini !== z.fini; });
@@ -148,11 +150,13 @@
       const a = E[k].billes[i], z = E[k + 1].billes[i], depart = ou[i], [zx, zy] = point(k + 1, i);
       const pts = [[depart.x, depart.y]];
       const fa = a.y >= 0 ? n.fixes[B.cle(a.x, a.y)] || "" : "", d = Math.sign(z.x - a.x);
-      const canon = "Cc".includes(fa || "#"), vol = canon || (a.y >= 0 && z.y === a.y && z.x !== a.x && !z.arret && images.vol === i);
+      const canon = "Cc".includes(fa || "#"), vol = canon || (a.y >= 0 && z.y === a.y && z.x !== a.x && !z.arret && images.vol === i) || z.arret === "tir";
       if (canon && !z.arret) { t += .35 / VITESSE; images.push({ t, i, p: depart }); }                       // la mèche, puis le tir
       images.vol = vol ? i : -1;
       const saut = a.y >= 0 && poses.some((p) => p.x === a.x && p.y === a.y && p.type === "tremplin");
-      if (vol || (fa[0] === "E" && z.arret)) pts.push([zx, zy]);                // sortie du tuyau prise : elle reste à l'entrée
+      const apres = E[k + 2] && E[k + 2].billes[i], bute = vol && !z.arret && apres && apres.x === z.x && !"<>".includes(n.fixes[B.cle(z.x, z.y)] || "#") && !E[k].billes.some((q, j) => j !== i && !q.fini && q.y === z.y && Math.abs(q.x - z.x) === 1);   // fin du vol : elle va jusqu'à toucher l'obstacle
+      if (bute) { const D = d || (fa === "C" ? 1 : -1); pts.push([zx + .25 * D, zy], [zx + .1 * D, zy + .03]); }
+      else if (vol || (fa[0] === "E" && z.arret)) pts.push([zx, zy]);                // sortie du tuyau prise : elle reste à l'entrée
       else if (fa[0] === "E") {                              // dans le tuyau, jusqu'à l'autre bout
         for (const [x, y] of B.tuyaux(n).t[fa[1]].route) pts.push([x, y]);
         pts.push([zx, zy]);
@@ -182,12 +186,13 @@
           t += .8 * Math.hypot(dx, dy) / Math.sqrt(vol ? 30 : 1.2 + 3 * Math.max(0, y + 1)) / VITESSE;
           p = { x, y, cote, angle: p.angle + (dx + cote * Math.abs(dy) * .35) / .25 };
           images.push({ t, i, p });
+          if ((bute && s === 1 && m === morceaux) || (z.arret === "tir" && s === pts.length - 1 && m === morceaux)) chocs.push({ c: B.cle(z.x + (d || z.contre || (fa === "C" ? 1 : -1)), z.y), t, d: d || z.contre });
         }
       }
       ou[i] = p;
       fins.push(Math.max(t, t0 + .001));
     }
-    const etats = changements(n, r, poses, images, fins);
+    const etats = changements(n, r, poses, images, fins); etats.chocs = chocs;
     return {
       duree: t,
       etats,

@@ -16,6 +16,9 @@ const MECANISMES = {
 /** Combien de fois chacun revient dans la pioche (les plus récents un peu plus). */
 const POIDS = { bouton: 3, orange: 2, cadenas: 2, aiguillage: 3, passage: 3, portillon: 3, visse: 2, porte: 2, inverseur: 3, tapis: 2, tuyau: 2, mur: 2, levier: 4, canon: 4, coulisse: 4, plomb: 5 };
 const DEPUIS = { levier: 201, canon: 231, coulisse: 291, plomb: 361 };
+/** Le mur (Sébastien, 30/12 : seul un mur arrête un tir) : ces niveaux comptaient sur une rampe face au canon. Le premier l'explique. */
+const AVEC_MUR = { 234: { mecanismes: ["canon", "portillon"], pieces: [3, 3], chance: [.25, .8], fiches: ["anticanon"] }, 296: { mecanismes: ["canon", "aiguillage"] },
+  314: { mecanismes: ["canon", "inverseur"] }, 319: { mecanismes: ["canon", "aiguillage"], billes: [3] } };
 const PERMUTATIONS = [["rouge", "bleue", "verte"], ["rouge", "verte", "bleue"], ["bleue", "rouge", "verte"], ["bleue", "verte", "rouge"], ["verte", "rouge", "bleue"], ["verte", "bleue", "rouge"]];
 
 /** Contre la montre : environ 1 niveau sur 10, faciles, jamais à côté d'un défi. */
@@ -84,6 +87,7 @@ function plan() {
   }
   for (const n in CHOISIS) p[n].mecanismes = CHOISIS[n];
   for (const n of [300, 400]) p[n].chaine = 2;
+  for (const n in AVEC_MUR) Object.assign(p[n], { mur: true }, AVEC_MUR[n]);
   return p;
 }
 
@@ -124,10 +128,16 @@ function construire(spec, r) {
   if (r() < .3) types[1] = r.choix(["verre", "bascule"]);
   if (spec.sorte === "pose") types[2] = "bascule";
   const reste = spec.fiches.length ? types.fill("rampe") : r.melange(types), pieces = [], vides = [], part = k / (nb * h * .75);
+  let mur = !!spec.mur;                                  // il se pose dans la ligne de tir, à la place d'une rampe
+  if (mur) reste.splice(Math.max(0, reste.indexOf("rampe")), 1);
   for (let e = 0; e < 40 + l * h; e++) {
-    const s = { vides: new Set(vides), libre: true, billes: 0, fait: 0 }, q = B.simuler(n, pieces, true, s);
+    const s = { vides: new Set(vides), libre: true, billes: 0, fait: 0, mur }, q = B.simuler(n, pieces, true, s);
     if (q.perdu) return null;
-    if (!q.question) return reste.length || aMettre.length ? null : { niveau: n, pieces };
+    if (!q.question) return mur || reste.length || aMettre.length ? null : { niveau: n, pieces };
+    if (q.vol) {
+      if (r() < .35) { mur = false; pieces.push({ x: q.question[0], y: q.question[1], type: "mur", d: 1 }); } else vides.push(B.cle(...q.question));
+      continue;
+    }
     const [x, y] = q.question, c = B.cle(x, y), bille = (n.ordre || B.COULEURS)[s.fait];
     if (aMettre.length && y > 0 && r() < .3) {
       const pose = Object.values(f), v = r.choix(aMettre);
@@ -192,7 +202,7 @@ function toutSert(n) {
   if (variantes(n).some(([, m]) => possible(m))) return false;
   const vus = new Set(B.simuler(n, n.solution).etapes.flatMap((e) => e.billes).map((b) => B.cle(b.x, b.y))), tapis = Object.keys(n.fixes).filter((c) => "<>".includes(n.fixes[c]));
   if (tapis.length && !tapis.some((c) => vus.has(c))) return false;
-  return ["bascule", "tremplin", "verre"].every((t) => !n.stock[t] || !possible(n, { ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] }));
+  return ["bascule", "tremplin", "verre", "mur"].every((t) => !n.stock[t] || !possible(n, { ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] }));
 }
 /** Ce qui se lirait mal : une bille tirée par le canon qui survole autre chose que du vide, ou un tir d'une seule case. */
 function volClair(n, pieces) {
@@ -262,6 +272,7 @@ function essai(spec, num, r) {
   if (!gagne(n, pieces)) return null;
   if (pieces.some((_, i) => gagne(n, pieces.filter((_, j) => j !== i)))) return null;          // chaque pièce sert
   if (variantes(n).some(([, m]) => gagne(m, pieces)) || !volClair(n, pieces)) return null;       // chaque élément aussi
+  if (spec.mur && Object.entries(n.fixes).some(([c, v]) => "Cc".includes(v) && +c.split(",")[1] >= n.h / 2)) return null;   // on voit la bille tomber devant le mur
   if (spec.chaine && maillons(n, pieces) < spec.chaine) return null;
   if (n.choix && gagne({ ...n, ordre: PERMUTATIONS[0] }, pieces)) return null;
   // une bille au plus trouve son trou toute seule ; aucune dans un défi

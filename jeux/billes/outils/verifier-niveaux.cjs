@@ -59,6 +59,7 @@ const verifier = (n, i) => {
   const sans = (t) => ({ ...n.stock, [t]: 0, rampe: (n.stock.rampe || 0) + n.stock[t] });
   if (n.stock.bascule && gagnable(n, sans("bascule"))) pb.push("la bascule n'est pas nécessaire");
   if (n.stock.tremplin && gagnable(n, sans("tremplin"))) pb.push("le tremplin n'est pas nécessaire");
+  if (n.stock.mur && gagnable(n, sans("mur"))) pb.push("le mur n'est pas nécessaire");
   if (n.stock.verre && gagnable(n, sans("verre"))) pb.push("la rampe de verre n'est pas nécessaire");
   // un bouton (violet O, orange P) ou un inverseur (I) sert : sans lui, plus de solution
   const sansFixe = (o) => ({ ...n, fixes: Object.fromEntries(Object.entries(n.fixes).filter(([, v]) => v !== o)) });
@@ -128,7 +129,7 @@ const vues = new Set();
 const ELEMENTS = { "D": "fixe", "G": "fixe", "O": "bouton", "r": "porte", "b": "porte", "v": "porte", ">": "tapis", "<": "tapis", "E1": "tuyau",
   "P": "boutons", "Q": "boutons", "I": "inverseur", "A": "aiguillage", "a": "aiguillage", "K": "deuxcoups", "U": "unpassage", "W": "portillon", "M": "portillon",
   "L": "levier", "J": "levier", "j": "levier", "C": "canon", "c": "canon", "R": "coulisse", "F": "plomb" };
-const FICHE_PIECE = {};
+const FICHE_PIECE = { mur: "anticanon" };   // « mur » est déjà la fiche du mur de portes
 NIVEAUX.forEach((n, i) => {
   const ici = new Set([...Object.values(n.fixes).map((v) => ELEMENTS[v]), ...Object.keys(n.stock).filter((t) => t !== "rampe").map((t) => FICHE_PIECE[t] || t),
     ...(n.poses || []).map((p) => p.type).filter((t) => t !== "rampe"), n.poses && (n.repare ? "reparer" : "orienter"), n.choix && "choix", n.verte && "verte", n.bleue && "ordre"].filter(Boolean));
@@ -192,7 +193,9 @@ for (const [nom, obtenu, attendu] of [
   ["levier : il retourne les rampes rayées pour la bille suivante", trajetDe({ fixes: { "0,1": "L", "3,2": "J" }, rouge: { depart: 0, arrivee: 0 }, bleue: { depart: 3, arrivee: 2 } }).split(" ").at(-1), "0,5|2,5"],
   ["rampe à levier : sans levier touché, elle garde son sens", trajetDe({ fixes: { "0,1": "L", "3,2": "J" }, bleue: { depart: 3, arrivee: 4 } }).split(" ").at(-1), "4,5"],
   ["canon : tout droit jusqu'à l'obstacle, puis chute", trajetDe({ fixes: { "0,1": "C", "3,1": "#" }, rouge: { depart: 0, arrivee: 2 } }), "0,-1 0,0 0,1 1,1 2,1 2,2 2,3 2,4 2,5"],
-  ["canon : une pièce du joueur l'arrête aussi", trajetDe({ fixes: { "0,1": "C" }, rouge: { depart: 0, arrivee: 3 } }, [{ x: 2, y: 1, type: "rampe", d: 1 }]), "0,-1 0,0 0,1 1,1 1,2 1,3 1,4 1,5"],
+  ["canon : le mur du joueur l'arrête, la bille tombe devant", trajetDe({ fixes: { "0,1": "C" }, rouge: { depart: 0, arrivee: 3 } }, [{ x: 2, y: 1, type: "mur", d: 1 }]), "0,-1 0,0 0,1 1,1 1,2 1,3 1,4 1,5"],
+  ["canon : une rampe n'arrête pas le tir, la bille s'y coince", trajetDe({ fixes: { "0,1": "C" }, rouge: { depart: 0, arrivee: 3 } }, [{ x: 2, y: 1, type: "rampe", d: 1 }]), "0,-1 0,0 0,1 1,1 1,1!tir"],
+  ["mur : par le dessus, la bille reste posée dessus", trajetDe({ rouge: { depart: 1, arrivee: 1 } }, [{ x: 1, y: 2, type: "mur", d: 1 }]), "1,-1 1,0 1,1 1,1!brique"],
   ["bloc coulissant : poussé d'une case, il y reste", trajetDe({ fixes: { "1,1": "R", "2,1": "=" }, rouge: { depart: 0, arrivee: 1 }, bleue: { depart: 2, arrivee: 2 } }, [{ x: 0, y: 1, type: "rampe", d: 1 }]), "0,-1|2,-1 0,0|2,-1 0,1|2,-1 1,2|2,-1 1,3|2,-1 1,4|2,-1 1,5|2,-1 1,5|2,0 1,5|2,0!bloc"],
   ["bloc coulissant : par le dessus, il ne bouge pas", trajetDe({ fixes: { "1,1": "R", "2,1": "=" }, rouge: { depart: 1, arrivee: 1 } }), "1,-1 1,0 1,0!bloc"],
   ["bille de plomb : elle casse le bloc fissuré, la suivante passe", trajetDe({ fixes: { "1,2": "F" }, plomb: "rouge", rouge: { depart: 1, arrivee: 1 } }).split(" ").at(-1), "1,5"],

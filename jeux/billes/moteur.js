@@ -15,17 +15,19 @@
 //   "W"/"M" portillon : ouvert au départ ; après la première bille, il se rabat en rampe vers la droite / la gauche
 //   (nouveautés après le 100, maquette validée par Sébastien le 25/12)
 // Pièces du joueur : { x, y, type, d: 1 (droite) | -1 (gauche) }, type : "rampe" | "bascule" | "tremplin"
-//   | "verre" (rampe de verre : elle se brise après le passage d'une bille).
+//   | "verre" (rampe de verre : elle se brise après le passage d'une bille)
+//   | "mur" (plein comme un bloc, sans sens : d vaut toujours 1 ; il arrête un tir de canon, Sébastien, 30/12).
 //   (nouveautés après le 200, maquette validée par Sébastien le 28/12)
 //   "L" levier : chaque bille qui passe dessus retourne toutes les rampes à levier "J" (droite) / "j" (gauche)
-//   "C"/"c" canon : la bille y tombe par le haut, il la tire vers la droite / la gauche jusqu'au premier obstacle, puis elle tombe
+//   "C"/"c" canon : la bille y tombe par le haut, il la tire vers la droite / la gauche jusqu'à un
+//   bord, un bloc ou un mur (ou une porte fermée, une bille…), puis elle tombe ; contre une autre pièce, elle reste coincée ("tir")
 //   "R" bloc coulissant, "=" le reste de sa rainure : une bille qui le heurte de côté le pousse d'une case
 //   "F" bloc fissuré : seule la bille de plomb (niveau.plomb) le casse
 //   niveau.ordre : ordre de départ des billes (sinon rouge, bleue, verte) ; niveau.choix : le joueur choisit cet ordre
 (function (racine) {
   "use strict";
   const COULEURS = ["rouge", "bleue", "verte"];
-  const TYPES = ["rampe", "bascule", "tremplin", "verre"];   // la rampe de couleur est retirée (Sébastien, 24/12)
+  const TYPES = ["rampe", "bascule", "tremplin", "verre", "mur"];   // la rampe de couleur est retirée (Sébastien, 24/12)
   const PORTE = { r: "rouge", b: "bleue", v: "verte" };
   const cle = (x, y) => x + "," + y;
 
@@ -58,7 +60,7 @@
    *  cases au-dessus (celle qu'elle survole et celle où elle retombe) doivent être libres, sans pièce ni élément fixe
    *  (sauf une porte ouverte : trappe, ou porte à un seul passage, que la bille traverse et qui se referme derrière elle ;
    *  Sébastien, 27/12, niveau 137).
-   *  sonde (outils/recherche.cjs) : { vides, billes, fait, libre }. La simulation s'arrête à la première case dont on n'a pas
+   *  sonde (outils/recherche.cjs) : { vides, billes, fait, libre, mur } ; mur : il reste un mur à poser, donc on demande aussi pour les cases survolées par un tir. La simulation s'arrête à la première case dont on n'a pas
    *  encore décidé si elle est vide ({ question: [x, y] }), ou dès qu'une bille est perdue ({ perdu: true }). */
   function simuler(niveau, pieces, leger, sonde) {
     const { l, h } = niveau, fixes = niveau.fixes || {};
@@ -94,6 +96,7 @@
         /** Ce qui empêche d'entrer dans une case (ou null). parDessus : la bille arrive d'en haut. */
         const obstacle = (x, y, parDessus, d) => {          // d : la bille arrive de côté, dans ce sens
           const f = fixes[cle(x, y)];
+          if (posees.has(cle(x, y)) && posees.get(cle(x, y)).type === "mur") return "brique";   // le mur du joueur : comme un bloc
           if (blocs.includes(cle(x, y))) return d && coulisse(x + d, y) ? null : "bloc";
           if (f === "F" && !brises.includes(cle(x, y)) && !lourde) return "fissure";
           if ((f === "C" || f === "c") && !parDessus) return "canon";
@@ -120,9 +123,12 @@
         };
         if (ici === "C" || ici === "c") vol = ici === "C" ? 1 : -1;
         if (vol) {                                         // tirée par le canon : tout droit, jusqu'au premier obstacle
-          const nx = b.x + vol, gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y, false, vol) || (voit(cle(nx, b.y)) ? "rampe" : null);
+          const nx = b.x + vol;
+          if (sonde && sonde.mur && nx >= 0 && nx < l && !fixes[cle(nx, b.y)] && !corps.has(cle(nx, b.y)) && !posees.has(cle(nx, b.y)) && !sonde.vides.has(cle(nx, b.y))) return { question: [nx, b.y], vol: true };
+          const gene = nx < 0 || nx >= l ? "mur" : obstacle(nx, b.y, false, vol) || (voit(cle(nx, b.y)) ? "rampe" : null);
           if (!gene) entrer(nx, b.y);
           else if (ici === "C" || ici === "c") b.arret = gene;
+          else if (gene === "rampe") { b.arret = "tir"; b.contre = vol; }   // une rampe n'arrête pas un tir : la bille s'y coince
           else { vol = 0; if (!"<>".includes(ici || "#")) tomber(); }   // un tapis au bout du vol la reçoit
         } else if (ici && ici[0] === "E") {                     // dans le tuyau : elle ressort par l'autre bout
           const [sx, sy] = tubes[ici[1]].sortie;
@@ -186,7 +192,7 @@
       if (simuler(niveau, pose).gagne) solutions.push(pose.map((p) => ({ ...p })));
       for (let i = debut; i < libres.length; i++) for (const type of TYPES) {
         if (!reste[type]) continue;
-        for (const d of [1, -1]) {
+        for (const d of type === "mur" ? [1] : [1, -1]) {
           reste[type]--; pose.push({ x: libres[i][0], y: libres[i][1], type, d });
           essayer(i + 1);
           pose.pop(); reste[type]++;
@@ -229,7 +235,7 @@
         const [x, y] = k.split(",").map(Number);
         for (const type of types) {
           if (!reste[type]) continue;
-          for (const d of [1, -1]) {
+          for (const d of type === "mur" ? [1] : [1, -1]) {
             pose.push({ x, y, type, d });
             const c = cles();
             if (!vus.has(c)) { vus.add(c); reste[type]--; essayer(); reste[type]++; }
