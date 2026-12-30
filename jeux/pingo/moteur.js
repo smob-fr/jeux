@@ -65,7 +65,14 @@ const FROTTE = 0.25, FROTTE_VENTRE = 0.06;
 const PAS_ENTREE = 0.05;    // le pingouin parfait décide d'appuyer ou non toutes les 0,05 s
 const PAS_TRACE = 0.25;     // position du pingouin parfait gardée toutes les 0,25 s
 const RETARD_FONTE = 300;   // la banquise est 300 px derrière la position (retardée) du pingouin parfait
-const ETAT = ["time", "etat", "fishCount", "score", "flips", "boums", "parfaits", "hautsVols"];
+const ETAT = ["time", "etat", "fishCount", "score", "flips", "boums", "parfaits", "hautsVols", "balises", "tBalise"];
+// Sans fin (0.38.0) : des balises sur la piste. La 1re à BALISES.premiere m, puis chaque écart grandit de BALISES.pas m
+// (400, 450, 500…). En passer une fait reculer la banquise de BALISES.repit px de plus que son écart habituel (ce répit fond
+// de BALISES.fond px/s) et elle repart lentement (son accélération recommence à la balise), mais BALISES.plusVite px/s plus
+// vite par balise passée : de plus en plus dur.
+const BALISES = { premiere: 400, pas: 50, repit: 2500, fond: 400, plusVite: 60 };
+/** Position (px) de la balise n (1, 2, 3…) du mode sans fin. */
+const baliseX = (n) => (BALISES.premiere * n + BALISES.pas * (n - 1) * n / 2) * PX_PER_M;
 const SOUS_PAS = 1 / 240;   // pas de calcul des robots et du rejeu (comme le jeu : 4 sous-pas à 60 images/s)   // frottement de la neige par seconde, sans appuyer / en plongeant
 
 /** Poissons : valeur (compte pour les étoiles), rayon de ramassage, fonte repoussée. */
@@ -278,7 +285,7 @@ function creerPartie(opts = {}) {
     tempsParfait: parfait ? parfait.temps : null, eaux, zones, zoneEn,
     etat: "jeu",              // jeu → plouf (rattrapé) ou gagne (arrivé à l'igloo)
     fonte: opts.fonte !== false && !calcul && !opts.rejeu && !essai && !(niveau && niveau.sansBanquise),
-    meltX: trace ? -RETARD_FONTE : F.debut, meltV: F.v0, recul: 0, time: 0,
+    meltX: trace ? -RETARD_FONTE : F.debut, meltV: F.v0, recul: 0, time: 0, balises: 0, repit: 0, tBalise: 0,
     hold: false,
     fishCount: 0, score: 0, flips: 0, boums: 0, parfaits: 0, hautsVols: 0,
     get m() { return Math.floor(Math.max(0, p.x) / PX_PER_M); },
@@ -317,8 +324,13 @@ function creerPartie(opts = {}) {
     },
     restaurer(e) {
       Object.assign(p, e.p);
-      for (let i = 0; i < fishes.length; i++) fishes[i].got = e.got[i];
+      for (let i = 0; i < fishes.length; i++) fishes[i].got = !!e.got[i];
       for (const k of ETAT) g[k] = e[k];
+    },
+    /** Sans fin : repartir d'une balise (état sauvé au passage) ; la banquise repart loin derrière. */
+    repartirBalise(e) {
+      g.restaurer(e); g.etat = "jeu"; g.repit = BALISES.repit; g.tBalise = g.time;
+      g.meltX = p.x - F.ecart - g.repit;
     },
     salto,
     step,
@@ -479,9 +491,15 @@ function creerPartie(opts = {}) {
       g.meltX = Math.max(g.parfaitX(g.time - niveau.marge) - RETARD_FONTE - g.recul, p.x - 3000);
       if (g.meltX >= p.x - 12) { g.etat = "plouf"; on("plouf", {}); return; }
     } else if (g.fonte) {
-      // Sans fin : elle avance de plus en plus vite, mais ne reste jamais trop loin.
-      g.meltV = Math.min(F.max, F.v0 + g.time * F.acc);
-      g.meltX = Math.max(g.meltX + g.meltV * dt, p.x - F.ecart);
+      // Sans fin : elle avance de plus en plus vite, mais ne reste jamais trop loin ; chaque balise la fait reculer
+      if (g.mode === "sansfin") while (p.x >= baliseX(g.balises + 1)) {
+        g.balises++; g.repit = BALISES.repit; g.tBalise = g.time; g.meltX = Math.min(g.meltX, p.x - F.ecart - g.repit);
+        on("balise", { n: g.balises });
+      }
+      g.repit = Math.max(0, g.repit - BALISES.fond * dt);
+      const plus = g.balises * BALISES.plusVite;
+      g.meltV = Math.min(F.max + plus, F.v0 + (g.time - g.tBalise) * F.acc + plus);
+      g.meltX = Math.max(g.meltX + g.meltV * dt, p.x - F.ecart - g.repit);
       if (g.meltX >= p.x - 12) { g.etat = "plouf"; on("plouf", {}); return; }
     } else if (p.x - g.meltX < 300) g.meltX = p.x - 1600;
 
@@ -656,7 +674,7 @@ function etoiles(score, total, defi) {
 
 const Pingo = {
   PX_PER_M, G, DIVE, MIN_SPEED, INDULGENCE, MAX_SPEED, POISSONS, MONDES, NIVEAUX_PAR_MONDE, SEUILS,
-  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE,
+  PAS_ENTREE, PAS_TRACE, SOUS_PAS, EXTRAS, VENT, FLAQUE, ELAN, PONT, PHOQUE, BOULE, BALISES, baliseX,
   aleatoire, creerPartie, niveau, etoiles, rejouer, encoder, decoder, essai: creerEssai, ESSAIS, niveauConstruit, EDITEUR, pointsEditeur, niveauEditeur,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = Pingo;
