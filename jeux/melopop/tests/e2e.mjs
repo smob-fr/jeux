@@ -210,6 +210,101 @@ const TESTS = [
     },
   },
   {
+    nom: "Notes gelées : elles restent à leur place quand le plateau tombe",
+    save: DEJA_JOUE,
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => window.__melopop.startLevel(15)); // niveau 16 : 9 notes gelées en damier
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      const res = await page.evaluate(async () => {
+        const m = window.__melopop;
+        const pos = () => { const p = {}; m.state.grid.forEach((l, r) => l.forEach((t, c) => { if (t && t.gel) p[t.id] = r * 8 + c; })); return p; };
+        const avant = pos();
+        m.rapide(0.03);
+        let deplacees = 0;
+        for (let i = 0; i < 8 && !m.state.ended; i++) {
+          await m.coupRobot();
+          while (m.state.busy) await new Promise((r) => setTimeout(r, 20));
+          const p = pos();
+          for (const id in p) if (avant[id] !== undefined && avant[id] !== p[id]) deplacees++;
+        }
+        return { n: Object.keys(avant).length, deplacees, reste: Object.keys(pos()).length };
+      });
+      verifier(res.n === 9, `9 notes gelées attendues, pas ${res.n}`);
+      verifier(res.deplacees === 0, `${res.deplacees} note(s) gelée(s) ont bougé`);
+      return `8 coups du robot : aucune note gelée n'a bougé (${res.n - res.reste} libérée(s))`;
+    },
+  },
+  {
+    nom: "Nouvelles mécaniques : fiche « Nouveau ! », pièces sur le plateau, quelques coups sans erreur",
+    save: { ...DEJA_JOUE, unlocked: 500 },
+    async run(page) {
+      await accueil(page);
+      const vus = [];
+      const ATTENDU = { 61: ["Boîtes à musique", ".piece-boite"], 81: ["Plateaux en forme", ".cellbg.trou"], 101: ["Clés de sol", ".piece-cle"],
+        131: ["Fausses notes", ".piece-couac"], 161: ["Réveils", ".tile.reveil"], 201: ["Tapis roulants", ".tapis"] };
+      for (const [n, [titre, sel]] of Object.entries(ATTENDU)) {
+        await page.evaluate((i) => { const m = window.__melopop; m.save.lives = 5; m.rapide(0.05); m.startLevel(i); }, n - 1);
+        await fenetre(page);
+        const h = await page.textContent("#kit-fenetre-boite h2");
+        verifier(h === titre, `niveau ${n} : fiche « ${titre} » attendue, vu « ${h} »`);
+        verifier(await page.locator(`#board ${sel}`).count() > 0, `niveau ${n} : ${sel} attendu sur le plateau`);
+        await bouton(page, "close");
+        const fin = await page.evaluate(async () => {
+          const m = window.__melopop;
+          for (let i = 0; i < 5 && !m.state.ended; i++) {
+            await m.coupRobot();
+            while (m.state.busy) await new Promise((r) => setTimeout(r, 20));
+          }
+          return m.state;
+        });
+        verifier(fin.coupsJoues > 0, `niveau ${n} : le robot n'a pas joué`);
+        vus.push(`${n} ${titre} (${fin.objectifs.map((o) => o.id + " " + o.reste).join(", ")})`);
+        await page.evaluate(() => document.getElementById("kit-fenetre")?.classList.remove("open"));
+      }
+      return vus.join(" ; ");
+    },
+  },
+  {
+    nom: "Réveil : à 0, il sonne et la partie s'arrête",
+    save: { ...DEJA_JOUE, unlocked: 500, intros: { ...DEJA_JOUE.intros, reveils: true } },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => window.__melopop.startLevel(160));
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      await page.evaluate(async () => {
+        const m = window.__melopop;
+        // quatre réveils à 1 aux quatre coins : un seul coup ne peut pas tous les arrêter
+        for (const [r, c] of [[0, 0], [0, 7], [7, 0], [7, 7]]) { const t = m.state.grid[r][c]; if (t && !t.kind) t.reveil = 1; }
+        m.rapide(0.05);
+        await m.coupRobot();
+      });
+      await fenetre(page);
+      const h = await page.textContent("#kit-fenetre-boite h2");
+      verifier(h.includes("réveil a sonné"), `fenêtre « Le réveil a sonné ! » attendue, vu « ${h} »`);
+      await bouton(page, "giveup");
+      await fenetre(page);
+      verifier((await page.textContent("#kit-fenetre-boite h2")).includes("échoué"), "« Niveau échoué » attendu");
+      return "réveil sonné → abandon → niveau échoué";
+    },
+  },
+  {
+    nom: "Carte : 500 niveaux, seuls les mondes proches sont dessinés",
+    save: { ...DEJA_JOUE, unlocked: 250 },
+    async run(page) {
+      await accueil(page);
+      await clic(page, "#play");
+      await page.waitForSelector("#map.active");
+      const n = await page.locator(".node").count();
+      verifier(n <= 30, `au plus 30 niveaux dessinés, pas ${n}`);
+      verifier(await page.locator('.node.current[data-level="249"]').count() === 1, "le niveau 250 devrait être le niveau en cours");
+      await page.evaluate(() => { const w = document.getElementById("level-list"); w.scrollTop = w.scrollHeight; });
+      await page.waitForFunction(() => document.querySelector('.node[data-level="0"]'), null, { timeout: 3000 });
+      const bas = await page.textContent(".world-banner b");
+      return `${n} niveaux dessinés autour du 250 ; en bas de la carte : niveau 1, monde « ${bas} »`;
+    },
+  },
+  {
     nom: "Vies : 1 vie revient toutes les 20 minutes",
     save: { ...DEJA_JOUE, lives: 2, livesTs: Date.now() - 41 * 60e3 },
     async run(page) {

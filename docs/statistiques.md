@@ -43,8 +43,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 
 ## Par jeu
 
-- **Mélo Pop** : `level_*` avec `mode: "level"`, `level` (1 à 60), `moves`, `colors`, `goal` (`score`,
-  `collect`, `ice`), `tutorial`, `boosters` (bonus utilisés) ; `level_win` : `stars`, `score`, `record`,
+- **Mélo Pop** : `level_*` avec `mode: "level"`, `level` (1 à 500), `moves`, `colors`, `goal` (`score`,
+  `collect`, `ice`, `boites`, `cles`, `couacs`, `reveils`), `forme` et `tapis` (vrai si le niveau en a), `tutorial`, `boosters` (bonus utilisés) ; `level_win` : `stars`, `score`, `record`,
   `first`, `gains`. Autres : `booster_used { kind, level }`, `tutorial_done`, `booster_tutorial_done`,
   `gift_open { kind }`, `shop_open { from }`, `reminder_set { on }`, `end_rescue { level, issue }` (bouton pause
   touché sur un niveau terminé resté sans fenêtre : signe d'un écran figé). Vidéos : `place` = `vie`, `bonus`, `coups`.

@@ -30,11 +30,13 @@ www/index.html           écrans (kit-ecran) : loading, home, map, game, help, s
 www/style.css            styles propres au jeu (notes, plateau, carte, HUD) ; thème du kit dans :root
 www/privacy.html         politique de confidentialité (modèle, à compléter avant publication)
 www/js/game.js           moteur match-3, tutoriel, écrans, et branchement du kit
-www/js/levels.js         60 niveaux en 6 mondes
+www/js/levels.js         500 niveaux en 50 mondes : 1-20 à la main, 21-60 générés (inchangés), 61-500 générés avec les mécaniques
+www/js/coups.js          GÉNÉRÉ par outils/calibrer.mjs : coups dont le robot a eu besoin, niveaux 61 à 500
 www/js/fx.js             décor animé et particules (canvas)
 www/js/sons.js           sons propres au jeu (swap, match, special, boom), ajoutés au Sound du kit
 www/kit/                 GÉNÉRÉ par npm run build (kit/ de la racine + jeu.js) : ne jamais modifier
-tests/e2e.mjs            14 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
+tests/e2e.mjs            19 tests de bout en bout (Playwright), dont les statistiques (requêtes interceptées)
+outils/calibrer.mjs      réglage des niveaux 61-500 : le robot joue chaque niveau dans le vrai jeu (sans animation)
 assets/                  sources de l'icône et de l'écran de démarrage
 ```
 
@@ -50,14 +52,34 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
   l'une puis l'autre) ; un échange qui n'aligne rien est annulé.
 - **Tuiles spéciales** : 4 alignées → note rayée (efface une rangée ou une colonne selon le sens) ;
   L ou T → bombe (carré 3 × 3) ; 5 alignées → étoile (efface une couleur). Combinaisons entre spéciales.
-- **60 niveaux** en 6 mondes (Prélude, Allegro, Andante, Scherzo, Nocturne, Grand Final), 3 types
-  d'objectifs : score, récolte de notes, notes gelées (1 ou 2 couches de glace). Coups limités, pas de chrono.
+- **500 niveaux** en 50 mondes de 10 (Prélude, Allegro, Andante, Scherzo, Nocturne, Crescendo, Valse…
+  jusqu'au Grand Final, monde 50 ; le monde 6 s'appelait « Grand Final » avant la 2.3). Objectifs : score,
+  récolte de notes, notes gelées, et dès le niveau 61 ceux des nouvelles mécaniques. Coups limités, pas de chrono.
 - **Notes gelées** (`t.gel` sur la tuile, posées depuis `level.ice` dans `startLevel`) : une note gelée ne
-  s'échange pas (`trySwap` la refuse, `findMove`, le mélange et l'indice l'ignorent), mais elle tombe avec
-  le plateau pour ne pas laisser de trou. Un alignement qui la contient, ou une tuile spéciale qui la
+  s'échange pas (`trySwap` la refuse, `findMove`, le mélange et l'indice l'ignorent), et **elle ne tombe pas**
+  (2.3, retour de Sébastien : elles finissaient toutes en bas) : les notes au-dessus passent « à travers »
+  (`gravity` saute les pièces fixes et les cases vides). Un alignement qui la contient, ou une tuile spéciale qui la
   touche, lui retire une couche (`degeler`) sans l'effacer ; à 0 elle redevient une note normale. Pas de
   tuile spéciale créée sur une note gelée. Dispositions clairsemées dans `levels.js` (`PATTERNS`, 6 à 12
   notes, `DEEP` pour la glace épaisse), vérifiées par un robot (`__melopop.coupRobot`, `rapide`).
+- **Mécaniques des niveaux 61 et plus** (2.3, maquette jouable validée par Sébastien le 30/12/2026), chacune
+  avec sa fiche « Nouveau ! » au niveau où elle arrive (`MECANIQUES` dans `levels.js`), puis mélangées :
+  - boîtes à musique (61, `level.boites`, `t.kind = "boite"`, `t.n` couches) : fixes, un alignement voisin ou
+    une tuile spéciale retire une couche ;
+  - plateaux en forme (81, `level.holes`, `trous`) : cases vides, jamais remplies ;
+  - clés de sol (101, `level.cles`, `t.kind = "cle"`) : sans couleur, tombent et s'échangent, sortent par la
+    case la plus basse de leur colonne (`caseSortie`, marque `.sortie-cle`), +500 points ;
+  - fausses notes (131, `level.couacs`, `t.kind = "couac"`) : fixes, effacées par un alignement voisin ; à
+    chaque coup où aucune n'est effacée, l'une gagne une note voisine (`etendreCouac`) ;
+  - réveils (161, `level.reveils`, `t.reveil` sur une note) : compte à rebours baissé à chaque coup
+    (`apresCoup`) ; à 0 la partie s'arrête (`reveilQuiSonne` : vidéo « +5 au réveil » une fois, ou abandon) ;
+    de nouveaux réveils arrivent avec les notes jusqu'à `total` (`nouveauReveil`) ;
+  - tapis roulants (201, `level.tapis`) : après chaque coup, la rangée avance d'une case (`decaler`), la note
+    qui sort revient de l'autre côté, puis cascade. Jamais de pièce fixe sur un tapis.
+- **Réglage des niveaux 61 à 500** : `node outils/calibrer.mjs` (après `npm run build`, ~15 min) fait jouer le
+  robot (`coupRobot`, qui vise les objectifs) 3 fois chaque niveau avec 60 coups et écrit la médiane des coups
+  utilisés dans `www/js/coups.js` ; `levels.js › coupsDe` y ajoute une marge (`MARGE`, plus large en début de
+  monde, plus serrée vers la fin). À relancer après tout changement des niveaux 61+ ou des règles.
 - Étoiles : 1 à l'objectif, 2 à ×1,5, 3 à ×2,2. Les coups restants deviennent des points (finale) : jusqu'à 8 d'entre eux se changent en notes rayées qui sautent **toutes ensemble** (une seule vague, ~3,5 s ; avant, une par une : jusqu'à 11 s), et chacun rapporte au moins 570 points ; au-delà de 8, 300 points par coup.
 - Fin des coups : +3 coups (bonus), +5 coups contre une vidéo (une fois par partie), ou abandon (−1 vie).
 - **5 bonus**, sans coût de coup : marteau, bombe, étoile, mélange, +3 coups. Tutoriel des bonus au
@@ -69,6 +91,9 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.3.0 (décembre 2026) : 500 niveaux (50 mondes), notes gelées qui ne tombent plus, 6 nouvelles
+  mécaniques (voir Règles du jeu), carte qui ne dessine que les mondes proches de l'écran (`dessinerMondes`).
+  Demande et validation de Sébastien le 30/12/2026.
 - Version 2.2.6 (décembre 2026) : première pub à la fin du niveau 3 (et non plus du 4), puis tous les
   2 niveaux : le kit compte les parties dès le niveau 1 (décision du propriétaire, 27/12/2026).
 - Version 2.2.5 (décembre 2026) : une interstitielle toutes les 2 parties dès le niveau 3 (décision du
@@ -99,7 +124,8 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 - `lastGift` est désormais la date **locale** (avant : date UTC). Effet unique : un joueur peut
   rouvrir un cadeau le jour du changement. Sans conséquence.
 - Objet de débogage : `window.__melopop` (`state` avec `gelees`, `startLevel`, `save`, `levelCard`, `Stats`,
-  `coupRobot` qui joue le meilleur coup pour les notes gelées, `rapide(0.03)` qui accélère les animations), utilisé par les tests.
+  `coupRobot` qui joue le meilleur coup pour l'objectif, `rapide(0.03)` qui accélère les animations, `rapide(0)` sans
+  aucune attente, `donnerCoups(n)`, `state.objectifs` et `state.coupsJoues`), utilisé par les tests et par `outils/calibrer.mjs`.
 - **Statistiques anonymes** (`Kit.Stats`, PostHog) : `Stats.init` au démarrage (champs `uid` et `stats` de la
   sauvegarde), `Stats.debut` dans `startLevel`, `gagne` dans `onWin`, `echec` dans `checkEnd`, `quitter` à
   l'abandon (pause, « Abandonner »), plus `booster_used`, `tutorial_done`, `gift_open`, `shop_open`,
@@ -111,5 +137,5 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## Idées
 
-- Plus de types d'obstacles : cadenas, cases vides.
+- Plus de types d'obstacles : cadenas.
 - Musique et sons enregistrés par un musicien.
