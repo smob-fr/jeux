@@ -52,10 +52,9 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
   (les mondes 5 à 7 ont les mêmes bosses). Tiré au hasard à chaque partie, sans obstacles. **Règles d'indulgence des niveaux**
   (`INDULGENCE` + `SANS_FIN_IND`, celles du relief « parcours » : glisse parfaite à 41°, bonus × 1,27, montée à 57 %…), au lieu
   de l'ancien réglage. Poissons : rangée au sol dans les descentes, arc au-dessus des crêtes, bleus et dorés plus haut
-  (`semerParcours`). Banquise plus rapide, puisque Pingo va plus vite : son accélération × 6 (`BALISES.acc`, 60 px/s²,
-  repart de zéro à chaque balise), au plus 0,9 × la vitesse maximale de la portion (`BALISES.vitesse`) + 60 px/s par balise.
-  Mesuré (robots, graines 3, 17, 42) : bon joueur 7,9 à 11,2 km, 11 à 14 balises, 79 à 85 % de glisses parfaites (35 % avec
-  l'ancien relief) ; avec 0,1 s de retard au sol 2,9 à 3,8 km ; débutant (ne pique jamais) 2,4 à 3 km.
+  (`semerParcours`). Banquise : son accélération × `BALISES.acc` (repart de zéro à chaque balise), au plus `BALISES.vitesse` × la vitesse
+  maximale de la portion + `BALISES.plusVite` par balise (réglage de 0.42.0 : voir « Balises du sans fin »). En 0.40.0 (× 6,
+  0,9, +60, balises rapprochées) : bon joueur 7,9 à 11,2 km, 79 à 85 % de glisses parfaites (35 % avec l'ancien relief).
 - **Relief du terrain d'essai** (et du sans fin jusqu'en 0.39.0) : motifs du creux au creux, interpolés en cosinus
   (`h`, `pente`, `courbure`). Les niveaux de l'aventure, eux, sont construits (plus bas).
   - *bosse* : montée puis longue descente. **Les descentes font environ 1,8 fois les montées**, et les
@@ -86,12 +85,16 @@ un plan a changé sans reconstruction, ou si un parcours parfait enregistré n'a
 - **Banquise d'un niveau : elle suit le pingouin parfait** (ses appuis sont rejoués au départ,
   `rejouer`) avec `marge` secondes de retard, 300 px derrière, moins ce que les poissons l'ont fait
   reculer. Pour arriver au bout, il faut rester à moins de `marge` secondes du parcours parfait.
-  `g.avance` donne l'avance (ou le retard) sur lui. Sans fin : `v0 400, acc 10 × 6, ecart 2 500`, et des balises (plus bas).
+  `g.avance` donne l'avance (ou le retard) sur lui. Sans fin : `v0 400, acc 10 × 0,7, ecart 2 500`, et des balises (plus bas).
 - **Balises du sans fin** (0.38.0, demande du propriétaire : « des check point qui te permettent de reculer la banquise et de
-  continuer à glisser », maquette validée). `BALISES` et `baliseX(n)` du moteur : la 1re à 400 m, puis des écarts de 450, 500,
-  550 m… (400, 850, 1 350, 1 900, 2 500, 3 150 m). Passer une balise (`g.balises`, événement `balise`) repousse la banquise
-  2 500 px plus loin que son écart habituel (ce répit fond de 400 px/s) et son accélération repart de zéro (`g.tBalise`), mais
-  elle va 60 px/s plus vite par balise passée. Mesuré en 0.38.0 (ancien relief, robots, 3 tirages) : bon joueur 5,3 à 6,1 km
+  continuer à glisser », maquette validée). `BALISES` et `baliseX(n)` du moteur : **une balise tous les 2 500 m** depuis 0.42.0
+  (demande du propriétaire : « bien trop rapprochées », « 3/4 d'un niveau de l'aventure », soit 30 à 38 s de glisse pour un bon
+  joueur ; avant : 400, 850, 1 350, 1 900 m…, la 1re après 5 s). Passer une balise (`g.balises`, événement `balise`) repousse la
+  banquise 2 500 px plus loin que son écart habituel (ce répit fond de 400 px/s) et son accélération repart de zéro (`g.tBalise`),
+  mais elle va 120 px/s plus vite par balise passée (60 avant 0.42.0). Pour que le débutant atteigne la 1re, la banquise est plus
+  douce qu'en 0.40.0 : accélération × 0,7 (× 6 avant), au plus 0,8 × la vitesse maximale (0,9). Mesuré en 0.42.0 (robots,
+  graines 3, 17, 42) : bon joueur 22 à 25 km, 8 à 9 balises, ~5 min ; avec 0,1 s de retard au sol 7 à 7,5 km, 2 balises ;
+  débutant (ne pique jamais) 6 à 6,7 km, 2 balises, la 1re vers 1 min. Sans `plusVite` plus fort, le bon joueur dépassait 50 km. Mesuré en 0.38.0 (ancien relief, robots, 3 tirages) : bon joueur 5,3 à 6,1 km
   et 8 à 9 balises, débutant 2,4 à 4,9 km ; depuis 0.40.0, voir « Relief du mode sans fin ». À l'écran (`drawBalises`) : arche de bois, panneau « BALISE N » rouge puis vert,
   deux lanternes ; bandeau « Balise N dans … m » ; « Balise N ! La banquise recule » et étincelles dorées ; chaque balise change
   le ciel (`skySansFin` : jour, couchant, nuit polaire, aube, soleil de minuit, glacier, puis on recommence).
@@ -769,7 +772,7 @@ du monde 2 (tout le monde 2 depuis 0.28.0), tout le monde 3 depuis 0.33.0 (relie
   bleu ! », « Salto ! », « Haut vol ! », « Plouf ! », « Plume est déjà à l'igloo ! »…). Restent :
   fiches « Nouveau ! », prénom de Plume et « Plume +N m » au bord, « +3 » des poissons, « Niveau 1-3 » au départ
   (remis le 12/12). 1-1 et 1-2 : tous les textes.
-- **Numéro de version à l'accueil** (« Version 0.41.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
+- **Numéro de version à l'accueil** (« Version 0.42.0 », en bas à gauche de l'écran, lu dans `jeu.json` par le kit), pour que le
   propriétaire sache quelle version il joue.
 - « Bravo ! » : poissons, temps du joueur et temps du parcours parfait.
 - **Banquise dessinée** : mer à niveau lissé, falaise de glace au bord déchiqueté, strates, corniche et
