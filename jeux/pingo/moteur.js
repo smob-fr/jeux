@@ -86,7 +86,9 @@ const ETAT = ["time", "etat", "fishCount", "score", "flips", "boums", "parfaits"
 // (400, 450, 500…). En passer une fait reculer la banquise de BALISES.repit px de plus que son écart habituel (ce répit fond
 // de BALISES.fond px/s) et elle repart lentement (son accélération recommence à la balise), mais BALISES.plusVite px/s plus
 // vite par balise passée : de plus en plus dur.
-const BALISES = { premiere: 400, pas: 50, repit: 2500, fond: 400, plusVite: 60, vitesse: 0.9, acc: 6 };
+// 0.42.0 (demande du propriétaire : « les balises sont bien trop rapprochées », « 3/4 d'un niveau de l'aventure ») : une balise
+// tous les 2 500 m (pas 0), banquise plus douce (acc × 0,7, au plus 0,8 × la vitesse maximale) mais +120 px/s par balise.
+const BALISES = { premiere: 2500, pas: 0, repit: 2500, fond: 400, plusVite: 120, vitesse: 0.8, acc: 0.7 };
 /** Position (px) de la balise n (1, 2, 3…) du mode sans fin. */
 const baliseX = (n) => (BALISES.premiere * n + BALISES.pas * (n - 1) * n / 2) * PX_PER_M;
 // Relief du sans fin (0.40.0, demande du propriétaire : « reprends les types de bosses du mode aventure », maquette validée) :
