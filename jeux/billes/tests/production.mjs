@@ -91,6 +91,30 @@ async () => { // demande de note : niveau 10, première fois, du premier coup et
   ok((await niveauLance(p, 11)) && !(await p.isVisible(".kit-avis")), "note : pas après un échec");
   await p.context().close();
 },
+async () => { // musique : plus basse en partie, coupée pendant les pubs, bouton des réglages
+  const p = await ouvrirJeu(jusqua(5));
+  const volume = (v) => p.waitForFunction((v) => __billes.musique.source && Math.abs(__billes.musique.gain.gain.value - v) < .01, v, { timeout: 5000 }).then(() => true, () => false);
+  await p.click("#tous");
+  ok(await volume(.4), "musique : jouée dans les menus");
+  ok(await p.evaluate(() => { const s = __billes.musique.source; return s.loop && s.buffer.duration >= s.loopEnd + .4 && s.loopStart === .5; }), "musique : la boucle tient dans le fichier");
+  await p.click("#grille .suivant");
+  ok(await volume(.2), "musique : plus basse pendant la partie");
+  await p.evaluate(() => { Kit.config().interstitielle = { toutesLes: 1, delaiMin: 0, aPartirDuNiveau: 1 }; });
+  await gagner(p);
+  await p.waitForSelector(".kit-pub");
+  ok(await volume(0), "musique : coupée pendant la pub");
+  await p.click(".kit-pub button:not([disabled])", { timeout: 15000 });
+  ok(await volume(.2), "musique : de retour après la pub");
+  await p.evaluate(() => { while (!document.getElementById("fiche").hidden) document.getElementById("f-ok").click(); });
+  await p.click("#retour");
+  ok(await volume(.4), "musique : de nouveau plus forte à l'accueil");
+  await p.click("#reglages-btn");
+  await p.click('.kit-interrupteur[data-act="music"]');
+  ok((await volume(0)) && (await p.evaluate(() => JSON.parse(localStorage.getItem("billes.v1")).music)) === false, "musique : arrêtée dans les réglages, et le choix est gardé");
+  await p.click('.kit-interrupteur[data-act="music"]');
+  ok(await volume(.4), "musique : remise dans les réglages");
+  await p.context().close();
+},
 async () => { // rappel : proposé après le niveau 5, programmé en quittant le jeu, annulé au retour (fausse appli)
   const p = await ouvrirJeu(jusqua(4), () => {
     window.__prevues = [];
