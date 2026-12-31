@@ -289,6 +289,28 @@ const TESTS = [
     },
   },
   {
+    nom: "Plus de coups : la vidéo « +5 coups » revient à chaque fois (à volonté)",
+    save: { ...DEJA_JOUE, unlocked: 500, intros: { ...DEJA_JOUE.intros, reveils: true } },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => { window.__melopop.save.boosters.moves = 0; window.__melopop.startLevel(469); });
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      for (let fois = 1; fois <= 2; fois++) {
+        await page.evaluate(async () => { const m = window.__melopop; m.rapide(0.05); m.donnerCoups(1); await m.coupRobot(); });
+        await fenetre(page);
+        const texte = await page.textContent("#kit-fenetre-boite");
+        verifier(texte.includes("Plus de coups"), `fenêtre « Plus de coups ! » attendue (${fois}), vu : ${texte}`);
+        verifier(fois === 1 || texte.includes("Encore une courte vidéo"), `« Encore une courte vidéo » attendu, vu : ${texte}`);
+        await bouton(page, "reward");
+        await page.waitForSelector(".kit-pub");
+        await page.waitForFunction(() => document.querySelector(".kit-pub-compte")?.textContent === "✓", null, { timeout: 8000 });
+        await clic(page, ".kit-pub button");
+        await page.waitForFunction(() => window.__melopop.state.moves === 5 && !window.__melopop.state.ended, null, { timeout: 8000 });
+      }
+      return "2 vidéos de suite au niveau 470, +5 coups chaque fois";
+    },
+  },
+  {
     nom: "Carte : 500 niveaux, seuls les mondes proches sont dessinés",
     save: { ...DEJA_JOUE, unlocked: 250 },
     async run(page) {

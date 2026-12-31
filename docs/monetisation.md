@@ -23,7 +23,7 @@ aucune pub vue en 5 niveaux de Mélo Pop) : une partie sur 2 dès le niveau 3, a
 (`aPartirDuNiveau` ne fait que retarder la première pub) : pubs après les niveaux 3, 5, 7… (décision du 27/12/2026). Le compte des parties et l'heure de la dernière pub sont gardés dans le stockage local
 (`kit.pubs.<id>`) : une relance de l'appli ne les remet pas à zéro.
 
-Récompenses habituelles : +1 vie, +1 bonus, +5 coups une fois par partie, une aide, un objet
+Récompenses habituelles : +1 vie, +1 bonus, +5 coups (Mélo Pop : à volonté depuis la 2.4.1), une aide, un objet
 exclusif (style de voiture, émeraude).
 
 « Sans pub » coupe bannières et interstitielles. Les vidéos récompensées restent proposées, car le
