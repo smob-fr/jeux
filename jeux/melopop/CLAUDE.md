@@ -82,6 +82,9 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
   monde, plus serrée vers la fin). À relancer après tout changement des niveaux 61+ ou des règles.
 - Étoiles : 1 à l'objectif, 2 à ×1,5, 3 à ×2,2. Les coups restants deviennent des points (finale) : jusqu'à 8 d'entre eux se changent en notes rayées qui sautent **toutes ensemble** (une seule vague, ~3,5 s ; avant, une par une : jusqu'à 11 s), et chacun rapporte au moins 570 points ; au-delà de 8, 300 points par coup.
 - Fin des coups : +3 coups (bonus), +5 coups contre une vidéo (à volonté depuis la 2.4.1, avant une fois par partie), ou abandon (−1 vie).
+  Depuis la 2.5.0 : titre « Si près du but ! » et ce qui manque en jaune (`presqueFini` : ≤ 25 % des objectifs ou 3,
+  30 % des points) ; sans bonus +3 coups en stock, achat du lot `melopop_coups` (5 bonus, 0,99 €) sur place ;
+  à 0 vie, « Niveau échoué » propose directement la vidéo +1 vie (qui relance le niveau) et la recharge.
 - **5 bonus**, sans coût de coup : marteau, bombe, étoile, mélange, +3 coups. Tutoriel des bonus au
   niveau 3, avec une bombe offerte.
 - Fiches « Nouveau ! » à la première apparition de chaque mécanique (`INTROS`), page « Comment jouer ».
@@ -91,6 +94,9 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.5.0 (décembre 2026) : défaite qui pousse à continuer (demande de Sébastien, maquettes validées le
+  31/12/2026) : « Si près du but ! », « Abandonner (−1 vie) », lot « 5 bonus +3 coups » à 0,99 € sur l'écran de fin
+  des coups (**produit `melopop_coups` à créer dans Google Play**), vidéo et recharge de vies dès « Niveau échoué » à 0 vie.
 - Version 2.4.1 (décembre 2026) : vidéos « +5 coups » et « +5 au réveil » à volonté dans une partie (avant : une
   seule ; retour de Sébastien au niveau 470, accord le 31/12/2026). Dès la 2e, le texte devient « Encore une courte vidéo ».
 - Version 2.4.0 (décembre 2026) : demande de note Google Play après une belle victoire (niveaux 10, 20, 30…) et bouton

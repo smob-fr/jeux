@@ -273,6 +273,8 @@ b { font-weight: 700; }
 .goals-head small { font-size: 12px; color: var(--ink-soft); }
 #goals, .goals-card { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .goals-card { margin: 10px 0; }
+/* « Si près du but ! » : ce qui manque, en jaune */
+.presque { margin: 0 0 4px; font-size: 1.25em; font-weight: 700; color: #ffd84d; }
 .goal { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 7px; row-gap: 4px; font-variant-numeric: tabular-nums; }
 .goal .mini { width: 34px; height: 34px; --cell: 38px; }
 .goal .mini .gem i { font-size: 17px; }
