@@ -185,8 +185,9 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 
 ## État et suite
 
+- 1.1.1 (31/12) : vrais identifiants AdMob et clé RevenueCat Android (iOS : encore ceux de test).
 - 1.1.0 (31/12) : musique (voir plus haut).
-- **1.0.0 (31/12) : passage en production**, nouveau nom, accueil, icône. Niveaux et règles inchangés. Reste : identifiants AdMob et RevenueCat, produits
+- **1.0.0 (31/12) : passage en production**, nouveau nom, accueil, icône. Niveaux et règles inchangés. Reste : test fermé
   et fiche Google Play (liste dans `docs/publication.md`), `autopromo.android` à `true` une fois en ligne. Niveaux après 1000 : plus tard.
 - 0.15.1 (30/12) : on ne peut plus poser une pièce derrière un tuyau (Sébastien, niveau 692). La pose au doigt ne regardait que
   l'entrée et la sortie, pas les cases traversées (`tuyaux(niveau).corps`) ; le moteur et les outils les refusaient déjà. Les 95
