@@ -299,7 +299,7 @@ const TESTS = [
         await page.evaluate(async () => { const m = window.__melopop; m.rapide(0.05); m.donnerCoups(1); await m.coupRobot(); });
         await fenetre(page);
         const texte = await page.textContent("#kit-fenetre-boite");
-        verifier(texte.includes("Plus de coups"), `fenêtre « Plus de coups ! » attendue (${fois}), vu : ${texte}`);
+        verifier(texte.includes("Plus de coups") || texte.includes("Si près du but"), `fenêtre « Plus de coups ! » attendue (${fois}), vu : ${texte}`);
         verifier(fois === 1 || texte.includes("Encore une courte vidéo"), `« Encore une courte vidéo » attendu, vu : ${texte}`);
         await bouton(page, "reward");
         await page.waitForSelector(".kit-pub");
@@ -308,6 +308,61 @@ const TESTS = [
         await page.waitForFunction(() => window.__melopop.state.moves === 5 && !window.__melopop.state.ended, null, { timeout: 8000 });
       }
       return "2 vidéos de suite au niveau 470, +5 coups chaque fois";
+    },
+  },
+  {
+    nom: "Plus de coups tout près du but : « Si près du but ! », achat de bonus +3 coups, abandon à −1 vie",
+    save: { ...DEJA_JOUE, unlocked: 10 },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => { window.__melopop.save.boosters.moves = 0; window.__melopop.startLevel(8); });
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      // niveau 9 : 25 notes de deux couleurs ; il n'en reste que 2 de chaque avant le dernier coup
+      await page.evaluate(async () => { const m = window.__melopop; m.rapide(0.05);
+        for (const [c, n] of Object.entries(m.state.level.collect)) m.state.collected[c] = n - 2;
+        m.donnerCoups(1); await m.coupRobot(); });
+      await fenetre(page);
+      if (!(await page.evaluate(() => window.__melopop.state.ended))) throw new Echec("le niveau devrait être fini");
+      const titre = await page.textContent("#kit-fenetre-boite h2");
+      if (titre.includes("Bravo")) return "le dernier coup a fini le niveau (plateau tiré au hasard) : rien à vérifier";
+      verifier(titre.includes("Si près du but"), `« Si près du but ! » attendu, vu « ${titre} »`);
+      const presque = await page.textContent("#kit-fenetre-boite .presque");
+      verifier(/Plus que \d+ notes|manque qu'une/.test(presque), `« Plus que … notes ! » attendu, vu « ${presque} »`);
+      verifier((await page.textContent('#kit-fenetre-boite [data-act="giveup"]')).includes("−1 vie"), "« Abandonner (−1 vie) » attendu");
+      verifier(await page.locator('#kit-fenetre-boite [data-act="usemoves"]').count() === 0, "pas de bonus +3 coups en stock");
+      await bouton(page, "buymoves");
+      await clic(page, '.kit-pub [data-r="ok"]');
+      await bouton(page, "close");
+      await fenetre(page);
+      const utiliser = await page.textContent('#kit-fenetre-boite [data-act="usemoves"]');
+      verifier(utiliser.includes("(5)"), `« Utiliser un bonus +3 coups (5) » attendu, vu « ${utiliser} »`);
+      await bouton(page, "usemoves");
+      await page.waitForFunction(() => window.__melopop.state.moves === 3 && !window.__melopop.state.ended, null, { timeout: 8000 });
+      return `${presque} ; 5 bonus achetés, 1 utilisé : 3 coups de plus`;
+    },
+  },
+  {
+    nom: "Niveau échoué à 0 vie : la vidéo +1 vie relance le niveau tout de suite",
+    save: { ...DEJA_JOUE, unlocked: 10, lives: 1 },
+    async run(page) {
+      await accueil(page);
+      await page.evaluate(() => window.__melopop.startLevel(8));
+      await page.waitForFunction(() => !window.__melopop.state.busy && !window.__melopop.state.ended, null, { timeout: 8000 });
+      await page.evaluate(async () => { const m = window.__melopop; m.rapide(0.05); m.donnerCoups(1); await m.coupRobot(); });
+      await fenetre(page);
+      await bouton(page, "giveup");
+      await fenetre(page);
+      const texte = await page.textContent("#kit-fenetre-boite");
+      verifier(texte.includes("Niveau échoué") && texte.includes("plus de vie"), `« Niveau échoué », 0 vie attendu, vu : ${texte}`);
+      verifier(texte.includes("Toutes mes vies"), "la recharge payante devrait être proposée");
+      await bouton(page, "reward");
+      await page.waitForSelector(".kit-pub");
+      await page.waitForFunction(() => document.querySelector(".kit-pub-compte")?.textContent === "✓", null, { timeout: 8000 });
+      await clic(page, ".kit-pub button");
+      await page.waitForFunction(() => !window.__melopop.state.ended && window.__melopop.state.moves > 1, null, { timeout: 10000 });
+      const s = await lireSauvegarde(page);
+      verifier(s.lives === 1, `1 vie attendue, pas ${s.lives}`);
+      return "0 vie → vidéo → 1 vie, niveau 9 relancé";
     },
   },
   {

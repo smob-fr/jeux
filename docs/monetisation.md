@@ -123,7 +123,7 @@ l'interprète, le kit ne fait que le lui transmettre.
 
 | Jeu | Sans pub | 0,99 € | 1,99 € | 4,99 € |
 |---|---|---|---|---|
-| Mélo Pop | `melopop_noads` | `melopop_pack_s` (6 bonus), `melopop_lives` (vies pleines) | `melopop_starter` (15 bonus + vies, une fois) | `melopop_pack_l` (50 bonus + vies) |
+| Mélo Pop | `melopop_noads` | `melopop_pack_s` (6 bonus), `melopop_coups` (5 bonus +3 coups), `melopop_lives` (vies pleines) | `melopop_starter` (15 bonus + vies, une fois) | `melopop_pack_l` (50 bonus + vies) |
 | Ça Roule | `caroule_noads` | `caroule_pouces_s` (10 👍) | `caroule_decouverte` (30 👍 + 4 aides, une fois) | `caroule_pouces_l` (100 👍) |
 | Mécabille | `billes_noads` | `billes_indices_s` (5 indices) | `billes_indices_m` (15 indices) | `billes_indices_l` (50 indices) |
 | Max et l'Œil de Jade | `maxjade_noads` | `maxjade_amulettes_10` | `maxjade_aventurier` (25 émeraudes + chapeau, une fois) | `maxjade_amulettes_60` |

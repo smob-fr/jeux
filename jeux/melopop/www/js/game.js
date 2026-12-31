@@ -1612,19 +1612,48 @@ function onWin() {
   requestAnimationFrame(tick);
 }
 
+/**
+ * Partie perdue tout près du but : phrase qui dit ce qui manque (« Plus que 4 notes ! »), sinon null.
+ * Demande de Sébastien (31/12) : inciter au maximum à continuer quand il manque peu.
+ */
+function presqueFini() {
+  const goals = goalList(level, true);
+  if (!hasSideGoals()) {
+    const g = goals.find((x) => x.score);
+    return g && g.left > 0 && g.left <= g.total * 0.3 ? `Plus que ${fmt(g.left)} points !` : null;
+  }
+  const objectifs = goals.filter((g) => !g.score);
+  const restants = objectifs.filter((g) => g.left > 0);
+  const n = restants.reduce((a, g) => a + g.left, 0);
+  const total = objectifs.reduce((a, g) => a + g.total, 0);
+  if (!n || n > Math.max(3, total * 0.25)) return null;
+  const sortes = new Set(restants.map((g) => g.what));
+  if (n === 1) return `Il n'en manque qu'${restants[0].m ? "un" : "une"} !`;
+  return sortes.size === 1 ? `Plus que ${n} ${restants[0].what} !` : `Plus que ${n} à faire !`;
+}
+
 function onOutOfMoves() {
   Sound.lose();
-  const reason = hasSideGoals() ? "Plus de coups !" : "Il manque des points…";
-  modal(`<h2>${reason}</h2>
+  const presque = presqueFini();
+  const titre = presque ? "Si près du but !" : hasSideGoals() ? "Plus de coups !" : "Il manque des points…";
+  const lot = Store.product("melopop_coups");
+  modal(`<h2>${titre}</h2>${presque ? `<p class="presque">${presque}</p>` : ""}
     <div class="goals-card">${goalChips(level, true)}</div>
     ${save.boosters.moves > 0 ? `<button class="kit-btn big" data-act="usemoves">${ICONS.clock} Utiliser un bonus +3 coups (${save.boosters.moves})</button>` : ""}
     <p>${videosCoups ? "Encore une courte vidéo pour" : "Regarde une courte vidéo pour obtenir"} <b>5 coups de plus</b>.</p>
     <button class="kit-btn big reward" data-act="reward">${ICONS.video} +5 coups</button>
-    <button class="kit-btn ghost" data-act="giveup">Abandonner</button>`, async (act) => {
+    ${save.boosters.moves <= 0 && lot ? `<button class="kit-btn" data-act="buymoves">${ICONS.clock} ${lot.titre} : ${Store.priceOf(lot)}</button>` : ""}
+    <button class="kit-btn ghost" data-act="giveup">Abandonner (−1 vie)</button>`, async (act) => {
     if (act === "usemoves") {
       save.boosters.moves--; persist(); updateBoosters();
       moves += 3; ended = false; issue = null; updateHud(); scheduleHint();
       banner("+3 coups !");
+      return;
+    }
+    if (act === "buymoves") {
+      // achat (ou annulation) : retour à la même fenêtre, avec le bouton « Utiliser un bonus +3 coups »
+      await Boutique.acheter(lot);
+      onOutOfMoves();
       return;
     }
     if (act === "reward") {
@@ -1650,12 +1679,32 @@ const loseLife = () => (MODE_TEST ? null : vies.perdre());
 const nextLifeIn = () => vies.prochaineDans();
 
 function onLose() {
+  const fini = level;
+  // Plus de vie : la vidéo et la recharge sont proposées tout de suite (avant, il fallait toucher « Réessayer »).
+  const aZero = save.lives <= 0 && !MODE_TEST;
+  const lot = Store.product("melopop_lives");
   modal(`<h2>Niveau échoué</h2>
     <div class="lives-big">${ICONS.heart}<b>${save.lives}</b></div>
     <p>${save.lives ? "Il te reste " + save.lives + (save.lives > 1 ? " vies." : " vie.") : "Tu n'as plus de vie pour l'instant."}</p>
-    <div class="kit-rang"><button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>
-    <button class="kit-btn big" data-act="retry">Réessayer</button></div>`, async (act) => {
-    const fini = level;
+    ${aZero ? `<p class="muted">Prochaine vie dans <b id="life-timer">${nextLifeIn()}</b></p>
+    <button class="kit-btn big reward" data-act="reward">${ICONS.video} Vidéo : +1 vie et rejouer</button>
+    ${lot ? `<button class="kit-btn" data-act="buy">${ICONS.heart} Toutes mes vies : ${Store.priceOf(lot)}</button>` : ""}
+    <button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>`
+    : `<div class="kit-rang"><button class="kit-btn ghost" data-act="map">${ICONS.map} Carte</button>
+    <button class="kit-btn big" data-act="retry">Réessayer</button></div>`}`, async (act) => {
+    if (act === "reward") {
+      if (await Ads.rewarded("vie")) {
+        vies.gagner(1); updateLivesUi(); Sound.gift();
+        if (level === fini && issue === "perdu") startLevel(level.number - 1);
+      } else if (level === fini && issue === "perdu") onLose();
+      return;
+    }
+    if (act === "buy") {
+      const ok = await Boutique.acheter(lot);
+      if (level !== fini || issue !== "perdu") return;
+      if (ok) startLevel(level.number - 1); else onLose();
+      return;
+    }
     await Ads.maybeInterstitial(level.number);
     if (level !== fini || issue !== "perdu") return; // déjà reparti par la sortie de secours
     if (act === "retry") startLevel(level.number - 1); else openMap();
@@ -1875,6 +1924,7 @@ const SHOP_ART = {
   small: () => `<div class="shop-art pair">${ICONS.hammer}${ICONS.bomb}</div>`,
   big: () => `<div class="shop-art chest-art">${ICONS.chest}</div>`,
   lives: () => `<div class="shop-art heart">${ICONS.heart}</div>`,
+  moves: () => `<div class="shop-art">${ICONS.clock}</div>`,
 };
 Boutique.configurer({
   data: save, enregistrer: persist,

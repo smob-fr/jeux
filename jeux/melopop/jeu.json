@@ -1,7 +1,7 @@
 {
   "id": "melopop",
   "nom": "Mélo Pop",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "statut": "production",
   "description": "Aligne les notes, compose ta mélodie : 500 niveaux de match-3 musical.",
   "statistiques": {
@@ -89,6 +89,17 @@
         "shuffle": 10,
         "moves": 10,
         "lives": "full"
+      }
+    },
+    {
+      "id": "melopop_coups",
+      "type": "consumable",
+      "titre": "5 bonus +3 coups",
+      "prix": "0,99 €",
+      "art": "moves",
+      "description": "De quoi finir les niveaux où il ne te manque presque rien.",
+      "contenu": {
+        "moves": 5
       }
     },
     {
