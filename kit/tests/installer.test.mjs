@@ -49,10 +49,11 @@ test("autopromo : affiche et démo des autres jeux copiées aux adresses donnée
   try {
     copierPromos(jeu, web);
     const autres = lireJeu(jeu, { medias: true }).autopromo.jeux.filter((j) => j.demo);
-    assert.deepEqual(autres.map((j) => j.id).sort(), ["caroule", "maxjade"]);
+    assert.deepEqual(autres.map((j) => j.id).sort(), ["billes", "caroule", "maxjade"]);
     for (const j of autres) {
       for (const f of [j.affiche, j.demo]) assert.ok(readFileSync(join(web, f)).length > 1000, f);
-      assert.equal(j.android, `https://play.google.com/store/apps/details?id=fr.smob.${j.id}`);
+      // Mécabille n'est pas encore sur Google Play : pas de lien, donc pas montré dans les applis (autopromo.android à true ensuite)
+      assert.equal(j.android, j.id === "billes" ? "" : `https://play.google.com/store/apps/details?id=fr.smob.${j.id}`);
     }
     assert.ok(!lireJeu(jeu).autopromo.jeux.some((j) => j.demo), "sans copie, pas d'adresse");
   } finally { rmSync(web, { recursive: true, force: true }); }

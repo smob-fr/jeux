@@ -27,7 +27,7 @@ démarrage (`assets/`), le numéro de version (`jeu.json › version`, code = nu
 l'orientation (`jeu.json › orientation`, « paysage » pour Max) et la signature
 (`kit/outils/preparer-android.mjs`).
 
-**La clé d'envoi** (une seule fois, commune aux trois jeux) :
+**La clé d'envoi** (une seule fois, commune à tous les jeux) :
 1. *Settings* › *Secrets and variables* › *Actions* › *New repository secret* : `ANDROID_KEYSTORE_PASSWORD`,
    un mot de passe d'au moins 16 caractères, à garder aussi dans un gestionnaire de mots de passe.
 2. *Actions* › « Clé d'envoi Android » › *Run workflow*.
@@ -85,7 +85,8 @@ modification à la main.
    stores (éditeur : Smob Gaming, Sébastien Baury ; contact seb.baury@gmail.com) :
    - Mélo Pop : https://smob-fr.github.io/jeux/melopop/privacy.html (`jeux/melopop/www/privacy.html`) ;
    - Ça Roule : https://smob-fr.github.io/jeux/ca-roule/privacy.html (`jeux/ca-roule/src/privacy.html`) ;
-   - Max : https://smob-fr.github.io/jeux/max/privacy.html (`jeux/max/privacy.html`).
+   - Max : https://smob-fr.github.io/jeux/max/privacy.html (`jeux/max/privacy.html`) ;
+   - Mécabille : https://smob-fr.github.io/jeux/billes/privacy.html (`jeux/billes/web/privacy.html`).
    Un nouveau jeu part de l'une d'elles (données, statistiques, publicité, achats, rappels).
 11. **Google Play Console** (25 $ une fois) : formulaire « Sécurité des données » (identifiant
     publicitaire collecté), case « Contient des annonces », classification du contenu, et test fermé
@@ -96,3 +97,17 @@ modification à la main.
 14. **Essai sur un vrai téléphone** : pubs de test, consentement, achat avec un compte testeur,
     restauration après réinstallation, notifications (et leur absence la nuit), mode avion, retour
     au premier plan.
+
+## Mécabille : ce qu'il reste à créer (compte du propriétaire)
+
+Tout le reste est prêt dans le dépôt (`jeux/billes/`, fiche et images dans `docs/fiches/`).
+
+1. **Google Play Console** : nouvelle application « Mécabille », jeu gratuit, identifiant `fr.smob.billes` (définitif).
+2. **AdMob** : une application Android « Mécabille » et 3 blocs (bannière, interstitielle, avec récompense) ; message RGPD
+   étendu à cette application. Coller les 4 identifiants dans `jeux/billes/jeu.json` › `admob.android`, puis `admob.test` à `false`.
+3. **RevenueCat** (projet « Smob Gaming ») : une application Android `fr.smob.billes` ; coller sa clé `goog_…` dans `revenuecat.android`.
+4. **Produits** dans la Play Console, puis importés dans RevenueCat : `billes_noads` (3,99 €, non consommable, droit `no_ads`),
+   `billes_indices_s` (0,99 €), `billes_indices_m` (1,99 €), `billes_indices_l` (4,99 €), consommables.
+5. *Actions* › « Appli Android » › `billes` : envoyer le `.aab` en test interne, puis en test fermé.
+6. Une fois le jeu en ligne : `autopromo.android` à `true` dans `jeu.json`. Le bouton « Noter le jeu » apparaît, et nos autres applis
+   montrent Mécabille à leur prochaine version (dans la version web, c'est déjà le cas).

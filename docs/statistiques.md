@@ -10,7 +10,7 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
   (`$process_person_profile: false`), **sans cookie** et sans script PostHog : le jeu envoie lui-même
   les événements par lots (`/batch/`), toutes les 8 secondes ou quand il passe en arrière-plan.
 - Jamais de nom, d'e-mail, de position, ni d'identifiant publicitaire.
-- Chaque événement porte : `jeu` (`melopop`, `caroule`, `maxjade`, `pingo`), `version`, `build`,
+- Chaque événement porte : `jeu` (`melopop`, `caroule`, `maxjade`, `billes`, `pingo`), `version`, `build`,
   `platform` (`app`, `web-installed`, `web`), `lang`, `sw` et `sh` (taille d'écran), et pour l'onglet
   *Web analytics* : `$session_id` (UUID v7 ; nouvelle session après 30 minutes en arrière-plan),
   `$current_url`, `$host`, `$pathname` (`/jeux/melopop/`…).
@@ -60,6 +60,8 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
   **`death { level, id, x, y, why }`** à chaque chute, avec la position en cases : de quoi repérer les
   pièges qui tuent le plus. Aussi `level_skip`. Vidéos : `place` = `passer`, `amulette`, `relance`.
   Identifiant et réglage dans `maxjade.stats` (à part de `temple-progres`).
+- **Mécabille** (`jeu` = `billes`) : `level_*` avec `mode: "aventure"`, `level` ; `chrono` (secondes, contre la montre), `temps` si le temps est
+  écoulé, raisons de l'échec par bille. Autres : `hint_used { level }`, `shop_open`, `reminder_set { on }`. Vidéos : `place` = `indice`, `temps`.
 - **Pingo Glisse** : `session_start { best, etoiles }`. Mode sans fin : `run_start { run, best }`,
   `run_end { run, m, fish, score, flips, turbos, record, ms }`. Aventure : `level_*` avec
   `mode: "aventure"`, `level` (`1-1` à `3-10`), `monde` ; `level_fail { m, fish }` ;
@@ -68,7 +70,7 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 
 ## Séparer les jeux
 
-Les quatre jeux envoient au **même projet PostHog** : on peut les comparer, et on n'a qu'un tableau de
+Tous les jeux envoient au **même projet PostHog** : on peut les comparer, et on n'a qu'un tableau de
 bord à suivre. Chaque jeu se reconnaît de deux façons :
 
 - **Propriété `jeu`** sur tous les événements (`melopop`, `caroule`, `maxjade`, `pingo`) : c'est la

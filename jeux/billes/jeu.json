@@ -1,9 +1,9 @@
 {
   "id": "billes",
-  "nom": "Billes complices",
-  "version": "0.15.1",
-  "statut": "prototype",
-  "description": "Prototype : place les rampes, bascules et tremplins pour que chaque bille rejoigne son trou. 1000 niveaux.",
+  "nom": "Mécabille",
+  "version": "1.0.0",
+  "statut": "production",
+  "description": "Pose rampes, bascules et tremplins pour que chaque bille tombe dans son godet : des centaines de niveaux en réaction en chaîne.",
   "statistiques": {
     "posthog": "phc_tYQQxGun3aD3jRuJY8dvLmE2STkP62vTh5jNDJuQ4kXr",
     "hote": "https://eu.i.posthog.com"
@@ -24,9 +24,9 @@
     }
   },
   "interstitielle": {
-    "toutesLes": 3,
+    "toutesLes": 2,
     "delaiMin": 120,
-    "aPartirDuNiveau": 4
+    "aPartirDuNiveau": 3
   },
   "revenuecat": {
     "android": "",
@@ -77,5 +77,12 @@
         "indices": 50
       }
     }
-  ]
+  ],
+  "avis": true,
+  "autopromo": {
+    "accroche": "Pose les pièces, lâche les billes ! Des centaines de casse-têtes en réaction en chaîne.",
+    "icone": "web/icons/icon-192.png",
+    "android": false,
+    "ios": ""
+  }
 }

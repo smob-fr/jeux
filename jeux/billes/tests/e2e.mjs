@@ -103,6 +103,11 @@ const statut = JSON.parse(await readFile(resolve(WWW, "..", "jeu.json"), "utf8")
 const ouverts = statut === "production" ? 1 : 20;      // en développement, tous les niveaux sont ouverts
 ok((await p.locator("#grille button:not([disabled])").count()) === ouverts && (await p.locator("#grille button").count()) === 20, `liste : 20 niveaux par page, ${ouverts} ouvert(s) (${statut})`);
 ok((await p.textContent("#l-page")) === `1 / ${NIVEAUX.length / 20}`, `liste : ${NIVEAUX.length / 20} pages`);
+ok((await p.locator("#grille button.ferme svg").count()) === 20 - ouverts, "liste : un cadenas sur les niveaux fermés");
+ok((await p.locator("#centaines button").count()) === NIVEAUX.length / 100, "liste : une pastille par centaine");
+await p.click("#centaines button:nth-child(5)");
+ok((await p.textContent("#l-titre")) === "Niveaux 401 à 420" && (await p.textContent("#centaines [aria-current]")) === "401 à 500", "liste : une pastille mène à sa centaine");
+await p.click("#centaines button:nth-child(1)");
 await p.click("#l-suiv");
 ok((await p.textContent("#l-titre")) === "Niveaux 21 à 40", "liste : page suivante");
 await p.click("#l-retour");
@@ -147,7 +152,7 @@ for (let i = 0; i < 19; i++) {
   await p.click("#r-suite");
 }
 const pubs = await p.evaluate(() => __pubs);
-ok(pubs.video === 1 && pubs.inter >= 1 && pubs.inter <= 2, `pubs : ${pubs.inter} interstitielle(s) en 19 niveaux (une partie sur 3 dès le niveau 4, 2 min d'écart), ${pubs.video} vidéo`);
+ok(pubs.video === 1 && pubs.inter >= 1 && pubs.inter <= 2, `pubs : ${pubs.inter} interstitielle(s) en 19 niveaux (une partie sur 2 dès le niveau 3, 2 min d'écart), ${pubs.video} vidéo`);
 // un niveau de chaque sorte : arrivée de chaque élément, grand et maxi plateaux, trois billes
 // niveau défi : annonce à l'ouverture
 await p.evaluate(() => __billes.ouvrir(27));
