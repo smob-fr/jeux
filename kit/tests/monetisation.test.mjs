@@ -2,7 +2,7 @@
 import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { configurer } from "../config.js";
-import { Ads, REGLES_INTERSTITIELLE } from "../ads.js";
+import { Ads, REGLES_INTERSTITIELLE, RECHARGE_PUBS_S, TEXTES_VIDEO } from "../ads.js";
 import { Store } from "../store.js";
 import { Notify, horsHeuresCalmes, rappelsStandard } from "../notify.js";
 
@@ -259,19 +259,22 @@ test("autopromo : rien avec « Sans pub », et dans l'appli seulement les jeux p
   } finally { Ads.ecranPromo = null; delete globalThis.localStorage; }
 });
 
-const ecoutesActives = (e) => Object.entries(e).filter(([k]) => k !== "prepares").flatMap(([, v]) => v).length;
+// écoutes d'une pub en cours (pas celles des bannières, posées une fois pour toutes à l'initialisation)
+const ecoutesActives = (e) => Object.entries(e).filter(([k]) => k !== "prepares" && !k.startsWith("banner")).flatMap(([, v]) => v).length;
 
 /** Plugin AdMob simulé, comme dans l'appli : `show` décide de ce que fait showRewardVideoAd(). */
-function admobNatif(show, montrerInter = async () => {}) {
+function admobNatif(show, montrerInter = async () => {}, { charger = async () => {}, consentement = true } = {}) {
   const ecoutes = {};
   const prepares = [];
   const AdMob = {
     prepares,
     showInterstitial: () => montrerInter(emettre),
     initialize: async () => {},
-    requestConsentInfo: async () => ({ status: "OBTAINED", canRequestAds: true }),
-    prepareInterstitial: async () => { prepares.push("interstitielle"); },
-    prepareRewardVideoAd: async () => { prepares.push("recompensee"); },
+    requestConsentInfo: async () => ({ status: "OBTAINED", canRequestAds: consentement }),
+    prepareInterstitial: async () => { prepares.push("interstitielle"); return charger("interstitielle"); },
+    prepareRewardVideoAd: async () => { prepares.push("recompensee"); return charger("recompensee"); },
+    showBanner: async () => { prepares.push("banniere"); },
+    hideBanner: async () => {},
     addListener: (nom, f) => { (ecoutes[nom] ||= []).push(f); return Promise.resolve({ remove: async () => { ecoutes[nom] = ecoutes[nom].filter((g) => g !== f); } }); },
     showRewardVideoAd: () => show(emettre),
   };
@@ -352,4 +355,86 @@ test("interstitielle (appli) : pub pas prête ou échec d'affichage, le jeu n'at
   r = await interstitielleNative(async (emettre) => { setTimeout(() => emettre("interstitialAdFailedToShow"), 10); });
   assert.equal(await r.attente, false);
   assert.ok(Date.now() - debut < 2000, "pas d'attente du délai de secours");
+});
+
+/* ---------- Pubs que la régie n'a pas pu fournir (décembre 2026 : Ça Roule et Max, une pub sur deux) ---------- */
+
+test("vidéo récompensée (appli) : pas de vidéo chez la régie, message au joueur, raison notée, nouvel essai plus tard", async () => {
+  const messages = [];
+  const ecoutes = admobNatif(async () => true, undefined, { charger: async () => { throw new Error("No fill"); } });
+  Ads.messageVideo = (t) => { messages.push(t); return () => {}; };
+  Ads.attenteVideo = 50;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    await Ads.init();
+    const essais = () => ecoutes.prepares.filter((q) => q === "recompensee").length;
+    assert.equal(essais(), 1, "préparée au lancement");
+    const attente = Ads.rewarded("essai");
+    mock.timers.tick(400);
+    assert.equal(await attente, false, "pas de récompense sans vidéo");
+    assert.deepEqual(messages, [TEXTES_VIDEO.chargement, TEXTES_VIDEO.indisponible]);
+    const avant = essais();   // 2 échecs (au lancement, puis à la demande) : le 2ᵉ délai
+    mock.timers.tick(RECHARGE_PUBS_S[1] * 1000);
+    await new Promise((r) => setImmediate(r));
+    assert.ok(essais() > avant, "redemandée après le premier délai");
+  } finally { mock.timers.reset(); Ads.messageVideo = null; Ads.attenteVideo = 3000; }
+});
+
+test("vidéo récompensée (appli) : vidéo arrivée pendant l'attente, elle passe", async () => {
+  let pret;
+  admobNatif(async () => true, undefined, { charger: (q) => (q === "recompensee" ? new Promise((r) => (pret = r)) : undefined) });
+  Ads.messageVideo = null;
+  await Ads.init();
+  const attente = Ads.rewarded("essai");
+  setTimeout(() => pret(), 20);
+  assert.equal(await attente, true);
+});
+
+test("vidéo récompensée (appli) : sans consentement, pas de demande à la régie, message au joueur", async () => {
+  const messages = [];
+  const ecoutes = admobNatif(async () => true, undefined, { consentement: false });
+  Ads.messageVideo = (t) => messages.push(t);
+  try {
+    await Ads.init();
+    assert.equal(await Ads.rewarded(), false);
+    assert.deepEqual(ecoutes.prepares, []);
+    assert.deepEqual(messages, [TEXTES_VIDEO.indisponible]);
+  } finally { Ads.messageVideo = null; }
+});
+
+test("interstitielle (appli) : pas de pub prête, on ne la montre pas et on en redemande une", async () => {
+  let montree = false;
+  const ecoutes = admobNatif(async () => true, async () => { montree = true; }, { charger: async (q) => { if (q === "interstitielle") throw new Error("No fill"); } });
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    await Ads.init();
+    const attente = (async () => { for (let i = 0; i < 3; i++) await Ads.maybeInterstitial(10); })();
+    await new Promise((r) => setImmediate(r));
+    mock.timers.tick(10);
+    await attente;
+    assert.equal(montree, false, "showInterstitial jamais appelé sans pub prête");
+    mock.timers.tick(RECHARGE_PUBS_S[0] * 1000);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(ecoutes.prepares.filter((q) => q === "interstitielle").length, 2, "nouvelle demande à la régie");
+  } finally { mock.timers.reset(); }
+});
+
+test("bannière (appli) : pas remplie, redemandée plus tard tant qu'elle est voulue", async () => {
+  const ecoutes = admobNatif(async () => true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    await Ads.init();
+    await Ads.showBanner();
+    const n = () => ecoutes.prepares.filter((q) => q === "banniere").length;
+    assert.equal(n(), 1);
+    ecoutes.bannerAdFailedToLoad.forEach((f) => f({}));
+    mock.timers.tick(RECHARGE_PUBS_S[0] * 1000);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(n(), 2, "redemandée");
+    await Ads.hideBanner();
+    ecoutes.bannerAdFailedToLoad.forEach((f) => f({}));
+    mock.timers.tick(RECHARGE_PUBS_S[1] * 1000);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(n(), 2, "plus redemandée une fois cachée");
+  } finally { mock.timers.reset(); }
 });

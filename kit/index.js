@@ -3,7 +3,7 @@
 // Dans le format « global » (un seul script classique), ces mêmes noms sont dans window.Kit.
 export { configurer, config } from "./config.js";
 export { estNatif, plateforme, plugin } from "./plateforme.js";
-export { Ads, REGLES_INTERSTITIELLE, REGLES_AUTOPROMO } from "./ads.js";
+export { Ads, REGLES_INTERSTITIELLE, REGLES_AUTOPROMO, RECHARGE_PUBS_S, TEXTES_VIDEO } from "./ads.js";
 export { ecranPromo } from "./promo.js";
 export { Store } from "./store.js";
 export { Stats, uuidv7, SESSION_MAX_PAUSE } from "./stats.js";

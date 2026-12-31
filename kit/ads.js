@@ -29,6 +29,21 @@ let bannerWanted = false;
 let interstitiellesMontrees = 0;
 let pubsLues = false;
 
+/**
+ * Pubs plein écran préparées à l'avance. Une pub que la régie n'a pas pu fournir (pas de pub disponible, réseau)
+ * est redemandée après `RECHARGE_PUBS_S` secondes (le dernier délai se répète) : avant, elle ne l'était qu'après la
+ * pub suivante… qui n'arrivait jamais. Constat de décembre 2026 (AdMob et statistiques) : Ça Roule et Max
+ * n'obtiennent une pub qu'une fois sur deux ; les joueurs de Ça Roule ont demandé ~70 vidéos, 2 se sont affichées.
+ */
+export const RECHARGE_PUBS_S = [30, 60, 120, 300];
+/** Une pub préparée n'est plus valable au bout d'une heure chez AdMob : on la redemande avant. */
+const VALIDITE_MS = 55 * 60e3;
+const FORMATS = { interstitielle: "prepareInterstitial", recompensee: "prepareRewardVideoAd" };
+const prete = { interstitielle: 0, recompensee: 0 };        // heure de chargement, 0 : pas de pub prête
+const enCours = { interstitielle: null, recompensee: null }; // chargement en cours (promesse)
+const echecs = { interstitielle: 0, recompensee: 0, banniere: 0 };
+const relances = {};                                          // minuteurs des nouvelles tentatives
+
 const regles = () => ({ ...REGLES_INTERSTITIELLE, ...(config().interstitielle || {}) });
 const testing = () => config().admob?.test !== false;
 const ids = () => {
@@ -56,16 +71,72 @@ function ecrirePubs() {
   try { globalThis.localStorage?.setItem(clePubs(), JSON.stringify({ parties: gamesSinceAd, derniere: lastAdAt })); } catch (e) { /* stockage indisponible */ }
 }
 
-/** Prépare les pubs suivantes. `quoi` : "interstitielle", "recompensee" ou les deux (par défaut). */
-async function preload(quoi) {
-  if (!estNatif() || !canRequestAds) return;
-  if (quoi !== "recompensee") {
-    try { await AdMob().prepareInterstitial({ adId: ids().interstitielle, isTesting: testing() }); } catch (e) { /* réessayé plus tard */ }
-  }
-  if (quoi !== "interstitielle") {
-    try { await AdMob().prepareRewardVideoAd({ adId: ids().recompensee, isTesting: testing() }); } catch (e) { /* idem */ }
-  }
+let generation = 0; // change à chaque remise à zéro (tests) : les anciennes relances ne font plus rien
+/** Redemande plus tard ce qui n'a pas pu se charger (`quoi` : un format, ou "banniere"). */
+function relancer(quoi, faire) {
+  clearTimeout(relances[quoi]);
+  const s = RECHARGE_PUBS_S[Math.min(echecs[quoi], RECHARGE_PUBS_S.length) - 1] ?? RECHARGE_PUBS_S[0];
+  const g = generation;
+  relances[quoi] = setTimeout(() => { if (g === generation) faire(); }, s * 1000);
+  relances[quoi]?.unref?.(); // sous Node (tests), un minuteur en attente ne doit pas retenir le processus
 }
+
+/**
+ * Charge une pub plein écran si aucune n'est prête. Résout true quand une pub est prête.
+ * Le plugin AdMob tient sa promesse au chargement et la rompt en cas d'échec.
+ */
+function charger(quoi) {
+  if (!estNatif() || !canRequestAds) return Promise.resolve(false);
+  if (prete[quoi] && Date.now() - prete[quoi] < VALIDITE_MS) return Promise.resolve(true);
+  if (enCours[quoi]) return enCours[quoi];
+  clearTimeout(relances[quoi]);
+  const id = quoi === "interstitielle" ? ids().interstitielle : ids().recompensee;
+  let p;
+  try { p = Promise.resolve(AdMob()[FORMATS[quoi]]({ adId: id, isTesting: testing() })); } catch (e) { p = Promise.reject(e); }
+  const g = generation;
+  const attente = p.then(
+    () => { if (g !== generation) return false; enCours[quoi] = null; prete[quoi] = Date.now(); echecs[quoi] = 0; return true; },
+    () => { if (g !== generation) return false; enCours[quoi] = null; prete[quoi] = 0; echecs[quoi]++; relancer(quoi, () => charger(quoi)); return false; },
+  );
+  enCours[quoi] = attente;
+  return attente;
+}
+
+/** Prépare les pubs suivantes. `quoi` : "interstitielle", "recompensee" ou les deux (par défaut). */
+function preload(quoi) {
+  if (quoi !== "recompensee") charger("interstitielle");
+  if (quoi !== "interstitielle") charger("recompensee");
+}
+
+/** Attend au plus `ms` qu'une pub soit prête. Résout true si elle l'est. */
+function attendrePub(quoi, ms) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(false), ms);
+    charger(quoi).then((ok) => { clearTimeout(t); resolve(ok); });
+  });
+}
+
+/** Petit message en bas de l'écran (vidéo en chargement, pas de vidéo). Remplaçable : Ads.messageVideo. */
+function messageKit(texte, duree = 2600) {
+  const doc = globalThis.document;
+  if (!doc?.body) return () => {};
+  const el = doc.createElement("div");
+  el.className = "kit-message-pub";
+  el.setAttribute("role", "status");
+  el.textContent = texte;
+  Object.assign(el.style, {
+    position: "fixed", left: "50%", bottom: "12%", transform: "translateX(-50%)", zIndex: "100000",
+    width: "max-content", maxWidth: "86vw", padding: "12px 18px", borderRadius: "14px", background: "rgba(20,24,40,.92)", color: "#fff",
+    font: "600 16px/1.35 system-ui, sans-serif", textAlign: "center", boxShadow: "0 6px 24px rgba(0,0,0,.35)", pointerEvents: "none",
+  });
+  (Ads.parentPromo?.() || doc.body).appendChild(el);
+  const t = setTimeout(() => el.remove(), duree);
+  return () => { clearTimeout(t); el.remove(); };
+}
+export const TEXTES_VIDEO = {
+  chargement: "Chargement de la vidéo…",
+  indisponible: "Pas de vidéo disponible pour l'instant, réessaie dans un moment.",
+};
 
 /**
  * Au retour d'une pub plein écran : force la vue web à se redessiner. Sur certains Android, l'écran du jeu
@@ -122,7 +193,8 @@ function montrerInterstitielle() {
 }
 
 /**
- * Vidéo récompensée dans l'appli. Résout true si le joueur a gagné la récompense.
+ * Vidéo récompensée dans l'appli. Résout { ok : récompense gagnée, via : "vue", "fermee" (avant la fin),
+ * "echec" (pas affichée) ou "refus" (le plugin a refusé, sans dire pourquoi) }.
  * Selon la version du plugin AdMob, showRewardVideoAd() ne répond jamais quand le joueur ferme la vidéo
  * avant la fin ou quand elle ne s'affiche pas (jusqu'à la 8.4, la promesse n'est tenue qu'à la récompense).
  * Le jeu qui l'attend restait alors bloqué (retour testeur, Mélo Pop : « +5 coups » au niveau 17, il
@@ -133,20 +205,20 @@ function montrerRecompensee() {
   return new Promise((resolve) => {
     let fini = false, recompense = false;
     const ecoutes = [];
-    const finir = (v) => {
+    const finir = (ok, via) => {
       if (fini) return;
       fini = true;
       for (const e of ecoutes) Promise.resolve(e).then((h) => h?.remove?.()).catch(() => {});
-      resolve(v);
+      resolve({ ok, via: ok ? "vue" : via });
     };
     const ecouter = (nom, f) => { try { ecoutes.push(A.addListener(nom, f)); } catch (e) { /* plugin sans événements */ } };
     ecouter("onRewardedVideoAdReward", () => { recompense = true; });
     // La récompense arrive normalement avant la fermeture ; petit délai au cas où les messages se croisent.
-    ecouter("onRewardedVideoAdDismissed", () => setTimeout(() => finir(recompense), 400));
-    ecouter("onRewardedVideoAdFailedToShow", () => finir(recompense));
+    ecouter("onRewardedVideoAdDismissed", () => setTimeout(() => finir(recompense, "fermee"), 400));
+    ecouter("onRewardedVideoAdFailedToShow", () => finir(recompense, "echec"));
     let montre;
     try { montre = Promise.resolve(A.showRewardVideoAd()); } catch (e) { montre = Promise.reject(e); }
-    montre.then(() => { recompense = true; finir(true); }, () => finir(recompense));
+    montre.then(() => { recompense = true; finir(true); }, () => finir(recompense, "refus"));
   });
 }
 
@@ -289,6 +361,14 @@ export const Ads = {
         } catch (e) { /* iOS < 14 */ }
       }
       ready = true;
+      // bannière que la régie n'a pas pu remplir : AdMob ne réessaie pas tout seul, on la redemande plus tard
+      try {
+        A.addListener("bannerAdFailedToLoad", () => {
+          echecs.banniere++;
+          if (bannerWanted) relancer("banniere", () => { if (bannerWanted) this.showBanner(); });
+        });
+        A.addListener("bannerAdLoaded", () => { echecs.banniere = 0; });
+      } catch (e) { /* plugin sans événements */ }
       preload();
       if (bannerWanted) this.showBanner();
     } catch (e) {
@@ -367,12 +447,17 @@ export const Ads = {
     if (promo.toutesLes > 0 && numero % promo.toutesLes === 0 && await montrerAutopromo(this, levelNumber)) return true;
     Stats.track("ad_interstitial", { level: levelNumber });
     if (!estNatif()) { await this.simulateur.pub({ title: "Pub interstitielle", seconds: 3, closable: false }); return true; }
-    if (!canRequestAds) return montrerAutopromo(this, levelNumber);
+    // pas de consentement, ou pas de pub prête chez la régie (hors ligne…) : on montre plutôt un de nos jeux
+    if (!canRequestAds) { Stats.track("ad_fail", { format: "interstitielle", raison: "consentement", level: levelNumber }); return montrerAutopromo(this, levelNumber); }
+    if (!(await attendrePub("interstitielle", 0))) {
+      Stats.track("ad_fail", { format: "interstitielle", raison: "pas_prete", level: levelNumber });
+      return montrerAutopromo(this, levelNumber);
+    }
     const r2 = await montrerInterstitielle();
+    prete.interstitielle = 0;
     // la suivante seulement une fois celle-ci partie de l'écran
     preload("interstitielle");
-    // pas de pub prête chez la régie (hors ligne…) : on montre plutôt un de nos jeux
-    if (!r2.montree) return montrerAutopromo(this, levelNumber);
+    if (!r2.montree) { Stats.track("ad_fail", { format: "interstitielle", raison: "echec", level: levelNumber }); return montrerAutopromo(this, levelNumber); }
     redessiner();
     // via ≠ « fermee » : le plugin n'a pas signalé la fermeture (piste du jeu figé après une pub)
     Stats.track("ad_interstitial_closed", { level: levelNumber, via: r2.via, ms: r2.ms });
@@ -382,23 +467,57 @@ export const Ads = {
   /** Pub récompensée. Résout `true` si le joueur l'a regardée jusqu'au bout. `place` : où (statistiques). */
   async rewarded(place = "") {
     if (!ready) return false;
-    let ok = false;
-    if (!estNatif()) ok = await this.simulateur.pub({ title: "Pub récompensée", seconds: 5, closable: true });
-    else if (canRequestAds) {
-      ok = await montrerRecompensee();
-      preload();
-      redessiner();
+    let ok = false, raison;
+    if (!estNatif()) {
+      ok = await this.simulateur.pub({ title: "Pub récompensée", seconds: 5, closable: true });
+      raison = ok ? "vue" : "fermee";
+    } else if (!canRequestAds) {
+      raison = "consentement";
+    } else {
+      // pas encore prête : on la demande et on patiente un peu, avec un message si l'attente se voit
+      const message = typeof this.messageVideo === "function" ? this.messageVideo : null;
+      let fermer = null;
+      const montrer = setTimeout(() => { fermer = message?.(TEXTES_VIDEO.chargement, this.attenteVideo + 500) || null; }, 300);
+      const disponible = await attendrePub("recompensee", this.attenteVideo);
+      clearTimeout(montrer);
+      fermer?.();
+      if (!disponible) raison = "pas_prete";
+      else {
+        const r = await montrerRecompensee();
+        ok = r.ok; raison = r.via;
+        prete.recompensee = 0;
+        preload();
+        redessiner();
+      }
+    }
+    // « refus » : selon la version du plugin, c'est aussi une vidéo fermée avant la fin, pas de message alors
+    if (raison === "consentement" || raison === "pas_prete" || raison === "echec") {
+      if (typeof this.messageVideo === "function") this.messageVideo(TEXTES_VIDEO.indisponible);
     }
     lirePubs();
     lastAdAt = Date.now(); // évite d'enchaîner avec une interstitielle
     ecrirePubs();
-    Stats.track("ad_reward", { place, completed: ok });
+    Stats.track("ad_reward", { place, completed: ok, raison });
     return ok;
   },
+
+  /** Attente maximale d'une vidéo pas encore prête quand le joueur en demande une (ms). */
+  attenteVideo: 3000,
+  /**
+   * Message au joueur (texte) quand la vidéo charge ou n'est pas disponible : petit bandeau du kit par défaut.
+   * Un jeu qui affiche déjà son propre message quand rewarded() résout false (Max) met null.
+   */
+  messageVideo: messageKit,
 
   /** Délai maximal d'attente de la fermeture d'une interstitielle (ms), au cas où le plugin ne la signale pas. */
   delaiSecoursInterstitielle: 90000,
 
   /** Remet les compteurs à zéro (tests). */
-  _reinitialiser() { ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; pubsLues = false; },
+  _reinitialiser() {
+    ready = false; canRequestAds = false; privacyRequired = false; gamesSinceAd = 0; lastAdAt = 0; removeAds = false; bannerWanted = false; interstitiellesMontrees = 0; pubsLues = false;
+    generation++;
+    for (const q of Object.keys(relances)) delete relances[q];
+    for (const q of Object.keys(echecs)) echecs[q] = 0;
+    for (const q of Object.keys(FORMATS)) { prete[q] = 0; enCours[q] = null; }
+  },
 };

@@ -66,6 +66,15 @@ Store.init(Boutique.surSansPub);
 await Ads.maybeInterstitial(numeroDuNiveau);   // une fois sur 3 : un autre de nos jeux (autopromo, voir docs/monetisation.md)
 ```
 
+**Pubs que la régie ne fournit pas** (décembre 2026 : Ça Roule et Max n'obtenaient une pub qu'une fois sur deux, et une
+vidéo demandée par le joueur ne passait presque jamais). Une interstitielle ou une vidéo qui n'a pas pu se charger est
+redemandée après 30 s, 1, 2 puis toutes les 5 minutes (`RECHARGE_PUBS_S`) ; une bannière aussi, tant qu'elle est voulue.
+`Ads.rewarded()` attend jusqu'à `Ads.attenteVideo` (3 s) une vidéo pas encore prête, avec « Chargement de la vidéo… », puis
+« Pas de vidéo disponible pour l'instant, réessaie dans un moment. » (`TEXTES_VIDEO`) et résout `false`. Ces messages passent
+par `Ads.messageVideo(texte)` : un petit bandeau du kit par défaut ; `null` pour un jeu qui affiche déjà le sien (Max).
+Une interstitielle pas prête n'est pas attendue : un de nos jeux la remplace. Raisons dans les statistiques
+(`ad_reward.raison`, `ad_fail`, voir `docs/statistiques.md`).
+
 ### Thème
 
 Les éléments du kit (fenêtres, boutons `kit-btn`, boutique, réglages, tutoriel) prennent leurs
