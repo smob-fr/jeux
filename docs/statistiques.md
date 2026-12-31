@@ -31,8 +31,9 @@ clé publique du projet (`phc_…`) est dans le `jeu.json` de chaque jeu, rubriq
 | `level_win` | niveau réussi | `ms` (durée active, hors arrière-plan), compteurs de la tentative, `fails`, + infos |
 | `level_fail` | échec (la tentative peut continuer) | idem |
 | `level_quit` | abandon | `reason` : `restart`, `switch` (autre niveau), `home`, `menu`, `pause`, `giveup`, `skip`, **`closed`** (jeu fermé en pleine partie, compté au lancement suivant) |
-| `ad_reward` | vidéo récompensée | `place`, `completed` |
+| `ad_reward` | vidéo récompensée | `place`, `completed`, `raison` (`vue` ; `fermee` avant la fin ; `pas_prete` : la régie n'avait pas de vidéo, même après 3 s d'attente ; `consentement` : pas de consentement, aucune demande possible ; `echec` : pas affichée ; `refus` : refusée par le plugin, souvent fermée avant la fin) |
 | `ad_interstitial` | interstitielle montrée | `level` |
+| `ad_fail` | interstitielle prévue mais pas montrée (appli seulement ; un de nos jeux la remplace, s'il y en a un à montrer) | `format` (`interstitielle`), `raison` (`pas_prete`, `consentement`, `echec`), `level` |
 | `ad_interstitial_closed` | interstitielle refermée, le jeu reprend (appli seulement) | `level`, `via` (`fermee` : fermeture signalée par AdMob ; `visible` ou `delai` : jamais signalée, le jeu a repris grâce à un secours), `ms` (durée à l'écran) |
 | `promo_vue` | autopromotion : un autre de nos jeux montré à la place d'une interstitielle | `cible` (id du jeu montré), `level` |
 | `promo_demo` | le joueur a touché la démo jouable de ce jeu (elle s'ouvre toute seule ; avant le 27/12/2026 : il l'avait ouverte) | `cible` |

@@ -6236,6 +6236,8 @@
     } finally { R = vraiR; ctx = vraiCtx; Object.assign(cam, vc); Object.assign(view, vv); }
   }
   Kit.Avis.noterJour();
+  // Max affiche lui-même « Pas de vidéo disponible… » quand la vidéo ne passe pas (lancerPub) : pas de message du kit en plus
+  Kit.Ads.messageVideo = null;
   Kit.Ads.init();
   Kit.Store.init(Kit.Boutique.surSansPub);
   // Statistiques anonymes (PostHog, clé dans jeu.json). Identifiant et réglage dans une sauvegarde à part :
