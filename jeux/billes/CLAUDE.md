@@ -131,8 +131,12 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **Jamais le nombre exact de niveaux** dans un texte (Sébastien, 31/12 : il y en aura peut-être 2000 à 4000) : « des centaines de niveaux ».
 - **Note** (`Kit.Avis`) : niveaux 10, 20…, réussis pour la première fois, du premier coup et sans indice. **Rappel** : proposé après le niveau 5,
   un seul, 3 jours après la dernière partie.
-- **Réglages** : fenêtre du kit (sons, vibrations, statistiques, comment jouer, revoir le tutoriel, restaurer,
-  effacer ma progression). La musique n'existe pas encore : interrupteur masqué par `index.html` ; la faire écouter à Sébastien avant de l'ajouter.
+- **Réglages** : fenêtre du kit (sons, musique, vibrations, statistiques, comment jouer, revoir le tutoriel, restaurer,
+  effacer ma progression).
+- **Musique** : `web/musique.mp3`, seul fichier audio du dépôt (« Clavier de bois », fait par Sébastien avec son abonnement Suno, passage 0:34 à 1:08).
+  Boucle de 33,558 s calée sur les notes, avec 0,5 s de marge de chaque côté (`loopStart` 0,5, `loopEnd` 34,058) : garder ces valeurs avec le fichier.
+  Volume 0,4 dans les menus, 0,2 en partie (son choix), coupée pendant les pubs et en arrière-plan. Elle remplace celle du kit
+  (`Sound.startMusic` et `stopMusic` redéfinis). Dans un navigateur, elle attend le premier toucher.
 
 ## Fichiers et commandes
 
@@ -173,16 +177,17 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
 - **Identité** (Sébastien, 31/12) : trois billes sur leurs rampes au-dessus de leurs godets (`illustration()`), icône à la bille rouge qui tombe dans son
   godet (`icone()`), dessinées par `index.html`. `npm run images` en tire les icônes, l'écran de démarrage, les images de la fiche Google Play et la
   démo jouable `promo/demo.html` (`outils/demo-modele.html`) : **à relancer après tout changement de dessin**. Engrenages refusés sur l'accueil.
-- `web/` : fichiers copiés tels quels dans `www/` (polices, icônes, manifeste, confidentialité) par `outils/construire.mjs`.
-- `tests/production.mjs` : nom, niveaux fermés, autopromotion, note, rappel, démo jouable.
+- `web/` : fichiers copiés tels quels dans `www/` (polices, icônes, musique, manifeste, confidentialité) par `outils/construire.mjs`.
+- `tests/production.mjs` : nom, niveaux fermés, autopromotion, musique, note, rappel, démo jouable.
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes` (`ouvrir(i)`).
 - Sauvegarde `billes.v1` (schéma 4) : uid, stats, sound/music/haptics/notif (kit), reussis { numéro }, vus, indices,
   noAds, bought. Statistiques : `level_*` (mode `aventure`), `hint_used`, `shop_open`.
 
 ## État et suite
 
+- 1.1.0 (31/12) : musique (voir plus haut).
 - **1.0.0 (31/12) : passage en production**, nouveau nom, accueil, icône. Niveaux et règles inchangés. Reste : identifiants AdMob et RevenueCat, produits
-  et fiche Google Play (liste dans `docs/publication.md`), musique, `autopromo.android` à `true` une fois en ligne. Niveaux après 1000 : plus tard.
+  et fiche Google Play (liste dans `docs/publication.md`), `autopromo.android` à `true` une fois en ligne. Niveaux après 1000 : plus tard.
 - 0.15.1 (30/12) : on ne peut plus poser une pièce derrière un tuyau (Sébastien, niveau 692). La pose au doigt ne regardait que
   l'entrée et la sortie, pas les cases traversées (`tuyaux(niveau).corps`) ; le moteur et les outils les refusaient déjà. Les 95
   niveaux avec tuyau étaient concernés ; niveaux et solutions inchangés.

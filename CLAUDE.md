@@ -52,8 +52,8 @@ Chaque `jeu.json` a un `statut` (vérifié par `npm run verifier`) :
 ## Stack commune
 
 - **Web sans framework** : HTML, CSS et JavaScript « à la main », sans bibliothèque à l'exécution.
-  Graphismes dessinés par le code (SVG, canvas), sons et musique synthétisés en Web Audio (aucun
-  fichier audio). Pas de dépendance réseau au lancement, à part d'éventuelles polices.
+  Graphismes dessinés par le code (SVG, canvas), sons et musique synthétisés en Web Audio (un seul
+  fichier audio, la musique de Mécabille). Pas de dépendance réseau au lancement, à part d'éventuelles polices.
 - **Capacitor 8** emballe chaque jeu en appli Android et iOS. Le dossier web (`webDir`) de chaque jeu
   est indiqué dans son `capacitor.config.json`. Plugins utilisés :
   `@capacitor-community/admob` (pubs et consentement), `@revenuecat/purchases-capacitor` (achats),

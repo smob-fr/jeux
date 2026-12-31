@@ -1,7 +1,7 @@
 {
   "id": "billes",
   "nom": "Mécabille",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "statut": "production",
   "description": "Pose rampes, bascules et tremplins pour que chaque bille tombe dans son godet : des centaines de niveaux en réaction en chaîne.",
   "statistiques": {
