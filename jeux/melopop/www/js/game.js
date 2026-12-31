@@ -67,7 +67,7 @@ let level = null;
 let grid = [];  // grid[r][c] = tuile | null
 let score = 0, shownScore = 0, moves = 0, combo = 0;
 let collected = {};
-let busy = false, ended = true, extraMovesUsed = false;
+let busy = false, ended = true, videosCoups = 0; // vidéos « +5 coups » vues dans cette partie (à volonté)
 /** Issue du niveau terminé, pour la sortie de secours du bouton pause : null, "gagne", "plusDeCoups" ou "perdu". */
 let issue = null;
 let hintTimer = 0, nextId = 1, cell = 40;
@@ -77,7 +77,7 @@ let tut = null;     // état du tutoriel en cours
 let trous = new Set();         // cases vides du plateau en forme (clés r * N + c)
 let clesSorties = 0, reveilsArretes = 0, reveilsCrees = 0;
 let couacTouche = false;       // une fausse note a-t-elle été effacée pendant ce coup ?
-let reveilSauve = false;       // vidéo « réveil » déjà utilisée dans cette partie
+let videosReveil = 0;         // vidéos « réveil » vues dans cette partie (à volonté)
 let coupsJoues = 0;            // pour le robot de réglage des niveaux
 
 const boardEl = () => $("#board");
@@ -681,7 +681,7 @@ function decaler(r, sens) {
     } else place(t, r, d, T_SWAP);
   }
 }
-/** Un réveil arrivé à 0 sonne : la partie s'arrête (une vidéo peut le relancer une fois). */
+/** Un réveil arrivé à 0 sonne : la partie s'arrête (une vidéo le relance, autant de fois qu'on veut). */
 function reveilQuiSonne() {
   if (ended || tut || !level.reveils) return false;
   let sonne = null;
@@ -696,11 +696,11 @@ function reveilQuiSonne() {
   modal(`<h2>Le réveil a sonné !</h2>
     <div class="intro-art"><div class="demo">${gemHtml(sonne[0].color)}</div></div>
     <p>Aligne les réveils avant que leur compte arrive à 0.</p>
-    ${!reveilSauve ? `<p>Regarde une courte vidéo pour <b>remonter tous les réveils de 5</b> et continuer.</p>
-      <button class="kit-btn big reward" data-act="reward">${ICONS.video} Continuer</button>` : ""}
+    <p>${videosReveil ? "Encore une courte vidéo" : "Regarde une courte vidéo"} pour <b>remonter tous les réveils de 5</b> et continuer.</p>
+    <button class="kit-btn big reward" data-act="reward">${ICONS.video} Continuer</button>
     <button class="kit-btn ghost" data-act="giveup">Abandonner</button>`, async (act) => {
     if (act === "reward" && (await Ads.rewarded("reveil"))) {
-      reveilSauve = true;
+      videosReveil++;
       forEachTile((t) => { if (t.sonne || t.reveil) { t.sonne = false; t.reveil = (t.reveil || 0) + 5; renderTile(t); } });
       ended = false; issue = null; updateHud(); scheduleHint();
       banner("+5 au réveil !");
@@ -1350,9 +1350,9 @@ async function startLevel(index, { replayTutorial = false } = {}) {
       : level.ice.length ? "ice" : Object.keys(level.collect).length ? "collect" : "score",
     forme: !!level.holes, tapis: !!level.tapis,
     tutorial: !!(level.tutorial && (!save.tutorialDone || replayTutorial)) });
-  score = 0; shownScore = 0; moves = level.moves; collected = {}; ended = false; busy = true; extraMovesUsed = false; issue = null;
+  score = 0; shownScore = 0; moves = level.moves; collected = {}; ended = false; busy = true; videosCoups = 0; issue = null;
   trous = new Set((level.holes || []).map(([r, c]) => key(r, c)));
-  clesSorties = 0; reveilsArretes = 0; reveilsCrees = 0; reveilSauve = false; coupsJoues = 0;
+  clesSorties = 0; reveilsArretes = 0; reveilsCrees = 0; videosReveil = 0; coupsJoues = 0;
   booster = null;
   btut = null;
   FX.setHue(worldOf(index).hue);
@@ -1618,8 +1618,8 @@ function onOutOfMoves() {
   modal(`<h2>${reason}</h2>
     <div class="goals-card">${goalChips(level, true)}</div>
     ${save.boosters.moves > 0 ? `<button class="kit-btn big" data-act="usemoves">${ICONS.clock} Utiliser un bonus +3 coups (${save.boosters.moves})</button>` : ""}
-    ${!extraMovesUsed ? `<p>Regarde une courte vidéo pour obtenir <b>5 coups de plus</b>.</p>
-      <button class="kit-btn big reward" data-act="reward">${ICONS.video} +5 coups</button>` : ""}
+    <p>${videosCoups ? "Encore une courte vidéo pour" : "Regarde une courte vidéo pour obtenir"} <b>5 coups de plus</b>.</p>
+    <button class="kit-btn big reward" data-act="reward">${ICONS.video} +5 coups</button>
     <button class="kit-btn ghost" data-act="giveup">Abandonner</button>`, async (act) => {
     if (act === "usemoves") {
       save.boosters.moves--; persist(); updateBoosters();
@@ -1630,7 +1630,7 @@ function onOutOfMoves() {
     if (act === "reward") {
       const ok = await Ads.rewarded("coups");
       if (ok) {
-        extraMovesUsed = true;
+        videosCoups++;
         moves += 5; ended = false; issue = null; updateHud(); scheduleHint();
         banner("+5 coups !");
         return;

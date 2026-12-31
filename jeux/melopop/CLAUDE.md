@@ -72,7 +72,7 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
   - fausses notes (131, `level.couacs`, `t.kind = "couac"`) : fixes, effacées par un alignement voisin ; à
     chaque coup où aucune n'est effacée, l'une gagne une note voisine (`etendreCouac`) ;
   - réveils (161, `level.reveils`, `t.reveil` sur une note) : compte à rebours baissé à chaque coup
-    (`apresCoup`) ; à 0 la partie s'arrête (`reveilQuiSonne` : vidéo « +5 au réveil » une fois, ou abandon) ;
+    (`apresCoup`) ; à 0 la partie s'arrête (`reveilQuiSonne` : vidéo « +5 au réveil » à volonté, ou abandon) ;
     de nouveaux réveils arrivent avec les notes jusqu'à `total` (`nouveauReveil`) ;
   - tapis roulants (201, `level.tapis`) : après chaque coup, la rangée avance d'une case (`decaler`), la note
     qui sort revient de l'autre côté, puis cascade. Jamais de pièce fixe sur un tapis.
@@ -81,7 +81,7 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
   utilisés dans `www/js/coups.js` ; `levels.js › coupsDe` y ajoute une marge (`MARGE`, plus large en début de
   monde, plus serrée vers la fin). À relancer après tout changement des niveaux 61+ ou des règles.
 - Étoiles : 1 à l'objectif, 2 à ×1,5, 3 à ×2,2. Les coups restants deviennent des points (finale) : jusqu'à 8 d'entre eux se changent en notes rayées qui sautent **toutes ensemble** (une seule vague, ~3,5 s ; avant, une par une : jusqu'à 11 s), et chacun rapporte au moins 570 points ; au-delà de 8, 300 points par coup.
-- Fin des coups : +3 coups (bonus), +5 coups contre une vidéo (une fois par partie), ou abandon (−1 vie).
+- Fin des coups : +3 coups (bonus), +5 coups contre une vidéo (à volonté depuis la 2.4.1, avant une fois par partie), ou abandon (−1 vie).
 - **5 bonus**, sans coût de coup : marteau, bombe, étoile, mélange, +3 coups. Tutoriel des bonus au
   niveau 3, avec une bombe offerte.
 - Fiches « Nouveau ! » à la première apparition de chaque mécanique (`INTROS`), page « Comment jouer ».
@@ -91,6 +91,8 @@ projecteur, main, bulle), pubs (`Ads`), achats (`Store`), icônes (`ICONS`).
 
 ## État d'avancement
 
+- Version 2.4.1 (décembre 2026) : vidéos « +5 coups » et « +5 au réveil » à volonté dans une partie (avant : une
+  seule ; retour de Sébastien au niveau 470, accord le 31/12/2026). Dès la 2e, le texte devient « Encore une courte vidéo ».
 - Version 2.4.0 (décembre 2026) : demande de note Google Play après une belle victoire (niveaux 10, 20, 30…) et bouton
   « Noter le jeu » dans les réglages (`Kit.Avis`, règles dans le `CLAUDE.md` de la racine).
 - Version 2.3.1 (décembre 2026) : **mode test** de la version web, `…/melopop/?tous` (demande de Sébastien,
