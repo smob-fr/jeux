@@ -50,7 +50,7 @@ l'autre (sinon une partie courte n'arriverait presque jamais à la troisième).
   manquent, une fiche simple s'affiche (icône, accroche, « Découvrir »).
 - Liens : dans le navigateur, la version web (`https://smob-fr.github.io/jeux/<dossier>/`) ; dans l'appli,
   la fiche du store, **seulement une fois le jeu publié** : passer `autopromo.android` à `true` (Google
-  Play, d'après l'`appId` ; fait pour les trois jeux) ou mettre l'identifiant numérique App Store dans
+  Play, d'après l'`appId` ; fait pour Mélo Pop, Ça Roule et Max ; pas encore pour Mécabille) ou mettre l'identifiant numérique App Store dans
   `autopromo.ios`, puis reconstruire les autres jeux.
 - Les jeux sont proposés à tour de rôle ; un jeu dont le joueur a ouvert la fiche du store n'est plus
   proposé sur cet appareil (`localStorage` › `kit.autopromo`).
@@ -125,6 +125,7 @@ l'interprète, le kit ne fait que le lui transmettre.
 |---|---|---|---|---|
 | Mélo Pop | `melopop_noads` | `melopop_pack_s` (6 bonus), `melopop_lives` (vies pleines) | `melopop_starter` (15 bonus + vies, une fois) | `melopop_pack_l` (50 bonus + vies) |
 | Ça Roule | `caroule_noads` | `caroule_pouces_s` (10 👍) | `caroule_decouverte` (30 👍 + 4 aides, une fois) | `caroule_pouces_l` (100 👍) |
+| Mécabille | `billes_noads` | `billes_indices_s` (5 indices) | `billes_indices_m` (15 indices) | `billes_indices_l` (50 indices) |
 | Max et l'Œil de Jade | `maxjade_noads` | `maxjade_amulettes_10` | `maxjade_aventurier` (25 émeraudes + chapeau, une fois) | `maxjade_amulettes_60` |
 
 Le tableau est complété à l'import de chaque jeu ; `npm run verifier` affiche le catalogue réel.

@@ -129,3 +129,41 @@ Le Jaguar de pierre, le Yéti grognon, la pieuvre géante, le grand oiseau… et
 
 Un jeu de Smob Gaming, fait avec soin en France.
 ```
+
+## Mécabille
+
+**Titre** (29) : Mécabille : casse-tête billes
+
+**Description courte** (72) :
+
+```
+Pose les pièces, lâche les billes ! Des centaines de niveaux à résoudre.
+```
+
+**Description complète** :
+
+```
+Mécabille, c'est le casse-tête où tout s'enchaîne : pose les pièces, lâche les billes, et regarde la machine se mettre en marche !
+
+🔴 UNE BILLE APRÈS L'AUTRE
+La rouge part la première, puis la bleue, puis la verte. Chacune doit tomber dans le godet de sa couleur. Et chacune change le chemin des suivantes : elle ouvre une porte, retourne une bascule, ou bloque le passage…
+
+🧩 DES CENTAINES DE NIVEAUX
+• Des petits plateaux pour apprendre, des maxi-plateaux pour s'installer
+• Des niveaux défi où il faut réfléchir avant de poser la première pièce
+• Des niveaux contre la montre
+• Des machines en panne à réparer
+
+⚙️ UNE VINGTAINE DE MÉCANISMES
+Rampes, bascules, tremplins, tuyaux, tapis roulants, portes à cadenas, leviers, canons, rampes de verre… Chaque nouveauté est expliquée par une petite animation.
+
+💡 À TON RYTHME
+Pas de vies : recommence autant que tu veux. Tu bloques ? Un indice pose une pièce à la bonne place.
+
+📱 À SAVOIR
+• Jeu gratuit, avec des publicités (jamais pendant une partie). Tu peux les retirer avec l'achat « Sans pub ».
+• Des achats intégrés facultatifs proposent des indices.
+• Sans compte, sans inscription. Ta progression reste sur ton téléphone.
+
+Un jeu de Smob Gaming, fait avec soin en France.
+```

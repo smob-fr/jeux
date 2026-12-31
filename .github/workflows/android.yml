@@ -4,7 +4,7 @@
 # télécharger en bas de la page de la fabrication (« Artifacts »), puis à envoyer dans la Play Console.
 # Signature : secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD (voir docs/publication.md,
 # créés par le processus « Clé d'envoi Android »). Sans ces secrets, l'appli sort non signée.
-# Sur une demande de fusion qui touche à cette fabrication : les trois jeux sont fabriqués (non signés) pour vérifier.
+# Sur une demande de fusion qui touche à cette fabrication : les quatre jeux sont fabriqués (non signés) pour vérifier.
 name: Appli Android
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ on:
       jeu:
         description: "Jeu à fabriquer"
         type: choice
-        options: [melopop, ca-roule, max]
+        options: [melopop, ca-roule, max, billes]
   pull_request:
     paths:
       - ".github/workflows/android.yml"
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        jeu: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.jeu)) || fromJSON('["melopop","ca-roule","max"]') }}
+        jeu: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.jeu)) || fromJSON('["melopop","ca-roule","max","billes"]') }}
     defaults:
       run:
         working-directory: jeux/${{ matrix.jeu }}

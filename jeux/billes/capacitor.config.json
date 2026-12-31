@@ -1,8 +1,11 @@
 {
   "appId": "fr.smob.billes",
-  "appName": "Billes complices",
+  "appName": "Mécabille",
   "webDir": "www",
-  "backgroundColor": "#3b2417",
-  "android": { "allowMixedContent": false, "backgroundColor": "#3b2417" },
-  "ios": { "contentInset": "never" }
+  "backgroundColor": "#122431",
+  "android": { "allowMixedContent": false, "backgroundColor": "#122431" },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1000, "launchAutoHide": true, "backgroundColor": "#1d4257", "showSpinner": false, "androidScaleType": "CENTER_CROP" }
+  }
 }

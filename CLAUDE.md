@@ -37,7 +37,7 @@ Jeux présents : voir le tableau de `README.md`.
 
 Chaque `jeu.json` a un `statut` (vérifié par `npm run verifier`) :
 
-- **`production`** (Mélo Pop, Ça Roule, Max) : jeu en ligne ou en voie de publication. Tout changement du code
+- **`production`** (Mélo Pop, Ça Roule, Max, Mécabille) : jeu en ligne ou en voie de publication. Tout changement du code
   commun est testé sur lui avant d'être fusionné et publié.
 - **`prototype`** (Pingo) : jeu en développement. **Une branche qui modifie un prototype ne touche qu'à lui**
   (son dossier `jeux/<nom>/`, et la documentation) : jamais au code commun (`kit/`, `outils/`, `.github/`,
@@ -174,10 +174,10 @@ module du kit correspondant.
   noter le jeu (si `avis`), restaurer mes achats, confidentialité et publicité (si exigé), effacer ma progression (avec
   confirmation), numéro de version.
 - **Demande de note** (`Kit.Avis`, validée par le propriétaire le 30/12/2026 ; `"avis": true` dans `jeu.json` : Mélo Pop,
-  Ça Roule et Max) : la fenêtre de notation de Google Play s'ouvre quand le joueur touche « Suivant », par-dessus la victoire,
+  Ça Roule, Max et Mécabille) : la fenêtre de notation de Google Play s'ouvre quand le joueur touche « Suivant », par-dessus la victoire,
   puis le niveau suivant démarre dans tous les cas. Seulement si le niveau 10, 20, 30… est gagné pour la première fois,
   avec 3 étoiles, après au moins 2 jours de jeu différents, sans pub juste avant ni juste après ; 3 demandes au plus par
-  joueur, à 60 jours d'écart. **Max** (pas d'étoiles, une pub à chaque niveau) : 8 chutes au plus dans le
+  joueur, à 60 jours d'écart. **Mécabille** (pas d'étoiles) : niveau réussi du premier coup et sans indice. **Max** (pas d'étoiles, une pub à chaque niveau) : 8 chutes au plus dans le
   niveau, et la demande prend la place de la pub. Règles de Google : pas de question avant, pas de récompense, rien par-dessus, pas de
   bouton qui l'ouvre (« Noter le jeu », dans les réglages, ouvre la page du store). Google peut ne pas l'afficher et ne
   dit jamais si le joueur a noté. **Elle ne se voit que dans une version installée depuis Google Play** (test interne).
@@ -212,6 +212,7 @@ sur **https://smob-fr.github.io/jeux/** :
 | Mélo Pop | https://smob-fr.github.io/jeux/melopop/ | `jeux/melopop/www` |
 | Ça Roule | https://smob-fr.github.io/jeux/ca-roule/ | `jeux/ca-roule/site` |
 | Max et l'Œil de Jade | https://smob-fr.github.io/jeux/max/ | `jeux/max/www` |
+| Mécabille | https://smob-fr.github.io/jeux/billes/ | `jeux/billes/www` |
 | Pingo Glisse (prototype) | https://smob-fr.github.io/jeux/pingo/ | `jeux/pingo/www` |
 
 - **Quand** : à chaque envoi sur `main` (ou à la main : onglet *Actions* › « Publier les jeux » ›

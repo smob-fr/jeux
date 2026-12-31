@@ -3,38 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Billes complices</title>
+<title>Mécabille</title>
+<meta name="description" content="Pose les pièces, lâche les billes ! Un casse-tête en réaction en chaîne, avec des centaines de niveaux.">
+<meta name="theme-color" content="#122431">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mécabille">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta property="og:title" content="Mécabille">
+<meta property="og:description" content="Pose les pièces, lâche les billes !">
+<meta property="og:image" content="https://smob-fr.github.io/jeux/billes/icons/icon-512.png">
 <link rel="stylesheet" href="kit/kit.css">
 <style>
+  @font-face { font-family: Fredoka; font-weight: 400; font-display: swap; src: url(fonts/fredoka-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(fonts/fredoka-latin-700-normal.woff2) format("woff2"); }
   :root { --kit-texte: #fff4e0; --kit-texte-doux: rgba(255, 244, 224, .75); --kit-fond: #122431; --kit-panneau: rgba(18, 36, 49, .8);
     --kit-bord: rgba(255, 210, 87, .3); --kit-accent: #ffd257; --kit-accent-clair: #ffe2ad; --kit-accent-fonce: #b9782f; --kit-accent-texte: #3b2417;
-    --kit-fenetre-fond: linear-gradient(180deg, #2f5d73 0%, #173040 100%); --kit-bulle-texte: #3b2417; --kit-police: "Trebuchet MS", system-ui, sans-serif; }
+    --kit-fenetre-fond: linear-gradient(180deg, #2f5d73 0%, #173040 100%); --kit-bulle-texte: #3b2417; --kit-police: Fredoka, "Trebuchet MS", system-ui, sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 15%, #2f5d73, #122431 85%); }
+  body { font-family: Fredoka, "Trebuchet MS", system-ui, sans-serif; color: #fff4e0; background: radial-gradient(circle at 50% 22%, #3f86a3, #1d4257 48%, #122431 100%); }
   [hidden] { display: none !important; }
   .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, var(--kit-safe-t)) 14px calc(max(14px, var(--kit-safe-b)) + var(--kit-banniere-h)); }
-  button { font: inherit; font-weight: bold; color: #3b2417; background: linear-gradient(#ffe2ad, #e7ac5c); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; box-shadow: 0 4px 0 #8a5a2b; cursor: pointer; }
+  button { font: inherit; font-weight: 600; color: #3b2417; background: linear-gradient(#ffe2ad, #e7ac5c); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; box-shadow: 0 4px 0 #8a5a2b; cursor: pointer; }
   button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a2b; }
   button:disabled { filter: grayscale(.8) brightness(.75); }
   button.petit { min-height: 44px; font-size: 14px; padding: 6px 12px; }
-  h1 { font-size: 36px; margin: 8vh 0 0; text-align: center; }
-  #accueil p { margin: 0; text-align: center; max-width: 320px; }
-  #accueil { overflow-y: auto; }
-  #accueil h2 { margin: 10px 0 0; font-size: 18px; }
-  #accueil .menu { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 300px; margin-top: 3vh; }
-  #jouer { font-size: 24px; min-height: 64px; }
+  #accueil { overflow-y: auto; padding-top: max(20px, var(--kit-safe-t)); }
+  #vitrine { flex: none; width: min(342px, 88vw, 46vh); aspect-ratio: 840 / 690; margin-top: auto; }
+  @media (max-height: 620px) { #vitrine { width: 34vh; } #accueil { gap: 8px; } #accueil nav { margin-top: 2px; } }
+  h1 { margin: 0; font-size: min(76px, 19.4vw, 11vh); font-weight: 700; line-height: 1.05; white-space: nowrap; color: #fff4e0; text-shadow: 0 .07em 0 #0d2a3a; }
+  h1 b { font-weight: 700; color: #ffd257; text-shadow: 0 .07em 0 #a8640f; }
+  h1 i { font-style: normal; position: relative; display: inline-block; }   /* « ı » sans point : le point est une bille */
+  h1 i::after { content: ""; position: absolute; left: 50%; top: .08em; width: .23em; height: .23em; margin-left: -.115em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3a8 0 12%, #e02a22 40%, #8a0f0c); }
+  #accueil p { margin: 0; text-align: center; font-size: 18px; }
+  #jouer { flex: none; width: 300px; max-width: 100%; min-height: 66px; font-size: 26px; border-radius: 999px; background: linear-gradient(#ffe39a, #ffc93f); box-shadow: 0 6px 0 #b9782f; }
+  #accueil nav { flex: none; display: flex; gap: 20px; margin: 8px 0 auto; }
+  #accueil nav button { width: 76px; padding: 0; background: none; box-shadow: none; color: #fff4e0; font-weight: 400; font-size: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #accueil nav svg { box-sizing: border-box; width: 64px; height: 64px; padding: 13px; border-radius: 50%; border: 3px solid #5f8496; background: #122431; fill: none; stroke: #ffd257; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #version { flex: none; font-size: 13px; color: #c5d5dd; }
   .rang { display: flex; gap: 10px; justify-content: center; align-items: center; }
   .rang button { flex: 1; }
-  #grille { display: grid; grid-template-columns: repeat(4, 64px); gap: 12px; justify-content: center; margin: auto 0; }
-  #grille button { height: 64px; padding: 0; font-size: 22px; position: relative; }
+  #l-titre { font-size: 20px; font-weight: 600; }
+  #centaines { flex: none; align-self: stretch; display: flex; gap: 8px; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+  #centaines::-webkit-scrollbar { display: none; }
+  #centaines button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid #5f8496; background: #122431; color: #fff4e0; box-shadow: none; font-size: 16px; }
+  #centaines button[aria-current] { border-color: #ffd257; background: #ffd257; color: #3b2417; }
+  #grille { --h: clamp(50px, 8vh, 68px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.9vh, 16px) 14px; width: 100%; max-width: 360px; margin: auto 0; }
+  #grille button { min-height: 0; height: var(--h); padding: 0; font-size: 22px; line-height: 1.1; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  #grille button small { font-size: 12px; }
+  #grille button svg { width: 15px; height: 15px; }
   #grille button.defi { background: linear-gradient(#ffe9a6, #f2b632); box-shadow: 0 4px 0 #9a6a12, 0 0 0 3px #fff4e0 inset; }
   #grille button.chrono { background: linear-gradient(#bfe6f5, #6db4d6); box-shadow: 0 4px 0 #2f6f8f; }
   #grille button.fait { background: linear-gradient(#c9f0c0, #7cc77a); box-shadow: 0 4px 0 #3d7a3b; }
-  #grille button small { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; opacity: .75; }
+  #grille button.suivant { background: linear-gradient(#ffe39a, #ffc93f); box-shadow: 0 4px 0 #b9782f, 0 0 0 4px #fff4e0; }
+  #grille button.ferme { filter: none; background: #2b4655; color: #c5d5dd; box-shadow: 0 4px 0 #14262f; }
   #l-page { min-width: 70px; text-align: center; font-weight: bold; }
   #pages button { flex: 0 0 64px; }
-  #b-liste { width: 100%; max-width: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  #b-liste { padding-top: 10px; width: 100%; max-width: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .kit-interrupteur[data-act="music"] { display: none; }   /* pas encore de musique : à retirer quand elle arrivera */
   .art-boutique { font-size: 40px; display: flex; flex-direction: column; align-items: center; line-height: 1; }
   .art-boutique small { font-size: 16px; font-weight: bold; }
   .art-boutique svg { width: 54px; height: 54px; }
@@ -77,19 +108,21 @@
 </head>
 <body>
 <main id="accueil" class="ecran">
-  <h1>Billes complices</h1>
-  <p>Place les pièces, puis lâche les billes : chacune doit tomber dans le trou de sa couleur.</p>
-  <div class="menu">
-    <button id="jouer">Jouer</button>
-    <button id="tous">Tous les niveaux</button>
-    <div class="rang"><button class="petit" id="boutique-btn">🛒 Boutique</button><button class="petit" id="reglages-btn">⚙️ Réglages</button></div>
-  </div>
-  <p id="a-indices"></p>
-  <small id="version" class="bas"></small>
+  <canvas id="vitrine" role="img" aria-label="Trois billes sur leurs rampes, au-dessus de leurs godets"></canvas>
+  <h1 aria-label="Mécabille">Méca<b>b<i>ı</i>lle</b></h1>
+  <p>Pose les pièces, lâche les billes !</p>
+  <button id="jouer">Jouer</button>
+  <nav>
+    <button id="tous"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Niveaux</button>
+    <button id="boutique-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10l2-8H7"/><circle cx="10" cy="19.5" r="1.6"/><circle cx="17" cy="19.5" r="1.6"/></svg>Boutique</button>
+    <button id="reglages-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>Réglages</button>
+  </nav>
+  <small id="version"></small>
 </main>
 
 <main id="liste" class="ecran" hidden>
-  <div class="barre"><button class="petit" id="l-retour">‹ Accueil</button><b id="l-titre"></b><span style="width: 84px"></span></div>
+  <div class="barre"><button class="petit" id="l-retour">‹ Accueil</button><b id="l-titre"></b></div>
+  <div id="centaines" role="group" aria-label="Aller à une centaine"></div>
   <div id="grille"></div>
   <div class="rang" id="pages"><button id="l-prec" aria-label="Page précédente">‹</button><span id="l-page"></span><button id="l-suiv" aria-label="Page suivante">›</button></div>
 </main>
@@ -138,6 +171,7 @@ const B = window.Billes, T = window.Trajet, K = window.Kit;
 const N = window.NIVEAUX, mode = "aventure";
 const $ = (id) => document.getElementById(id);
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* dessins : ces lignes et le bloc plus bas sont repris par outils/images.mjs */
 const COUL = { rouge: ["#ff8a7a", "#d7261e", "#6e0b08"], bleue: ["#8fd0ff", "#1668d6", "#082a63"], verte: ["#a6f5ae", "#21a047", "#0a4a1d"] };
 const NOM_PIECE = { rampe: "Rampe", bascule: "Bascule", tremplin: "Tremplin", verre: "Verre", mur: "Mur" };
 const PAL = { violet: { porte: ["#c79bf0", "#7b46b8", "#5a2c91"], trait: "#a76ee0", pale: "rgba(199,155,240,.16)", cad: "#9a63d6", anse: "#7a45b8", socle: ["#7b46b8", "#4f2682"], bouton: ["#d9b4fb", "#8f55cc"] },
@@ -150,6 +184,8 @@ function signe(c, couleur, x, y, r) {
   else { c.moveTo(x, y - r); c.lineTo(x + r * .95, y + r * .7); c.lineTo(x - r * .95, y + r * .7); }
   c.fill();
 }
+
+/* fin de la reprise */
 
 /* ---------- sauvegarde (billes.v1) et statistiques ---------- */
 const sauvegarde = K.creerSauvegarde({
@@ -228,7 +264,21 @@ function accueil() {
   arreter(); ecran("accueil");
   const i = prochain();
   $("jouer").textContent = save.reussis[N.length] ? "Rejouer" : i === 0 ? "Jouer" : `Jouer · niveau ${i + 1}`;
-  $("a-indices").textContent = save.indices ? `💡 ${save.indices} indice${save.indices > 1 ? "s" : ""} en réserve` : "";
+  vitrine();
+}
+const CADENAS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+/** Une pastille par centaine de niveaux ; celle de la page affichée est dorée et amenée au milieu. */
+function centaines(ici) {
+  const z = $("centaines");
+  z.replaceChildren(...Array.from({ length: Math.ceil(N.length / 100) }, (_, k) => {
+    const b = document.createElement("button"), de = k * 100 + 1, a = Math.min(N.length, de + 99);
+    b.textContent = k === ici ? `${de} à ${a}` : String(de);
+    b.setAttribute("aria-label", `Niveaux ${de} à ${a}`);
+    if (k === ici) b.setAttribute("aria-current", "true");
+    b.onclick = () => liste(k * 5);
+    return b;
+  }));
+  const b = z.children[ici]; z.scrollLeft = b.offsetLeft - (z.clientWidth - b.offsetWidth) / 2;
 }
 let page = 0;
 function liste(p = page) {
@@ -237,6 +287,8 @@ function liste(p = page) {
   const de = page * 20;
   $("l-titre").textContent = `Niveaux ${de + 1} à ${Math.min(N.length, de + 20)}`;
   $("l-page").textContent = `${page + 1} / ${Math.ceil(N.length / 20)}`;
+  centaines(Math.floor(de / 100));
+  const suivant = prochain();
   $("l-prec").disabled = page === 0; $("l-suiv").disabled = de + 20 >= N.length;
   $("grille").replaceChildren(...N.slice(de, de + 20).map((n, j) => {
     const i = de + j, b = document.createElement("button"), fait = !!save.reussis[i + 1];
@@ -252,6 +304,10 @@ function liste(p = page) {
     b.classList.toggle("defi", n.classe === "defi" && !fait);
     b.classList.toggle("fait", fait);
     b.setAttribute("aria-label", `Niveau ${i + 1}${n.chrono ? `, contre la montre, ${n.chrono} secondes` : ""}${fait ? ", réussi" : ""}`);
+    b.classList.toggle("suivant", i === suivant && !fait);
+    if (!ouvert(i)) {                                   // fermé : le numéro et un cadenas
+      b.className = "ferme"; b.innerHTML = `${i + 1}${CADENAS}`; b.setAttribute("aria-label", `Niveau ${i + 1}, fermé`);
+    }
     b.disabled = !ouvert(i); b.dataset.n = i + 1; b.onclick = () => ouvrir(i);
     return b;
   }));
@@ -299,7 +355,7 @@ function ouvrir(i) {
   // guidage à la main : poser puis lâcher (niveau 1), poser puis retourner (niveau 2)
   tuto = i === 0 && !save.vus.gestes ? 1 : i === 1 && !save.vus.retourner ? 1 : 0;
   // contre la montre : le plateau reste caché jusqu'au départ, et la tentative ne commence qu'à ce moment-là
-  essais = 0; bonus = 0; sansChrono(!niveau.chrono);
+  essais = 0; bonus = 0; rates = 0; victoire = null; sansChrono(!niveau.chrono);
   if (niveau.chrono) annoncer(); else K.Stats.debut(mode, String(i + 1));
   majStock(); taille();
   const neuves = niveau.fiches.filter((f) => !save.vus["f_" + f]);
@@ -408,7 +464,7 @@ function majStock() {
     b.disabled = reste(t) <= 0;
     b.hidden = !niveau.stock[t];
     $("stock").classList.toggle("trois", B.TYPES.filter((x) => niveau.stock[x]).length > 2);
-    b.querySelector("span").textContent = `${NOM_PIECE[t]} × ${reste(t)}`;
+    b.querySelector("span").textContent = `${NOM_PIECE[t]} ×\u00a0${reste(t)}`;
   }
   majMode();
   $("lacher").disabled = etat !== "pose";
@@ -570,7 +626,7 @@ function battre(maintenant) {
   else tempsEcoule();
 }
 function tempsEcoule() {
-  montre = null; etat = "fin"; majStock(); K.Stats.echec({ temps: true }); note(160, .4, .2, "triangle");
+  montre = null; etat = "fin"; rates++; victoire = null; majStock(); K.Stats.echec({ temps: true }); note(160, .4, .2, "triangle");
   const m = nbStock() - pieces.length;
   $("r-titre").textContent = "Temps écoulé !";
   $("r-texte").textContent = m > 1 ? `Il restait ${m} pièces à poser.` : "Il restait 1 pièce à poser.";
@@ -607,17 +663,18 @@ function finChute() {
   const dernier = num === N.length - 1;
   $("r-plus").hidden = $("r-sans").hidden = true;
   if (r.gagne) {
+    victoire = { premiere: !save.reussis[num + 1], belle: !rates && !pieces.some((p) => p.indice) };
     save.reussis[num + 1] = true; persist(); K.Stats.gagne({});
-    [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11));
+    [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .15, "triangle", i * .11)); K.vibrate(40);
     $("r-titre").textContent = "Bravo !"; if (!reduit) feter();
     const nb = nbBilles(niveau);
-    $("r-texte").textContent = dernier ? `Tu as réussi les ${N.length} niveaux. Chapeau !`
+    $("r-texte").textContent = dernier ? "Tu as réussi tous les niveaux. Chapeau !"
       : gagneEn ? `Fini en ${gagneEn.toFixed(1).replace(".", ",")} secondes.` : nb === 3 ? "Les trois billes sont arrivées." : nb === 2 ? "Les deux billes sont arrivées." : "La bille est arrivée.";
     $("r-suite").textContent = dernier ? "Retour à l'accueil" : "Niveau suivant";
     $("r-suite").onclick = () => apresPartie(() => (dernier ? accueil() : ouvrir(num + 1)));
   } else {
-    K.Stats.echec({ ...r.raisons });
-    note(160, .3, .2, "triangle");
+    rates++; victoire = null; K.Stats.echec({ ...r.raisons });
+    note(160, .3, .2, "triangle"); K.vibrate(20);
     const CAUSE = { mur: "arrêtée par le bord", brique: "arrêtée par ton mur", tir: "restée coincée contre une pièce : seul un mur, un bloc ou un bord arrête un tir", bloc: "arrêtée par un bloc", fissure: "arrêtée par un bloc fissuré : seule la bille de plomb le casse", canon: "arrêtée contre le canon : on y entre par le haut", rampe: "arrêtée contre une autre pièce", trappe: "bloquée par la porte fermée", bille: "bloquée par une autre bille", porte: "arrêtée par une porte d'une autre couleur", tuyau: "arrêtée par un tuyau", element: "restée sur le tremplin : il faut de la place au-dessus", boucle: "arrêtée : elle tournait en rond" };
     const contre = (c) => r.etapes.at(-1).billes[B.COULEURS.indexOf(c)].contre;
     const dire = (c) => (r.arrets[c] === "brique" && !contre(c) ? `La ${c} est restée posée sur ton mur.` : r.arrets[c] === "bloc" && !contre(c) ? `La ${c} est restée posée sur un bloc.` : r.raisons[c] === "trou" ? `La ${c} est tombée au mauvais endroit.` : r.raisons[c] === "coincee" ? `La ${c} est ${CAUSE[r.arrets[c]] || "coincée"}.` : "");
@@ -629,11 +686,21 @@ function finChute() {
   setTimeout(() => { if (etat === "fin") $("resultat").hidden = false; }, r.gagne ? 500 : 1400);
 }
 
-/** En quittant l'écran de fin : parfois une pub (à partir du niveau 4, une partie sur 3, au moins 2 min d'écart). */
+/** En quittant l'écran de fin : les rappels ou une note, puis parfois une pub (une partie sur 2 dès le niveau 3, au moins 2 min d'écart). */
 let pubEnCours = false;
+/** Victoire qui vient d'être montrée : { premiere, belle }, null après un échec. Belle : du premier coup et sans indice. */
+let victoire = null, rates = 0;
+const PREMIER_RAPPEL = 5;                 // les rappels sont proposés une fois, après ce niveau
 async function apresPartie(suite) {
   if (pubEnCours) return;
   pubEnCours = true; $("resultat").hidden = true;
+  const v = victoire; victoire = null;
+  try {
+    if (v && num + 1 >= PREMIER_RAPPEL && save.notif === null && K.Notify.supported) {
+      const on = await K.proposerRappels(save, persist, "Reçois un petit rappel si tu ne joues pas pendant <b>3 jours</b>. Jamais la nuit, promis.");
+      K.Stats.track("reminder_set", { on });
+    } else if (v && K.Avis.doitDemander({ niveau: num + 1, etoiles: v.belle ? 3 : 0, premiere: v.premiere })) await K.Avis.demander(num + 1);
+  } catch (e) { /* jamais bloquant */ }
   try { await K.Ads.maybeInterstitial(num + 1); } catch (e) { /* pas de pub */ }
   pubEnCours = false; suite();
 }
@@ -690,8 +757,9 @@ function taille() {
 /** Le plateau peut changer de taille sans que la fenêtre bouge (la barre du chrono apparaît ou s'en va) : on le remesure,
  *  sinon le dessin est écrasé, son bas n'est plus effacé et le doigt vise la case du dessus. */
 function remesurer() { if (cv.clientHeight && mesure !== `${cv.clientWidth}x${cv.clientHeight}`) { taille(); guide(); } }
-addEventListener("resize", () => { taille(); guide(); });
+addEventListener("resize", () => { taille(); guide(); vitrine(); });
 
+/* dessins : ces lignes et le bloc plus haut sont repris par outils/images.mjs */
 function rond(c, x, y, r, style) { c.fillStyle = style; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 function boite(c, x, y, w, h, r, style) { c.fillStyle = style; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 function degrade(c, y0, y1, ...t) { const g = c.createLinearGradient(0, y0, 0, y1); t.forEach((v, i) => g.addColorStop(i / (t.length - 1), v)); return g; }
@@ -1027,6 +1095,29 @@ function dessinerBarre(c, n, s, ox, oy) {
 }
 
 /** Dessine un plateau (niveau ou démonstration). v : { s, ox, oy, pieces, anim: { r, t } | null } */
+/** L'avant d'un godet (y : son bord), dessiné après les billes, qui tombent donc dedans. */
+function dessinerGodet(c, k, x, y, s) {
+  c.save(); ombre(c, s);
+  c.beginPath(); c.moveTo(x - s * .4, y); c.ellipse(x, y, s * .4, s * .12, 0, Math.PI, 0, true);
+  c.lineTo(x + s * .35, y + s * .52); c.quadraticCurveTo(x, y + s * .7, x - s * .35, y + s * .52); c.closePath();
+  c.fillStyle = degrade(c, y, y + s * .62, COUL[k][1], COUL[k][2]); c.fill(); c.restore();
+  c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.9)"; signe(c, k, x, y + s * .36, s * .1);
+}
+function fondGodet(c, x, y, s) { c.fillStyle = "#1c0f08"; c.beginPath(); c.ellipse(x, y, s * .38, s * .12, 0, 0, 7); c.fill(); }
+/** L'illustration du jeu (accueil, écran de démarrage, fiche) : trois billes sur leurs rampes, au-dessus de leurs godets, sur 840 × 640. */
+function illustration(c) {
+  dessinerPiece(c, { type: "rampe", d: 1 }, 150, 190, 200); dessinerPiece(c, { type: "bascule", d: 1 }, 400, 330, 200); dessinerPiece(c, { type: "rampe", d: -1 }, 700, 215, 200);
+  dessinerBille(c, 118, 128, "rouge", 52, .6); dessinerBille(c, 408, 268, "bleue", 52, .4); dessinerBille(c, 722, 150, "verte", 52, .2);
+  for (const [k, x] of [["verte", 150], ["rouge", 400], ["bleue", 660]]) { fondGodet(c, x, 480, 190); dessinerGodet(c, k, x, 480, 190); }
+}
+/** L'icône du jeu, sur 1024 × 1024 : la rouge tombe dans son godet, la bleue et la verte derrière. */
+function icone(c) {
+  const g = c.createRadialGradient(420, 260, 40, 512, 512, 760); g.addColorStop(0, "#ffe2ad"); g.addColorStop(1, "#e7a04a");
+  c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
+  fondGodet(c, 512, 600, 900); dessinerBille(c, 512, 430, "rouge", 235, .4); dessinerGodet(c, "rouge", 512, 600, 900);
+  dessinerBille(c, 215, 215, "bleue", 105, .3); dessinerBille(c, 820, 235, "verte", 105, .3);
+}
 function scene(c, n, v) {
   const { s, ox, oy } = v, L = s * n.l, H = s * n.h;
   const cx = (x) => ox + (x + .5) * s, cy = (y) => oy + (y + .5) * s;
@@ -1113,19 +1204,20 @@ function scene(c, n, v) {
   }
   // avant des godets, puis le numéro de départ au-dessus de chaque tube
   B.COULEURS.filter((k) => n[k]).forEach((k, i) => {
-    const x = cx(n[k].arrivee), y = bord;
-    c.save(); ombre(c, s);
-    c.beginPath(); c.moveTo(x - s * .4, y); c.ellipse(x, y, s * .4, s * .12, 0, Math.PI, 0, true);
-    c.lineTo(x + s * .35, y + s * .52); c.quadraticCurveTo(x, y + s * .7, x - s * .35, y + s * .52); c.closePath();
-    c.fillStyle = degrade(c, y, y + s * .62, COUL[k][1], COUL[k][2]); c.fill(); c.restore();
-    c.strokeStyle = COUL[k][0]; c.lineWidth = s * .05; c.beginPath(); c.ellipse(x, y, s * .4, s * .12, 0, 0, Math.PI); c.stroke();
-    c.fillStyle = "rgba(255,255,255,.9)"; signe(c, k, x, y + s * .36, s * .1);
+    dessinerGodet(c, k, cx(n[k].arrivee), bord, s);
     const tx = cx(n[k].depart), ty = oh - s * 1.27;
     rond(c, tx, ty, s * (n.ordre ? .25 : .19), n.ordre ? "#ffd257" : "#fff4e0"); c.fillStyle = "#3b2417"; c.font = `bold ${s * (n.ordre ? .36 : .27)}px sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String((n.ordre ? n.ordre.indexOf(k) : i) + 1), tx, ty + s * .01);
   });
 }
 
+/* fin de la reprise */
+function vitrine() {
+  const e = $("vitrine"), d = Math.min(devicePixelRatio || 1, 2), k = e.clientWidth * d / 840;
+  if (!k) return;
+  e.width = 840 * k; e.height = 690 * k;
+  const c = e.getContext("2d"); c.scale(k, k); illustration(c);
+}
 const cvDemo = $("demo"), cvFete = $("confettis");
 let fete = null;
 function feter() {
@@ -1244,12 +1336,21 @@ K.Boutique.configurer({
   effet: () => { if (!reduit) feter(); },
 });
 K.Ads.init();
+K.Avis.noterJour();
+// un seul rappel, après 3 jours d'absence : programmé en quittant le jeu, annulé au retour
+const rappeler = () => {
+  if (!document.hidden) return K.Notify.cancelAll();
+  return K.Notify.schedule([{ id: 103, titre: "Tes billes t'attendent", texte: `Reviens terminer le niveau ${prochain() + 1} !`, quand: Date.now() + 3 * 864e5 }], { enabled: save.notif === true });
+};
+document.addEventListener("visibilitychange", rappeler);
+rappeler();
 K.Store.init(K.Boutique.surSansPub);
 
 window.__billes = {
   get etat() { return etat; }, get chrono() { return !!montre; }, avancer: (s) => { if (montre) montre.t0 -= s * 1000; }, get niveau() { return num + 1; }, get pieces() { return pieces; }, save,
   centre: (x, y) => { remesurer(); const r = cv.getBoundingClientRect(); return { x: r.left + cx(x), y: r.top + cy(y) }; },
   ouvrir: (i) => ouvrir(i), get ordre() { return niveau.ordre; },
+  poser: (q) => { pieces.push(...q); majStock(); }, dessins: { illustration, icone },
 };
 accueil();
 requestAnimationFrame(dessiner);

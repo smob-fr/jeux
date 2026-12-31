@@ -1,8 +1,8 @@
-# Billes complices : notes pour Claude Code (prototype)
+# Mécabille : notes pour Claude Code
 
 Casse-tête : deux billes (rouge et bleue) tombent sur une grille ; le joueur pose des pièces, puis lâche les
-billes. Chacune doit finir dans le trou de sa couleur. `statut` : **prototype** (ne touche jamais au code
-commun, voir le `CLAUDE.md` racine). Nom provisoire.
+billes. Chacune doit finir dans le trou de sa couleur. `statut` : **production** depuis la 1.0.0 (31/12/2026). Nom choisi par Sébastien le
+31/12 (avant : « Billes complices ») ; l'identifiant reste `billes` (dossier, adresse, `fr.smob.billes`, sauvegarde `billes.v1`).
 
 ## Règles du jeu
 
@@ -125,11 +125,14 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   la garde). Coûte un indice en réserve (`save.indices`), sinon une vidéo récompensée. Pas pendant le guidage.
 - **Boutique** : « Sans pub » 3,99 € (`billes_noads`), lots de 5, 15 et 50 indices (0,99 / 1,99 / 4,99 €).
 - **Pubs** : bannière sur l'accueil et la liste des niveaux seulement ; interstitielle en quittant l'écran de fin
-  (`Kit.Ads.maybeInterstitial`, dès le niveau 4, une partie sur 3, 2 min d'écart).
-- **Mode développement** : tant que `jeu.json › statut` vaut `prototype`, tous les niveaux sont ouverts (demande de
-  Sébastien, 16/12) ; au passage en `production`, il faut de nouveau réussir le niveau précédent.
+  (`Kit.Ads.maybeInterstitial`, règle commune : une partie sur 2 dès le niveau 3, 2 min d'écart), une sur 3 montre un autre de nos jeux.
+- **Niveaux fermés** : il faut réussir le précédent ; un niveau déjà réussi reste ouvert (testeurs). Tout est ouvert si `jeu.json › statut`
+  vaut `prototype`. La liste s'ouvre à la page du niveau en cours, avec une pastille par centaine.
+- **Jamais le nombre exact de niveaux** dans un texte (Sébastien, 31/12 : il y en aura peut-être 2000 à 4000) : « des centaines de niveaux ».
+- **Note** (`Kit.Avis`) : niveaux 10, 20…, réussis pour la première fois, du premier coup et sans indice. **Rappel** : proposé après le niveau 5,
+  un seul, 3 jours après la dernière partie.
 - **Réglages** : fenêtre du kit (sons, vibrations, statistiques, comment jouer, revoir le tutoriel, restaurer,
-  effacer ma progression). La musique n'existe pas encore (interrupteur sans effet).
+  effacer ma progression). La musique n'existe pas encore : interrupteur masqué par `index.html` ; la faire écouter à Sébastien avant de l'ajouter.
 
 ## Fichiers et commandes
 
@@ -167,12 +170,19 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   canvas, sons.
 - `outils/verifier-niveaux.cjs` : tous les niveaux (solution, aucune pièce inutile, bascule, tremplin et bouton
   nécessaires, plancher de 3 pièces, fiches), `--tout` compte aussi toutes les solutions (lent).
+- **Identité** (Sébastien, 31/12) : trois billes sur leurs rampes au-dessus de leurs godets (`illustration()`), icône à la bille rouge qui tombe dans son
+  godet (`icone()`), dessinées par `index.html`. `npm run images` en tire les icônes, l'écran de démarrage, les images de la fiche Google Play et la
+  démo jouable `promo/demo.html` (`outils/demo-modele.html`) : **à relancer après tout changement de dessin**. Engrenages refusés sur l'accueil.
+- `web/` : fichiers copiés tels quels dans `www/` (polices, icônes, manifeste, confidentialité) par `outils/construire.mjs`.
+- `tests/production.mjs` : nom, niveaux fermés, autopromotion, note, rappel, démo jouable.
 - `npm test` (construction, niveaux, bout en bout), `npm run serve`. Débogage : `window.__billes` (`ouvrir(i)`).
 - Sauvegarde `billes.v1` (schéma 4) : uid, stats, sound/music/haptics/notif (kit), reussis { numéro }, vus, indices,
   noAds, bought. Statistiques : `level_*` (mode `aventure`), `hint_used`, `shop_open`.
 
 ## État et suite
 
+- **1.0.0 (31/12) : passage en production**, nouveau nom, accueil, icône. Niveaux et règles inchangés. Reste : identifiants AdMob et RevenueCat, produits
+  et fiche Google Play (liste dans `docs/publication.md`), musique, `autopromo.android` à `true` une fois en ligne. Niveaux après 1000 : plus tard.
 - 0.15.1 (30/12) : on ne peut plus poser une pièce derrière un tuyau (Sébastien, niveau 692). La pose au doigt ne regardait que
   l'entrée et la sortie, pas les cases traversées (`tuyaux(niveau).corps`) ; le moteur et les outils les refusaient déjà. Les 95
   niveaux avec tuyau étaient concernés ; niveaux et solutions inchangés.
@@ -237,5 +247,4 @@ Avant tout développement : reformuler et montrer une maquette, puis attendre l'
   (et le 97 si sa recherche n'aboutit pas) reprennent ceux de la 0.7, trop longs à chercher de nouveau. Niveau 86 : un autre
   que celui de la maquette (l'orange n'y servait pas).
 - 0.7.0 : jeu complet en prototype (100 niveaux, accueil, liste, réglages, pubs, indice, boutique), à essayer sur téléphone.
-- Nom provisoire : « Billes complices » ne plaît pas, aucun des noms proposés n'a été retenu (à choisir plus tard).
-- Avant publication : identifiants AdMob et RevenueCat réels, icône, `statut` à `production` (voir `CLAUDE.md` racine).
+
